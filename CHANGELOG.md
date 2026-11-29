@@ -69,6 +69,12 @@ All notable changes to this project are documented in this file. The format is b
 - An alert with an `ActionLabel` and no `ActionHref` rendered a link to `#`. It now renders nothing, or a button when `OnAction` has a handler.
 - `KlyDashboardStats` showed a missing value as `–` instead of `DashboardFormat.MissingValue`.
 
+## [0.1.0-preview.2]
+
+### Changed
+
+- Dedicated 256x256 NuGet package icon (`#8b5cf6` Klyroo.Dashboard violet accent) and `.NET 10` + `.NET 11` multi-targeting (`net10.0;net11.0`).
+
 ## [0.1.0-preview.1] - 2026-11-24
 
 ### Added
