@@ -17,7 +17,7 @@ DashboardController  ---- you pass it --->       KlyDashboardPage     tabs, filt
 DashboardFormat (numbers, dates, CSV)
 ```
 
-`Klyroo.Dashboard.Core` holds the controller, the resources, the filters, the views, the item records the blocks consume and `DashboardFormat`. It targets .NET 10 with no package dependency and declares `IsTrimmable` and `IsAotCompatible`, so a console app, a worker, a minimal API or a MAUI view model can use it.
+`Klyroo.Dashboard.Core` holds the controller, the resources, the filters, the views, the item records the blocks consume and `DashboardFormat`. It targets .NET 11 with no package dependency and declares `IsTrimmable` and `IsAotCompatible`, so a console app, a worker, a minimal API or a MAUI view model can use it.
 
 `Klyroo.Dashboard` holds 13 Razor components: the page, the grid, the card and ten blocks. It builds on `Klyroo.UI` for the base component class (culture, `Class` and unmatched attributes), badges and skeletons.
 

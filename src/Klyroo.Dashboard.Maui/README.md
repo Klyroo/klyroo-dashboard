@@ -61,10 +61,10 @@ A block reads its data from the properties you give it, not from `Source.Data`: 
 
 ## Build
 
-This project is not part of `Klyroo.Dashboard.slnx`: it needs the MAUI workload. It targets `net10.0` (the unit tests run on it) and `net10.0-android`, plus iOS and Mac Catalyst outside Linux and Windows on Windows. It references `../../../klyroo-ui/src/Klyroo.UI.Maui`, so the two repositories must sit side by side.
+This project is not part of `Klyroo.Dashboard.slnx`: it needs the MAUI workload. It targets `net11.0` (the unit tests run on it) and `net11.0-android`, plus iOS and Mac Catalyst outside Linux and Windows on Windows. It references `../../../klyroo-ui/src/Klyroo.UI.Maui`, so the two repositories must sit side by side.
 
 ```bash
-dotnet build -f net10.0
-dotnet build -f net10.0-android
+dotnet build -f net11.0
+dotnet build -f net11.0-android
 dotnet test --project ../../tests/Klyroo.Dashboard.Maui.Tests
 ```

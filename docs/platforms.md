@@ -4,7 +4,7 @@ What runs where. The facts below come from the project files and from running th
 
 | | `Klyroo.Dashboard.Core` | `Klyroo.Dashboard` |
 | :--- | :--- | :--- |
-| Target framework | `net10.0` | `net10.0` |
+| Target framework | `net11.0` | `net11.0` |
 | `IsTrimmable` | true | true |
 | `IsAotCompatible` | true | not declared |
 | Supported platforms | not restricted | `browser`, `ios`, `android`, `maccatalyst`, `windows` |

@@ -385,7 +385,14 @@
             await OnCsvExported.InvokeAsync(csv);
             return;
         }
-        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Klyroo.Dashboard/klyroo-dashboard.js");
-        await module.InvokeVoidAsync("downloadText", DashboardFormat.ResolveFileName(Title), csv, "text/csv;charset=utf-8");
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Klyroo.Dashboard/klyroo-dashboard.js");
+            await module.InvokeVoidAsync("downloadText", DashboardFormat.ResolveFileName(Title), csv, "text/csv;charset=utf-8");
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+        {
+            // Browser interop is unavailable or the circuit disconnected while exporting.
+        }
     }
 }
