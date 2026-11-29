@@ -57,6 +57,6 @@ internal static class DashboardFilterInput
         var bound = IsIsoDate(value) ? value! : "";
         var start = index == 0 ? bound : RangeBound(filter, 0);
         var end = index == 1 ? bound : RangeBound(filter, 1);
-        filter.SetValues([start, end]);
+        filter.SetValues((string[])[start, end]);
     }
 }
