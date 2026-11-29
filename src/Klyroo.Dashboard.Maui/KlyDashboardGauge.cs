@@ -175,7 +175,7 @@ public class KlyDashboardGauge : KlyDashboardCard
             columns.Add(new("target", texts.ColumnTarget, Numeric: true));
             row["target"] = DashboardFormat.FormatInvariant(Target);
         }
-        return new DashboardDataTable(columns, [row]);
+        return new DashboardDataTable(columns, (IReadOnlyDictionary<string, string?>[])[row]);
     }
 
     private static BindableProperty Prop<T>(string name, T? defaultValue) =>

@@ -209,7 +209,7 @@ public class KlyDashboardStat : KlyDashboardCard
             columns.Add(new("goal", texts.ColumnGoal, Numeric: true));
             row["goal"] = DashboardFormat.FormatInvariant(Goal);
         }
-        return new DashboardDataTable(columns, [row]);
+        return new DashboardDataTable(columns, (IReadOnlyDictionary<string, string?>[])[row]);
     }
 
     private string ChangeLabel(DashboardTexts texts) => EffectiveDeltaFormat switch
