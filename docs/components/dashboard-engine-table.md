@@ -2,8 +2,6 @@
 
 A sortable table of rows of your own type (KlyDashboardTable&lt;TRow>) and a ranked list (KlyDashboardList) with a value, a percentage and a change per row.
 
-[Open the interactive page on klyroo.xyz](https://klyroo.xyz/components/dashboard-engine-table)
-
 ## Examples
 
 ### Sortable table

@@ -2,8 +2,6 @@
 
 A chart of series by category (KlyDashboardChart: bars, lines, areas or a donut) and a list of horizontal bars (KlyDashboardBars) with a funnel variant. The chart is drawn by KlyChart of Klyroo.UI as SVG, without a charting library.
 
-[Open the interactive page on klyroo.xyz](https://klyroo.xyz/components/dashboard-engine-charts)
-
 ## Examples
 
 ### Chart with a comparison series

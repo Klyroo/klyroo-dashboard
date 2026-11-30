@@ -2,8 +2,6 @@
 
 The page and the grid of an analytical dashboard. KlyDashboardPage takes a DashboardController and draws the title, a refresh button, the view tabs and one control per filter, and it re-renders when the controller changes. KlyDashboardGrid lays the blocks out on 12 columns and sets the defaults of Menu and Freshness for the blocks inside it. The state lives in the controller (package Klyroo.Dashboard.Core), which has no UI dependency.
 
-[Open the interactive page on klyroo.xyz](https://klyroo.xyz/components/dashboard-engine-page)
-
 ## Examples
 
 ### Controller, filter and staged resources

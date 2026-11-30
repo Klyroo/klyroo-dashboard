@@ -2,8 +2,6 @@
 
 The base of every block (KlyDashboardCard): a card with a title, an optional menu (View as table, Download CSV, Expand), a footer and a phase drawn from the state of its Source. Use it for a block of your own. Without a Source it shows its content, or its empty state, at once.
 
-[Open the interactive page on klyroo.xyz](https://klyroo.xyz/components/dashboard-engine-card)
-
 ## Examples
 
 ### Phases of a block

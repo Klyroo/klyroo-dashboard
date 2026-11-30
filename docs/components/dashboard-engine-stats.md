@@ -2,8 +2,6 @@
 
 Blocks for numbers: one metric with a change and a goal (KlyDashboardStat), several metrics in a block (KlyDashboardStats) and a value inside a range (KlyDashboardGauge). Values are formatted with a DashboardFormatPreset.
 
-[Open the interactive page on klyroo.xyz](https://klyroo.xyz/components/dashboard-engine-stats)
-
 ## Examples
 
 ### One metric
