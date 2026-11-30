@@ -8,7 +8,7 @@ A chart of series by category (KlyDashboardChart: bars, lines, areas or a donut)
 
 ### Chart with a comparison series
 
-A series with IsComparison is drawn muted (dashed as a line) and is left out of the totals and of a donut. Totals Sum or Average adds a totals row. OnSelect receives a DashboardChartSelection (the category, the key of the series and the value) when the user picks a bar or a point: a click, or Enter or Space on the one the arrow keys are on. Statically rendered the drawing appears, but a pick does nothing.
+A series with IsComparison is drawn muted (dashed as a line) and is left out of the totals and of a donut. Totals Sum or Average adds a totals row. OnSelect receives a DashboardChartSelection (the category, the key of the series and the value) when the user picks a bar or a point: a click, or Enter or Space on the one the arrow keys are on.
 
 ```razor demo="DashboardChartExample"
 <div class="flex w-full flex-col gap-3">
