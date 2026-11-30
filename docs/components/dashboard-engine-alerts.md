@@ -2,8 +2,6 @@
 
 Blocks for what is happening: alerts ordered by severity (KlyDashboardAlerts), a timeline of events (KlyDashboardFeed) and a list of labeled values (KlyDashboardDetails).
 
-[Open the interactive page on klyroo.xyz](https://klyroo.xyz/components/dashboard-engine-alerts)
-
 ## Examples
 
 ### Alerts
