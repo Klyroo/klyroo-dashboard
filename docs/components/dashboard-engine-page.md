@@ -8,7 +8,7 @@ The page and the grid of an analytical dashboard. KlyDashboardPage takes a Dashb
 
 ### Controller, filter and staged resources
 
-The Essential resource loads first, then the Background one. A DashboardFilterControl only holds a selection and a filter change reloads nothing by itself: the loaders read the filter and the handler of ChangedEvent calls RefreshAsync. The Source of a block drives only its state (skeleton, error, empty, content), the block never reads Data, so the values are passed through its own parameters. Dispose the controller with the page. Statically rendered the page shows the loaded data, and the filter does not react.
+The Essential resource loads first, then the Background one. A DashboardFilterControl only holds a selection and a filter change reloads nothing by itself: the loaders read the filter and the handler of ChangedEvent calls RefreshAsync. The Source of a block drives only its state (skeleton, error, empty, content), the block never reads Data, so the values are passed through its own parameters. Dispose the controller with the page.
 
 ```razor demo="DashboardPageExample"
 @implements IDisposable
