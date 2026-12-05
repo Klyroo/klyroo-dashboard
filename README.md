@@ -216,7 +216,7 @@ Klyroo.Dashboard is built in the open, and a contribution of any size helps, fro
 
 [CONTRIBUTING.md](https://github.com/klyroo/klyroo-dashboard/blob/main/CONTRIBUTING.md) walks you from a fresh clone to an open pull request, with a map of the code. Please follow the [code of conduct](https://github.com/klyroo/klyroo-dashboard/blob/main/CODE_OF_CONDUCT.md), and report security issues privately as described in [SECURITY.md](https://github.com/klyroo/klyroo-dashboard/blob/main/SECURITY.md).
 
-The [contributor graph](https://github.com/Klyroo/klyroo-dashboard/graphs/contributors) lists everyone who has helped build Klyroo.Dashboard, and new names appear below once a first pull request is merged:
+The [contributor graph](https://github.com/Klyroo/klyroo-dashboard/graphs/contributors) lists everyone who has helped build Klyroo.Dashboard.
 
 [![Contributors to Klyroo.Dashboard](https://contrib.rocks/image?repo=Klyroo/klyroo-dashboard)](https://github.com/Klyroo/klyroo-dashboard/graphs/contributors)
 
