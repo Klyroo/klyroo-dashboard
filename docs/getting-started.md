@@ -2,11 +2,11 @@
 
 In this tutorial you build a small orders dashboard. You start with the headless controller in a console app to see how resources and filters behave, then render the same idea in a Blazor page.
 
-Check the [prerequisites](../README.md#prerequisites) first: the .NET 11 SDK, and for the components a Blazor app with Klyroo.UI set up.
+Check the [prerequisites](../README.md#prerequisites) first: the .NET 10 or .NET 11 SDK, and for the components a Blazor app with Klyroo.UI set up.
 
 ## 1. Install the packages
 
-For the headless part, in any .NET 11 project:
+For the headless part, in any .NET 10 or .NET 11 project:
 
 ```bash
 dotnet add package Klyroo.Dashboard.Core --prerelease
