@@ -4,12 +4,42 @@ Analytical dashboards for .NET developers: a headless controller for filters, vi
 
 [![CI](https://github.com/klyroo/klyroo-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/klyroo/klyroo-dashboard/actions/workflows/ci.yml)
 [![NuGet](https://img.shields.io/nuget/vpre/Klyroo.Dashboard.svg)](https://www.nuget.org/packages/Klyroo.Dashboard)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/klyroo/klyroo-dashboard/blob/main/LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/klyroo/klyroo-dashboard/blob/main/LICENSE) [![Docs](https://img.shields.io/badge/docs-dashboard.klyroo.xyz-8b5cf6)](https://dashboard.klyroo.xyz/) [![Good first issues](https://img.shields.io/github/issues/Klyroo/klyroo-dashboard/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/Klyroo/klyroo-dashboard/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
+
+[![The Klyroo.Dashboard playground: a sales dashboard with a filter bar, revenue, orders and average order statistics, a monthly revenue chart and revenue by region, the knobs on the left and the Razor code on the right](https://raw.githubusercontent.com/Klyroo/klyroo-dashboard/main/.github/assets/playground-light.png)](https://klyroo.xyz/playground/dashboard/)
+
+**[Documentation](https://dashboard.klyroo.xyz/)** · **[Open the playground](https://klyroo.xyz/playground/dashboard/)** · [Getting started](docs/getting-started.md) · [Guides](docs/guides.md) · [Contributing](CONTRIBUTING.md)
 
 A dashboard usually fires a dozen queries and one slow or failing query should not blank the page. Klyroo.Dashboard
 tracks each query as a resource with its own state, loads the important ones first, and gives every block its own
 loading, error and empty states. The state lives in `Klyroo.Dashboard.Core`, which has no UI dependency, so you can
 test it without a renderer. The Blazor components run in a Blazor Web App and in .NET MAUI Blazor Hybrid.
+
+## Why Klyroo.Dashboard
+
+One `DashboardController` and a few `DashboardResource<T>` give you the loading logic you would otherwise rewrite for every dashboard, including the parts that usually get skipped:
+
+- **One failing query costs one card.** Each block draws a skeleton, the error message with a Retry button, or an empty state from the state of its `Source`, so a query that times out leaves the rest of the page readable.
+- **The headline numbers load first.** A resource is Essential, Background or Deferred: the figures that matter load in parallel, the heavier queries start once they settle, and a Deferred query waits until a tab or a block activates it.
+- **The latest request wins.** A new load cancels the one it supersedes and ignores its result even when the loader does not observe the cancellation token, so an older, slower answer never overwrites the one for the filters on screen.
+- **Filters survive a reload and a shared link.** `KlyDashboardPage.SyncUrl` keeps the filters in the query string, in static SSR too, and `ApplyQuery` ignores a value that does not fit its filter, so a hand-edited address cannot hand your loaders a selection they never offered.
+- **A prerendered page loads its data once.** A resource created with a `JsonTypeInfo` hands the data the prerender loaded to the interactive render through `DashboardPersistence`, so the same queries do not run twice for one page view.
+- **The state is testable without a browser.** The controller and the resources live in `Klyroo.Dashboard.Core`, so a plain xUnit test can drive the stages and the failure path, as [Test a dashboard](docs/guides.md#test-a-dashboard) shows.
+
+The [playground](https://klyroo.xyz/playground/dashboard/) runs a sales dashboard over sample data in your browser: raise the query latency to watch the essential and background stages fill in, turn on the block menus, click a bar, a point or a row to drill down, and read the filters it writes in the address, while the Razor and controller code beside it follow the knobs.
+
+## What you can build
+
+| You want | Start with |
+| :--- | :--- |
+| A KPI page that shows its headline numbers before the slow charts | [Load data in two stages](docs/guides.md#load-data-in-two-stages) |
+| A dashboard that reloads when the user picks a region or a period | [Reload when a filter changes](docs/guides.md#reload-when-a-filter-changes) |
+| Tabs whose expensive queries run only when the tab opens | [Load a block only when its tab opens](docs/guides.md#load-a-block-only-when-its-tab-opens) |
+| Revenue next to the previous period or the same dates last year | [Compare with the previous period](docs/guides.md#compare-with-the-previous-period) |
+| A filtered dashboard that colleagues can bookmark and share | [Keep the filters in the URL](docs/guides.md#keep-the-filters-in-the-url) |
+| A chart or a ranking that filters the rest of the page on a click | [Drill down from a block](docs/guides.md#drill-down-from-a-block) |
+| A sortable table of your own rows with bar and delta cells | [DashboardTable](docs/components/dashboard-engine-table.md) |
+| The same dashboard as native .NET MAUI views, without a web view | [Klyroo.Dashboard.Maui](src/Klyroo.Dashboard.Maui/README.md) |
 
 ## Features
 
@@ -38,8 +68,8 @@ For native .NET MAUI apps without a `BlazorWebView`, the repository also include
 
 To use the library in an app:
 
-- **The .NET 11 SDK**, and an app that targets `net11.0`. The packages are prereleases, so every `dotnet add package` command needs `--prerelease`.
-- **`Klyroo.Dashboard.Core`** alone (controller, resources, formatting, CSV) runs in any .NET 11 app.
+- **The .NET 10 or .NET 11 SDK**, and an app that targets `net10.0` or `net11.0`. The packages are prereleases, so every `dotnet add package` command needs `--prerelease`.
+- **`Klyroo.Dashboard.Core`** alone (controller, resources, formatting, CSV) runs in any .NET 10 or .NET 11 app.
 - **A Blazor app** for `Klyroo.Dashboard`: a Blazor Web App or a .NET MAUI Blazor Hybrid app. Tabs, filters, refresh, sorting and the card menu need an interactive render mode (Interactive Server, WebAssembly or Auto). In a WebAssembly or Auto app, register the services in the server project and in the `.Client` project.
 - **Klyroo.UI set up in the app.** `Klyroo.Dashboard` brings the Klyroo.UI package, and `AddKlyrooDashboard()` registers its services, but the layout still needs the Klyroo.UI stylesheets in `<head>` and `<KlyApp>` around the body, as described in the [Klyroo.UI installation](https://github.com/klyroo/klyroo-ui#installation).
 - **A browser with the native popover API**, which Klyroo.UI uses: Chrome and Edge 114, Safari 17 or Firefox 125, or later. In a .NET MAUI app, that means iOS or Mac Catalyst 17, or an Android System WebView 114 or later.
@@ -152,8 +182,8 @@ A block does not read the data of its `Source`: the source only drives the loadi
 
 ## Compatibility
 
-- .NET 11 SDK.
-- `Klyroo.Dashboard.Core` runs in any .NET 11 app (minimal APIs, workers, console apps, MAUI view models) and declares `IsTrimmable` and `IsAotCompatible`.
+- .NET 10 and .NET 11: the packages target `net10.0` and `net11.0`, and building this repository needs the .NET 11 SDK (`global.json`).
+- `Klyroo.Dashboard.Core` runs in any .NET 10 or .NET 11 app (minimal APIs, workers, console apps, MAUI view models) and declares `IsTrimmable` and `IsAotCompatible`.
 - `Klyroo.Dashboard` needs a Blazor Web App or a .NET MAUI Blazor Hybrid app. It declares `IsTrimmable` but not `IsAotCompatible`, and declares the supported platforms `browser`, `ios`, `android`, `maccatalyst` and `windows`.
 - Static SSR renders the blocks, but tabs, filter controls, the refresh button, the table sort and the copy and CSV buttons need an interactive render mode (Interactive Server, WebAssembly or Auto).
 - The block texts (Refresh, View as table, Retry and so on) follow the Klyroo.UI locale in the 12 languages of Klyroo.UI, English and French reviewed and the others drafts. Change them with `KlyrooDashboardOptions.Texts` (see [Guides](docs/guides.md#translate-or-change-the-built-in-texts)).
@@ -170,15 +200,25 @@ Klyroo is a family of independent .NET libraries that compose. Each one has its 
 | [Klyroo.Form](https://github.com/klyroo/klyroo-form) | Schema-driven forms, validation and wizards |
 | **[Klyroo.Dashboard](https://github.com/klyroo/klyroo-dashboard)** | Dashboard controller, filters and Blazor blocks: stats, gauges, charts, tables and feeds |
 | [Klyroo.Display](https://github.com/klyroo/klyroo-display) | Code highlighting, secret and file list components, media player controls and file preview |
-| [Klyroo.Spreadsheet](https://github.com/klyroo/klyroo-spreadsheet) | Import wizard for CSV, TSV and pasted data, with column and value mapping |
+| [Klyroo.Spreadsheet](https://github.com/klyroo/klyroo-spreadsheet) | Import wizard for CSV, TSV, Excel and pasted data, with column and value mapping |
 | [Klyroo.Agent](https://github.com/klyroo/klyroo-agent) | Bridge that lets AI agents read and act on Klyroo forms, dashboards and imports |
 | [Klyroo.Hotkey](https://github.com/klyroo/klyroo-hotkey) | Server-side .NET client for Hotkey cloud browsers, human handoffs and signed webhooks |
 | [Klyroo.Stack](https://github.com/klyroo/klyroo-stack) | Meta-package, MCP documentation server and `dotnet new` templates |
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](https://github.com/klyroo/klyroo-dashboard/blob/main/CONTRIBUTING.md) before opening a pull request, and follow the
-[code of conduct](https://github.com/klyroo/klyroo-dashboard/blob/main/CODE_OF_CONDUCT.md). Report security issues privately as described in [SECURITY.md](https://github.com/klyroo/klyroo-dashboard/blob/main/SECURITY.md).
+Klyroo.Dashboard is built in the open, and a contribution of any size helps, from a typo in a guide to a new kind of block. A few places to start:
+
+- **Pick a [good first issue](https://github.com/Klyroo/klyroo-dashboard/issues?q=is%3Aopen+label%3A%22good+first+issue%22).** Each one names the files to touch and how to check the result, and you can ask questions on the issue itself.
+- **Review a translation.** Only the English and French texts have been reviewed by a native speaker (`DashboardLocales.ReviewedCodes`). If you read Arabic, Chinese, Dutch, German, Italian, Japanese, Portuguese, Russian or Spanish, a review of one file in `src/Klyroo.Dashboard.Core/Localization` is a complete pull request.
+- **Improve the documentation.** Every page of [dashboard.klyroo.xyz](https://dashboard.klyroo.xyz/) has an "Edit this page" link to its Markdown file in `docs/`.
+- **Report what surprised you.** A bug report with a minimal reproduction, or a question in [Discussions](https://github.com/Klyroo/klyroo-dashboard/discussions), shows us where the library or its docs fall short.
+
+[CONTRIBUTING.md](https://github.com/klyroo/klyroo-dashboard/blob/main/CONTRIBUTING.md) walks you from a fresh clone to an open pull request, with a map of the code. Please follow the [code of conduct](https://github.com/klyroo/klyroo-dashboard/blob/main/CODE_OF_CONDUCT.md), and report security issues privately as described in [SECURITY.md](https://github.com/klyroo/klyroo-dashboard/blob/main/SECURITY.md).
+
+The [contributor graph](https://github.com/Klyroo/klyroo-dashboard/graphs/contributors) lists everyone who has helped build Klyroo.Dashboard.
+
+[![Contributors to Klyroo.Dashboard](https://contrib.rocks/image?repo=Klyroo/klyroo-dashboard)](https://github.com/Klyroo/klyroo-dashboard/graphs/contributors)
 
 ## License
 
