@@ -68,6 +68,7 @@ flowchart LR
 | `src/Klyroo.Dashboard/KlyrooDashboardOptions.cs`, `KlyrooDashboardServiceCollectionExtensions.cs` | `AddKlyrooDashboard()` and the options, including `Texts`. |
 | `src/Klyroo.Dashboard/DashboardComponentDocs.cs` | The XML documentation summaries of the Razor components. |
 | `src/Klyroo.Dashboard/wwwroot` | The stylesheet and the download helper (see below). |
+| `build/build-css.sh` | Regenerates `klyroo-dashboard.css` from the sources with the Tailwind CLI (see [The stylesheet](#the-stylesheet-and-the-browser-module)). |
 | `src/Klyroo.Dashboard.Maui` | The native .NET MAUI views over `Klyroo.Dashboard.Core` and `Klyroo.UI.Maui`. It needs the MAUI workload and is not in `Klyroo.Dashboard.slnx`. |
 | `tests/Klyroo.Dashboard.Tests` | bUnit tests of the components and xUnit tests of the core. |
 | `tests/Klyroo.Dashboard.Maui.Tests` | xUnit tests of the native views on the plain `net11.0` target, with no device. |
@@ -102,7 +103,7 @@ dotnet run --project ../../tests/Klyroo.Dashboard.Maui.Tests -c Release
 
 ## The stylesheet and the browser module
 
-`src/Klyroo.Dashboard/wwwroot/klyroo-dashboard.css` is compiled Tailwind CSS v4 output: the utility classes the dashboard markup uses, reading the `--klyroo-*` tokens of Klyroo.UI. It is committed as it is, and this repository has no script that regenerates it, so if your change uses a utility class that is not already in the file, say so in the pull request. `klyroo-dashboard.js` is plain readable source (the download helper behind Download CSV).
+`src/Klyroo.Dashboard/wwwroot/klyroo-dashboard.css` is generated: the Tailwind CSS v4 theme variables and the utility classes that the sources of `src/Klyroo.Dashboard` use, so an app needs no Tailwind build of its own. Do not edit it by hand. When your change adds or removes a utility class, run `build/build-css.sh` and commit the stylesheet with the change. The script compiles with the Tailwind CLI 4.3.5 that the Klyroo.UI build caches under `~/.klyroo/tailwind/` (building the documentation site fetches it), and its header explains how to point it at another binary. `klyroo-dashboard.js` is plain readable source (the download helper behind Download CSV).
 
 ## Documentation site
 
