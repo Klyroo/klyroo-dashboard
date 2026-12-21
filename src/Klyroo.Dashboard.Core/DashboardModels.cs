@@ -86,7 +86,7 @@ public enum DashboardFormatPreset
     Integer,
     /// <summary>Grouped number with at most one decimal and no compact notation (<c>1,234.5</c>).</summary>
     Decimal,
-    /// <summary>Thousands, millions and billions with at most one decimal (<c>12.6K</c>, <c>2.4M</c>, <c>1.1B</c>).</summary>
+    /// <summary>Thousands, millions, billions and trillions with at most one decimal (<c>12.6K</c>, <c>2.4M</c>, <c>1.1B</c>, <c>3T</c>).</summary>
     Compact,
     /// <summary>A value already expressed in percent, with a percent sign (<c>14.2</c> gives <c>14.2%</c>).</summary>
     Percent,
@@ -1178,6 +1178,16 @@ public static class DashboardFormat
         }
         var v = value.Value;
         var c = culture ?? CultureInfo.InvariantCulture;
+        // A value that rounds to zero at the precision shown is a plain zero: no "-0", and no sign that tells a change where the text shows none.
+        if (RoundsToZero(preset switch
+        {
+            DashboardFormatPreset.Integer => Math.Round(v),
+            DashboardFormatPreset.Ratio => v * 100.0,
+            _ => v,
+        }, preset == DashboardFormatPreset.Integer ? 0 : 1))
+        {
+            v = 0;
+        }
         return preset switch
         {
             DashboardFormatPreset.Integer => Math.Round(v).ToString("#,0", c),
@@ -1192,7 +1202,7 @@ public static class DashboardFormat
         };
     }
 
-    /// <summary>Formats a number with the <c>K</c>, <c>M</c> and <c>B</c> suffixes and at most one decimal. The suffix is chosen after rounding, so <c>999,999</c> gives <c>1M</c>, not <c>1000K</c>.</summary>
+    /// <summary>Formats a number with the <c>K</c>, <c>M</c>, <c>B</c> and <c>T</c> suffixes and at most one decimal. The suffix is chosen after rounding, so <c>999,999</c> gives <c>1M</c>, not <c>1000K</c>.</summary>
     /// <param name="value">The number to format.</param>
     /// <param name="culture">The culture for separators. The invariant culture when <see langword="null"/>.</param>
     /// <returns>The formatted text, or <see cref="MissingValue"/>.</returns>
@@ -1200,7 +1210,7 @@ public static class DashboardFormat
     {
         if (value is null || double.IsNaN(value.Value) || double.IsInfinity(value.Value)) return MissingValue;
         var c = culture ?? CultureInfo.InvariantCulture;
-        string[] suffixes = ["", "K", "M", "B"];
+        string[] suffixes = ["", "K", "M", "B", "T"];
         var tier = 0;
         var scaled = value.Value;
         while (tier < suffixes.Length - 1 && Math.Abs(scaled) >= 1_000)
@@ -1214,8 +1224,13 @@ public static class DashboardFormat
             rounded = Math.Round(rounded / 1_000, 1, MidpointRounding.AwayFromZero);
             tier++;
         }
-        return rounded.ToString("0.#", c) + suffixes[tier];
+        // A negative value that rounds to zero is written 0, not -0.
+        return (rounded == 0 ? 0 : rounded).ToString("0.#", c) + suffixes[tier];
     }
+
+    // Whether the value is written as zero once rounded to that many decimals.
+    private static bool RoundsToZero(double value, int decimals) =>
+        Math.Round(value, decimals, MidpointRounding.AwayFromZero) == 0;
 
     /// <summary>Writes a number as the cells of a <see cref="DashboardDataTable"/> carry it: in the invariant culture, without grouping and with every significant digit (<c>12600</c>, <c>-4.25</c>), so that it keeps full precision. <see cref="ExportCsv"/> writes it with a decimal comma for the cultures that use one.</summary>
     /// <param name="value">The number to write.</param>
@@ -1235,7 +1250,8 @@ public static class DashboardFormat
     {
         if (value is null || double.IsNaN(value.Value) || double.IsInfinity(value.Value)) return MissingValue;
         var c = culture ?? CultureInfo.InvariantCulture;
-        return $"{currencySymbol}{value.Value.ToString("#,0.##", c)}";
+        var amount = RoundsToZero(value.Value, 2) ? 0 : value.Value;
+        return $"{currencySymbol}{amount.ToString("#,0.##", c)}";
     }
 
     /// <summary>Describes how long ago something happened: <c>just now</c> under 45 seconds, then minutes, hours, <c>yesterday</c>, days under a week, and an ISO date (<c>yyyy-MM-dd</c>) beyond that. The text is English: pass <see cref="DashboardRelativeTimeTexts"/> to the overload for another language.</summary>
