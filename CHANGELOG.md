@@ -45,6 +45,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- `DashboardFormat.ResolveComparisonRange` with `DashboardComparisonMode.Year` keeps the fraction of a second of each bound: the end of a range written as `23:59:59.9999999` became `23:59:59`, so an event in the last second of the last day of the comparison year was left out.
 - `DashboardFormat` writes a value that rounds to zero at the precision it shows as a plain `0`: `Format(-0.04, Delta)` gave `-0%`, `Format(0.04, Delta)` gave `+0%`, the integer, number, compact and currency formats wrote `-0`, and a stat showed a red or green `-0%` next to an arrow. `FormatCompact` (and the `Compact` and `Number` presets) also gets a `T` suffix, so a trillion is `1T` instead of `1000B`.
 - `KlyDashboardTable` keeps the text of the first column aligned to the start when the rows are clickable (the button of the cell centred a wrapped name), does not wrap the headers and the numbers, and scrolls in a focusable region with a fade on the edge that has more columns. The charts follow `KlyChart.Responsive`: the labels stay legible on a phone.
 - The blocks of a dashboard grid take the full row below the `sm` breakpoint (640 px). Their `Span` is an inline style, so three statistics of `Span="4"` stayed in three columns on a phone and clipped their labels and values; `klyroo-dashboard.css` gets the matching rule.

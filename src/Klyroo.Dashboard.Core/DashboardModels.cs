@@ -1300,12 +1300,8 @@ public static class DashboardFormat
         return (start.AddDays(-days), start.AddDays(-1));
     }
 
-    private static DateTimeOffset ShiftYearBack(DateTimeOffset dt)
-    {
-        var year = dt.Year - 1;
-        var day = Math.Min(dt.Day, DateTime.DaysInMonth(year, dt.Month));
-        return new DateTimeOffset(year, dt.Month, day, dt.Hour, dt.Minute, dt.Second, dt.Offset);
-    }
+    // AddYears clamps February 29 to February 28 and keeps the fraction of a second, so the end of a day (23:59:59.9999999) stays the end of a day.
+    private static DateTimeOffset ShiftYearBack(DateTimeOffset dt) => dt.AddYears(-1);
 
     /// <summary>Turns a title into a file name: lowercase, accents removed, anything that is not a letter or digit collapsed into one hyphen. Falls back to <c>dashboard</c> when nothing is left.</summary>
     /// <param name="title">The block title.</param>
