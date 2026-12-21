@@ -240,7 +240,9 @@
             </div>
         }
 
-        <div class="flex flex-col gap-1 pt-2" style="@($"height:{Height}px")" data-slot="dashboard-chart-canvas">
+        @* The bars and labels are flex items, the line and its points are placed from the left: in a right-to-left page they would not
+           meet, so the drawing keeps the left-to-right order of the charts KlyChart draws. *@
+        <div class="flex flex-col gap-1 pt-2" style="@($"height:{Height}px")" dir="ltr" data-slot="dashboard-chart-canvas">
             <div class="relative min-h-0 flex-1" role="img" aria-label="@Describe(categories, series)" data-slot="dashboard-chart-plot">
                 <div class="absolute inset-x-0 @(ShowLabels && bars.Count > 0 ? "top-4" : "top-0") @(ShowLabels && hasNegative ? "bottom-4" : "bottom-0")">
                     <div class="absolute inset-x-0 border-t border-(--klyroo-border)" style="@($"top:{DashboardBarGeometry.Percent(zeroY)}%")" data-slot="dashboard-chart-baseline"></div>
