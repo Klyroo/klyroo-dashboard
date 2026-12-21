@@ -45,6 +45,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- `KlyDashboardFeed` groups its events by the days of the offset of `Now`: an event at 23:30 in Paris (UTC+1) was under the next day, since the days were always UTC days. Without `Now` the days stay UTC days.
 - `KlyDashboardList`, `KlyDashboardDetails` and `KlyDashboardAlerts` no longer draw a `javascript:`, `vbscript:` or `data:` address of an item (`Href`, `ActionHref`) as a link, also when it is hidden behind spaces, tabs, line breaks or capitals: items often come from data, and such a link ran script in the page when clicked. The item then behaves as one without an address. Relative addresses and every other scheme are unchanged.
 - A `Bar` column of `KlyDashboardTable` computes its scale once per render instead of once per cell, which read every row for every row: 1,000 rows took a million reads of the column.
 - A NaN or infinite number from a data source no longer reaches the markup: a `Trend` point of `KlyDashboardStat` made the browser drop the whole sparkline (its `points` held `NaN`) and is now a gap in the line, a `Goal` with a NaN `Value` drew `NaN%` and `aria-valuenow="NaN"`, an infinite `Delta` drew an arrow next to a dash, `KlyDashboardStats` drew a red dash for a NaN `Delta` and `NaN%` for a NaN `Progress`, `KlyDashboardList` drew a red dash for a NaN `Delta`, and a funnel step of `KlyDashboardBars` after a NaN or infinite value read `0%` or `2147483647%` instead of the placeholder.
