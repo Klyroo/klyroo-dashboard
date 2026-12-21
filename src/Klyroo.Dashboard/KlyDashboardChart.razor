@@ -29,11 +29,10 @@
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-(--klyroo-border) pt-2 text-xs" data-slot="dashboard-chart-totals">
                     @foreach (var s in Series.Where(s => !s.IsComparison))
                     {
-                        // A NaN or infinite value is a gap: it is in neither the sum nor the average.
+                        // A NaN or infinite value is a gap: it is in neither the sum nor the average. A series of gaps has no total.
                         var finite = s.Values.Where(double.IsFinite).ToList();
-                        double? totalVal = Totals == DashboardChartTotals.Average
-                            ? (finite.Count > 0 ? finite.Average() : null)
-                            : finite.Sum();
+                        double? totalVal = finite.Count == 0 ? null
+                            : Totals == DashboardChartTotals.Average ? finite.Average() : finite.Sum();
                         <div class="flex items-baseline gap-1.5" data-slot="dashboard-chart-total">
                             <span class="text-(--klyroo-text-muted)">@s.Label:</span>
                             <span class="font-bold tabular-nums text-(--klyroo-text-highlighted)">

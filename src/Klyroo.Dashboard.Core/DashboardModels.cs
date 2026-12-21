@@ -1853,7 +1853,7 @@ public enum DashboardChartTotals
 {
     /// <summary>No totals row.</summary>
     None,
-    /// <summary>The sum of each series. Comparison series are left out.</summary>
+    /// <summary>The sum of each series. Comparison series are left out, and a series without a finite value shows the missing-value placeholder, as with <see cref="Average"/>.</summary>
     Sum,
     /// <summary>The average of each series. Comparison series are left out.</summary>
     Average,
