@@ -48,6 +48,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- The option menu of a filter pill is a `KlyPopover` of Klyroo.UI: Escape and a click outside close it, focus moves into it (the search box or the first option) and back to the pill, the browser places it, and the pill carries `aria-haspopup` and `aria-controls`. Down and Up move between the enabled options (wrapping around), Home and End go to the first and last, and Down in the search box goes to the first option. The menu was a plain block that only the pill could close, with no keyboard support. Its options are now always in the markup, hidden while the menu is closed.
 - The totals row of `KlyDashboardChart` is written with the `Formatter` and the `Currency` of the chart, like its other values.
 - The `Sum` totals of `KlyDashboardChart` show the missing-value placeholder for a series without a finite value, as `Average` does, instead of `0`.
 - The View as table button of a card keeps its name while the table is shown, and `aria-pressed` alone tells the state: it read "Hide table, pressed", a name and a state that contradict each other. The pressed button is drawn highlighted. `DashboardTexts.HideTable` is now only used by the native card of `Klyroo.Dashboard.Maui`.

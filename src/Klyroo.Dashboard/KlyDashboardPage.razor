@@ -132,75 +132,89 @@
                                     break;
 
                                 default:
-                                    <button type="button"
-                                            class="@pillClass"
-                                            aria-expanded="@(filter.Open ? "true" : "false")"
-                                            data-slot="dashboard-filter-pill"
-                                            @onclick="@(() => ToggleFilterMenu(filter))">
-                                        <span class="text-(--klyroo-text-muted)">@filter.Label:</span>
-                                        <span class="font-semibold" data-slot="dashboard-filter-display">@filter.Display</span>
-                                    </button>
-                                    @if (filter.Open && (filter.Items.Count > 0 || filter.Presets.Count > 0))
-                                    {
-                                        <div class="absolute start-0 top-full z-30 mt-1.5 flex w-60 flex-col gap-1.5 rounded-(--klyroo-radius-md) border border-(--klyroo-border) bg-(--klyroo-bg-elevated) p-2 shadow-lg"
-                                             data-slot="dashboard-filter-menu">
-                                            @if (filter.Searchable)
+                                    @* The menu is a KlyPopover: the browser opens and places it, closes it on Escape and a click outside, moves
+                                       focus into it and back to the pill, and sets aria-haspopup, aria-controls and aria-expanded on the pill. *@
+                                    <KlyPopover Open="filter.Open" OpenChanged="@(open => SetFilterMenu(filter, open))" Placement="KlyPlacement.BottomStart"
+                                                AriaLabel="@filter.Label" Ui="FilterMenuUi" data-slot="dashboard-filter-popover">
+                                        <ChildContent>
+                                            <button type="button"
+                                                    class="@pillClass"
+                                                    aria-haspopup="dialog"
+                                                    aria-expanded="@(filter.Open ? "true" : "false")"
+                                                    data-slot="dashboard-filter-pill">
+                                                <span class="text-(--klyroo-text-muted)">@filter.Label:</span>
+                                                <span class="font-semibold" data-slot="dashboard-filter-display">@filter.Display</span>
+                                            </button>
+                                        </ChildContent>
+                                        <Content>
+                                            @if (filter.Items.Count > 0 || filter.Presets.Count > 0)
                                             {
-                                                <input type="search"
-                                                       value="@filter.Search"
-                                                       placeholder="@Texts.SearchPlaceholder"
-                                                       aria-label="@Texts.SearchFilter(filter.Label)"
-                                                       class="h-7 w-full rounded-(--klyroo-radius) border border-(--klyroo-border) bg-(--klyroo-bg) px-2 text-xs text-(--klyroo-text)"
-                                                       data-slot="dashboard-filter-search"
-                                                       @oninput="@(e => filter.Search = e.Value?.ToString() ?? "")" />
-                                            }
-                                            @if (filter.Presets.Count > 0)
-                                            {
-                                                <div class="flex flex-wrap gap-1 border-b border-(--klyroo-border) pb-1.5" data-slot="dashboard-filter-presets">
-                                                    @foreach (var preset in filter.Presets)
+                                                <div class="flex flex-col gap-1.5"
+                                                     data-slot="dashboard-filter-menu">
+                                                    @if (filter.Searchable)
                                                     {
-                                                        @RenderPreset(filter, preset)
+                                                        <input type="search"
+                                                               value="@filter.Search"
+                                                               placeholder="@Texts.SearchPlaceholder"
+                                                               aria-label="@Texts.SearchFilter(filter.Label)"
+                                                               class="h-7 w-full rounded-(--klyroo-radius) border border-(--klyroo-border) bg-(--klyroo-bg) px-2 text-xs text-(--klyroo-text)"
+                                                               data-slot="dashboard-filter-search"
+                                                               @oninput="@(e => filter.Search = e.Value?.ToString() ?? "")"
+                                                               @onkeydown="@(e => OnFilterSearchKeyDown(filter, e))" />
                                                     }
+                                                    @if (filter.Presets.Count > 0)
+                                                    {
+                                                        <div class="flex flex-wrap gap-1 border-b border-(--klyroo-border) pb-1.5" data-slot="dashboard-filter-presets">
+                                                            @foreach (var preset in filter.Presets)
+                                                            {
+                                                                @RenderPreset(filter, preset)
+                                                            }
+                                                        </div>
+                                                    }
+                                                    <div class="flex max-h-52 flex-col gap-0.5 overflow-y-auto"
+                                                         role="listbox"
+                                                         aria-label="@filter.Label"
+                                                         aria-multiselectable="@(filter.Multiple ? "true" : null)"
+                                                         @onkeydown="@(e => OnFilterOptionKeyDown(filter, e))">
+                                                        @foreach (var (opt, index) in filter.FilteredItems.Select((o, i) => (o, i)))
+                                                        {
+                                                            var selected = filter.IsSelected(opt.Value);
+                                                            var maxReached = IsOptionBlocked(filter, opt);
+                                                            var refKey = (filter.Key, index);
+                                                            <button type="button"
+                                                                    @ref="_optionRefs[refKey]"
+                                                                    @onfocus="@(() => _focusedOption = refKey)"
+                                                                    role="option"
+                                                                    disabled="@(opt.Disabled || maxReached)"
+                                                                    aria-selected="@(selected ? "true" : "false")"
+                                                                    class="flex w-full items-center justify-between gap-2 rounded-(--klyroo-radius) px-2 py-1.5 text-start text-xs @(selected ? "bg-(--klyroo-bg-muted) font-semibold text-(--klyroo-text-highlighted)" : "text-(--klyroo-text) hover:bg-(--klyroo-bg-muted)") disabled:opacity-40"
+                                                                    data-slot="dashboard-filter-option"
+                                                                    data-value="@opt.Value"
+                                                                    @onclick="@(() => filter.Toggle(opt.Value))">
+                                                                <span class="flex min-w-0 items-center gap-2">
+                                                                    @if (!string.IsNullOrEmpty(opt.Icon))
+                                                                    {
+                                                                        <KlyIcon Name="@opt.Icon" Class="size-3.5 shrink-0 text-(--klyroo-text-muted)" />
+                                                                    }
+                                                                    <span class="flex min-w-0 flex-col">
+                                                                        <span class="truncate">@opt.Label</span>
+                                                                        @if (!string.IsNullOrEmpty(opt.Description))
+                                                                        {
+                                                                            <span class="truncate text-[11px] font-normal text-(--klyroo-text-muted)" data-slot="dashboard-filter-option-description">@opt.Description</span>
+                                                                        }
+                                                                    </span>
+                                                                </span>
+                                                                @if (selected)
+                                                                {
+                                                                    <span aria-hidden="true">✓</span>
+                                                                }
+                                                            </button>
+                                                        }
+                                                    </div>
                                                 </div>
                                             }
-                                            <div class="flex max-h-52 flex-col gap-0.5 overflow-y-auto"
-                                                 role="listbox"
-                                                 aria-label="@filter.Label"
-                                                 aria-multiselectable="@(filter.Multiple ? "true" : null)">
-                                                @foreach (var opt in filter.FilteredItems)
-                                                {
-                                                    var selected = filter.IsSelected(opt.Value);
-                                                    var maxReached = filter.Multiple && !selected && filter.Max is { } m && filter.Values.Count >= m;
-                                                    <button type="button"
-                                                            role="option"
-                                                            disabled="@(opt.Disabled || maxReached)"
-                                                            aria-selected="@(selected ? "true" : "false")"
-                                                            class="flex w-full items-center justify-between gap-2 rounded-(--klyroo-radius) px-2 py-1.5 text-start text-xs @(selected ? "bg-(--klyroo-bg-muted) font-semibold text-(--klyroo-text-highlighted)" : "text-(--klyroo-text) hover:bg-(--klyroo-bg-muted)") disabled:opacity-40"
-                                                            data-slot="dashboard-filter-option"
-                                                            data-value="@opt.Value"
-                                                            @onclick="@(() => filter.Toggle(opt.Value))">
-                                                        <span class="flex min-w-0 items-center gap-2">
-                                                            @if (!string.IsNullOrEmpty(opt.Icon))
-                                                            {
-                                                                <KlyIcon Name="@opt.Icon" Class="size-3.5 shrink-0 text-(--klyroo-text-muted)" />
-                                                            }
-                                                            <span class="flex min-w-0 flex-col">
-                                                                <span class="truncate">@opt.Label</span>
-                                                                @if (!string.IsNullOrEmpty(opt.Description))
-                                                                {
-                                                                    <span class="truncate text-[11px] font-normal text-(--klyroo-text-muted)" data-slot="dashboard-filter-option-description">@opt.Description</span>
-                                                                }
-                                                            </span>
-                                                        </span>
-                                                        @if (selected)
-                                                        {
-                                                            <span aria-hidden="true">✓</span>
-                                                        }
-                                                    </button>
-                                                }
-                                            </div>
-                                        </div>
-                                    }
+                                        </Content>
+                                    </KlyPopover>
                                     break;
                             }
                             @if (filter.Changed && filter.Kind != DashboardFilterKind.Custom)
@@ -356,14 +370,63 @@
         _ = InvokeAsync(() => Dashboard.ApplyQuery(uri.Query, UrlPrefix));
     }
 
-    private void ToggleFilterMenu(DashboardFilterControl target)
+    private static readonly PopoverUi FilterMenuUi = new() { Content = "w-60 p-2" };
+
+    // The option buttons of the open menus, by filter and position, for the arrow keys; and the one that has focus.
+    private readonly Dictionary<(string Filter, int Index), ElementReference> _optionRefs = [];
+    private (string Filter, int Index)? _focusedOption;
+
+    // The browser opens and closes the menu (the pill, Escape, a click outside): opening one closes the others, as the native popover does.
+    private void SetFilterMenu(DashboardFilterControl target, bool open)
     {
         if (Dashboard is null) return;
-        foreach (var ctrl in Dashboard.Controls)
+        if (open)
         {
-            if (!ReferenceEquals(ctrl, target)) ctrl.Open = false;
+            foreach (var ctrl in Dashboard.Controls)
+            {
+                if (!ReferenceEquals(ctrl, target)) ctrl.Open = false;
+            }
         }
-        target.Open = !target.Open;
+        target.Open = open;
+    }
+
+    private static bool IsOptionBlocked(DashboardFilterControl filter, DashboardOption option) =>
+        option.Disabled || (filter.Multiple && !filter.IsSelected(option.Value) && filter.Max is { } max && filter.Values.Count >= max);
+
+    // The positions of the options the arrow keys can reach: the enabled ones.
+    private static List<int> ReachableOptions(DashboardFilterControl filter) =>
+        filter.FilteredItems.Select((o, i) => (o, i)).Where(x => !IsOptionBlocked(filter, x.o)).Select(x => x.i).ToList();
+
+    // Down and Up move to the next and previous option, wrapping around; Home and End to the first and last.
+    private Task OnFilterOptionKeyDown(DashboardFilterControl filter, KeyboardEventArgs e)
+    {
+        var reachable = ReachableOptions(filter);
+        if (reachable.Count == 0) return Task.CompletedTask;
+        var current = _focusedOption is { } focused && focused.Filter == filter.Key ? reachable.IndexOf(focused.Index) : -1;
+        int? next = e.Key switch
+        {
+            "ArrowDown" => current < 0 ? 0 : (current + 1) % reachable.Count,
+            "ArrowUp" => current < 0 ? reachable.Count - 1 : (current - 1 + reachable.Count) % reachable.Count,
+            "Home" => 0,
+            "End" => reachable.Count - 1,
+            _ => null,
+        };
+        return next is { } n ? FocusOptionAsync(filter, reachable[n]) : Task.CompletedTask;
+    }
+
+    // Down in the search box goes to the first option.
+    private Task OnFilterSearchKeyDown(DashboardFilterControl filter, KeyboardEventArgs e)
+    {
+        if (e.Key != "ArrowDown") return Task.CompletedTask;
+        var reachable = ReachableOptions(filter);
+        return reachable.Count > 0 ? FocusOptionAsync(filter, reachable[0]) : Task.CompletedTask;
+    }
+
+    private async Task FocusOptionAsync(DashboardFilterControl filter, int index)
+    {
+        if (!_optionRefs.TryGetValue((filter.Key, index), out var option)) return;
+        _focusedOption = (filter.Key, index);
+        await option.FocusAsync();
     }
 
     private RenderFragment RenderPreset(DashboardFilterControl filter, DashboardFilterPreset preset) =>
