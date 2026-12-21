@@ -88,7 +88,7 @@ public enum DashboardFormatPreset
     Decimal,
     /// <summary>Thousands, millions, billions and trillions with at most one decimal (<c>12.6K</c>, <c>2.4M</c>, <c>1.1B</c>, <c>3T</c>).</summary>
     Compact,
-    /// <summary>A value already expressed in percent, with a percent sign (<c>14.2</c> gives <c>14.2%</c>).</summary>
+    /// <summary>A value already expressed in percent, with a percent sign placed as the culture places it (<c>14.2</c> gives <c>14.2%</c>, <c>14,2 %</c> in French).</summary>
     Percent,
     /// <summary>A fraction multiplied by 100, with a percent sign (<c>0.57</c> gives <c>57%</c>).</summary>
     Ratio,
@@ -1211,9 +1211,9 @@ public static class DashboardFormat
             DashboardFormatPreset.Integer => Math.Round(v).ToString("#,0", c),
             DashboardFormatPreset.Decimal => v.ToString("#,0.#", c),
             DashboardFormatPreset.Compact => FormatCompact(v, c),
-            DashboardFormatPreset.Percent => v.ToString("0.#", c) + "%",
-            DashboardFormatPreset.Ratio => (v * 100.0).ToString("0.#", c) + "%",
-            DashboardFormatPreset.Delta => (v > 0 ? "+" : "") + v.ToString("0.#", c) + "%",
+            DashboardFormatPreset.Percent => FormatPercent(v, c, signed: false),
+            DashboardFormatPreset.Ratio => FormatPercent(v * 100.0, c, signed: false),
+            DashboardFormatPreset.Delta => FormatPercent(v, c, signed: true),
             DashboardFormatPreset.Points => (v > 0 ? "+" : "") + v.ToString("0.#", c) + (Math.Abs(Math.Abs(v) - 1.0) < 0.0001 ? " pt" : " pts"),
             DashboardFormatPreset.Signed => (v > 0 ? "+" : "") + v.ToString("#,0.#", c),
             _ => Math.Abs(v) >= 10_000 ? FormatCompact(v, c) : v.ToString("#,0.#", c),
@@ -1244,6 +1244,44 @@ public static class DashboardFormat
         }
         // A negative value that rounds to zero is written 0, not -0.
         return (rounded == 0 ? 0 : rounded).ToString("0.#", c) + suffixes[tier];
+    }
+
+    // The percent patterns of NumberFormatInfo.PercentPositivePattern and PercentNegativePattern: n is the number, % the symbol,
+    // - the minus sign. The space is a no-break space, so the sign never goes to the next line.
+    private static readonly string[] PositivePercentPatterns = ["n %", "n%", "%n", "% n"];
+    private static readonly string[] NegativePercentPatterns = ["-n %", "-n%", "-%n", "%-n", "%n-", "n-%", "n%-", "-% n", "n %-", "% n-", "% -n", "n- %"];
+
+    // A percent with at most one decimal, written as the culture writes it (12.5%, 12,5 %, %12,5); the invariant culture keeps 12.5%.
+    private static string FormatPercent(double value, CultureInfo culture, bool signed)
+    {
+        var digits = Math.Abs(value).ToString("0.#", culture);
+        var f = culture.NumberFormat;
+        var plus = signed && value > 0;
+        string pattern;
+        if (culture.Name.Length == 0)
+        {
+            pattern = value < 0 ? "-n%" : "n%";
+        }
+        else if (value < 0)
+        {
+            pattern = f.PercentNegativePattern is >= 0 and < 12 ? NegativePercentPatterns[f.PercentNegativePattern] : "-n%";
+        }
+        else
+        {
+            pattern = f.PercentPositivePattern is >= 0 and < 4 ? PositivePercentPatterns[f.PercentPositivePattern] : "n%";
+        }
+        var text = new StringBuilder(plus ? f.PositiveSign : "");
+        foreach (var ch in pattern)
+        {
+            text.Append(ch switch
+            {
+                'n' => digits,
+                '%' => f.PercentSymbol,
+                '-' => f.NegativeSign,
+                _ => "\u00A0",
+            });
+        }
+        return text.ToString();
     }
 
     // The symbols of the most used currencies, written where the culture is not of their country, as Intl.NumberFormat writes them in English.
