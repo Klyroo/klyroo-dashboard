@@ -62,7 +62,7 @@
                         @if (item.Value.HasValue)
                         {
                             <span class="font-semibold text-(--klyroo-text-highlighted)" data-slot="dashboard-list-value">
-                                @DashboardFormat.Format(item.Value, Format, FormatCulture)
+                                @FormatValue(item.Value)
                             </span>
                         }
                     </div>
@@ -85,6 +85,10 @@
     [Parameter] public IReadOnlyList<DashboardListItem>? Items { get; set; }
     /// <summary>How the row values are formatted.</summary>
     [Parameter] public DashboardFormatPreset Format { get; set; } = DashboardFormatPreset.Number;
+    /// <summary>Writes the values instead of <see cref="Format"/>, as a chart's <c>valueFormatter</c> does, <c>v =&gt; v.ToString("0.00 kg")</c>. It is not called for a missing, <c>NaN</c> or infinite value, which shows the placeholder.</summary>
+    [Parameter] public Func<double, string>? Formatter { get; set; }
+    /// <summary>The ISO 4217 code of the currency (<c>EUR</c>, <c>USD</c>) when <see cref="Format"/> is <see cref="DashboardFormatPreset.Currency"/>. The currency of the page culture when <see langword="null"/>.</summary>
+    [Parameter] public string? Currency { get; set; }
     /// <summary>Called with the row when the user picks it. The label of each row without an <c>Href</c> is then a button, so the choice works with the keyboard and with a screen reader, <c>aria-pressed</c> follows <c>Selected</c>, and a click anywhere on the row does the same for the pointer. A row with an <c>Href</c> keeps its link and does not raise this event. Use it to drill down, for example by setting a filter of the <c>DashboardController</c>.</summary>
     [Parameter] public EventCallback<DashboardListItem> OnRowClick { get; set; }
     /// <summary>The maximum number of rows shown. The table view and the CSV export hold the same rows.</summary>
@@ -121,4 +125,7 @@
         }).ToList();
         return new DashboardDataTable(cols, rows);
     }
+
+    // A value of the block, written by Formatter when there is one, else by Format.
+    private string FormatValue(double? value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency);
 }

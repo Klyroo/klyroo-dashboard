@@ -14,7 +14,7 @@
         <div class="flex flex-col gap-2" data-slot="dashboard-stat">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
                 <span class="text-2xl font-bold tabular-nums text-(--klyroo-text-highlighted)" data-slot="dashboard-stat-value">
-                    @(TextValue ?? DashboardFormat.Format(Value, Format, FormatCulture))
+                    @(TextValue ?? FormatValue(Value))
                 </span>
 
                 @if (EffectiveDelta is { } delta && double.IsFinite(delta))
@@ -44,12 +44,12 @@
                 var pct = Math.Clamp(currentVal / Goal.Value * 100.0, 0, 100);
                 <div class="flex flex-col gap-1 pt-1" data-slot="dashboard-stat-goal">
                     <div class="flex items-center justify-between text-xs text-(--klyroo-text-muted)">
-                        <span>@Texts.Goal(DashboardFormat.Format(Goal, Format, FormatCulture))</span>
+                        <span>@Texts.Goal(FormatValue(Goal))</span>
                         <span class="font-semibold tabular-nums">@($"{Math.Round(pct)}%")</span>
                     </div>
                     <div class="h-1.5 w-full overflow-hidden rounded-full bg-(--klyroo-bg-muted)"
                          role="progressbar"
-                         aria-label="@Texts.Goal(DashboardFormat.Format(Goal, Format, FormatCulture))"
+                         aria-label="@Texts.Goal(FormatValue(Goal))"
                          aria-valuenow="@Math.Round(pct)"
                          aria-valuemin="0"
                          aria-valuemax="100"
@@ -81,6 +81,10 @@
     [Parameter] public string? TextValue { get; set; }
     /// <summary>How <see cref="Value"/>, <see cref="Compare"/> and <see cref="Goal"/> are formatted.</summary>
     [Parameter] public DashboardFormatPreset Format { get; set; } = DashboardFormatPreset.Number;
+    /// <summary>Writes the values instead of <see cref="Format"/>, as a chart's <c>valueFormatter</c> does, <c>v =&gt; v.ToString("0.00 kg")</c>. It is not called for a missing, <c>NaN</c> or infinite value, which shows the placeholder.</summary>
+    [Parameter] public Func<double, string>? Formatter { get; set; }
+    /// <summary>The ISO 4217 code of the currency (<c>EUR</c>, <c>USD</c>) when <see cref="Format"/> is <see cref="DashboardFormatPreset.Currency"/>. The currency of the page culture when <see langword="null"/>.</summary>
+    [Parameter] public string? Currency { get; set; }
     /// <summary>The change to display, in percent. It takes precedence over <see cref="Compare"/>.</summary>
     [Parameter] public double? Delta { get; set; }
     /// <summary>How the delta is formatted. Defaults to <c>Delta</c>, or to <c>Points</c> or <c>Signed</c> when <see cref="CompareMode"/> is <see cref="DashboardCompareMode.Difference"/>.</summary>
@@ -136,7 +140,7 @@
 
     private string? EffectiveCaption =>
         !string.IsNullOrEmpty(Caption) ? Caption
-        : Compare.HasValue ? Texts.VersusPrevious(DashboardFormat.Format(Compare, Format, FormatCulture))
+        : Compare.HasValue ? Texts.VersusPrevious(FormatValue(Compare))
         : null;
 
     private string ChangeLabel => EffectiveDeltaFormat switch
@@ -210,4 +214,7 @@
             }
         </svg>;
     }
+
+    // A value of the block, written by Formatter when there is one, else by Format.
+    private string FormatValue(double? value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency);
 }

@@ -67,6 +67,10 @@
     [Parameter] public IReadOnlyList<DashboardChartSeries>? Series { get; set; }
     /// <summary>How the values of labels, tooltips, totals and the table view are formatted.</summary>
     [Parameter] public DashboardFormatPreset Format { get; set; } = DashboardFormatPreset.Number;
+    /// <summary>Writes the values instead of <see cref="Format"/>, as a chart's <c>valueFormatter</c> does, <c>v =&gt; v.ToString("0.00 kg")</c>. It is not called for a missing, <c>NaN</c> or infinite value, which shows the placeholder.</summary>
+    [Parameter] public Func<double, string>? Formatter { get; set; }
+    /// <summary>The ISO 4217 code of the currency (<c>EUR</c>, <c>USD</c>) when <see cref="Format"/> is <see cref="DashboardFormatPreset.Currency"/>. The currency of the page culture when <see langword="null"/>.</summary>
+    [Parameter] public string? Currency { get; set; }
     /// <summary>The height of the drawing in pixels at its natural width of 640. The drawing keeps its proportions and shrinks with the card, so it is shorter in a narrow one. Defaults to 220.</summary>
     [Parameter] public int Height { get; set; } = 220;
     /// <summary>Shows the legend: the series, or the slices with their value for a donut. Defaults to <see langword="true"/>.</summary>
@@ -108,7 +112,8 @@
     private static double? ValueOrNull(DashboardChartSeries series, int index) =>
         index < series.Values.Count && double.IsFinite(series.Values[index]) ? series.Values[index] : null;
 
-    private string FormatValue(double value) => DashboardFormat.Format(value, Format, FormatCulture);
+    // A value of the chart, written by Formatter when there is one, else by Format.
+    private string FormatValue(double value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency);
 
     private string Percent(double value) => DashboardFormat.Format(value, DashboardFormatPreset.Percent, FormatCulture);
 

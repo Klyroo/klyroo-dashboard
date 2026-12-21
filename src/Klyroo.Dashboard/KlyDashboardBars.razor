@@ -38,6 +38,10 @@
     [Parameter] public IReadOnlyList<DashboardBarItem>? Items { get; set; }
     /// <summary>How the values are formatted, unless an item supplies its own <c>Meta</c> text.</summary>
     [Parameter] public DashboardFormatPreset Format { get; set; } = DashboardFormatPreset.Number;
+    /// <summary>Writes the values instead of <see cref="Format"/>, as a chart's <c>valueFormatter</c> does, <c>v =&gt; v.ToString("0.00 kg")</c>. It is not called for a missing, <c>NaN</c> or infinite value, which shows the placeholder.</summary>
+    [Parameter] public Func<double, string>? Formatter { get; set; }
+    /// <summary>The ISO 4217 code of the currency (<c>EUR</c>, <c>USD</c>) when <see cref="Format"/> is <see cref="DashboardFormatPreset.Currency"/>. The currency of the page culture when <see langword="null"/>.</summary>
+    [Parameter] public string? Currency { get; set; }
     /// <summary>The value that fills a whole bar. Defaults to the largest item. Ignored by the funnel variant. The scale always includes zero: a zero value has no bar and a negative value extends to the left of a zero line.</summary>
     [Parameter] public double? Max { get; set; }
     /// <summary>The maximum number of bars shown. The table view and the CSV export hold the same bars.</summary>
@@ -88,7 +92,7 @@
                         <span class="text-[11px] text-(--klyroo-text-muted)" data-slot="dashboard-funnel-note">@funnelNote</span>
                     }
                     <span class="font-semibold text-(--klyroo-text-highlighted)" data-slot="dashboard-bar-value">
-                        @(item.Meta ?? DashboardFormat.Format(item.Value, Format, FormatCulture))
+                        @(item.Meta ?? FormatValue(item.Value))
                     </span>
                 </span>
             </span>
@@ -139,4 +143,7 @@
         }).ToList();
         return new DashboardDataTable(cols, rows);
     }
+
+    // A value of the block, written by Formatter when there is one, else by Format.
+    private string FormatValue(double? value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency);
 }

@@ -21,7 +21,7 @@
                     </div>
                     <div class="flex items-baseline justify-between gap-2">
                         <span class="text-xl font-bold tabular-nums text-(--klyroo-text-highlighted)" data-slot="dashboard-stats-value">
-                            @DashboardFormat.Format(item.Value, item.Format, FormatCulture)
+                            @DashboardFormat.FormatWith(item.Value, item.Formatter, item.Format, FormatCulture, item.Currency)
                         </span>
                         @if (item.Delta is { } d && double.IsFinite(d))
                         {

@@ -98,6 +98,11 @@ public enum DashboardFormatPreset
     Points,
     /// <summary>A grouped number with a plus sign when positive (<c>+1,200</c>).</summary>
     Signed,
+    /// <summary>
+    /// An amount of money, with the symbol and the decimals of its currency, placed as the culture places them (<c>$1,234.50</c>, <c>1 234,50 €</c>, <c>¥1,235</c>).
+    /// The currency is the ISO 4217 code the block or <c>DashboardFormat.Format</c> is given (<c>EUR</c>, <c>USD</c>), or the currency of the culture when there is none.
+    /// </summary>
+    Currency,
 }
 
 /// <summary>Comparison period mode for date ranges and KPI comparisons.</summary>
@@ -1170,7 +1175,16 @@ public static class DashboardFormat
     /// <param name="preset">The format to apply.</param>
     /// <param name="culture">The culture for separators. The invariant culture when <see langword="null"/>, not the current culture.</param>
     /// <returns>The formatted text.</returns>
-    public static string Format(double? value, DashboardFormatPreset preset = DashboardFormatPreset.Number, CultureInfo? culture = null)
+    public static string Format(double? value, DashboardFormatPreset preset = DashboardFormatPreset.Number, CultureInfo? culture = null) =>
+        Format(value, preset, culture, null);
+
+    /// <summary>Formats a number with a preset, and an amount of money in the given currency. A <see langword="null"/>, <c>NaN</c> or infinite value gives <see cref="MissingValue"/>.</summary>
+    /// <param name="value">The number to format.</param>
+    /// <param name="preset">The format to apply.</param>
+    /// <param name="culture">The culture for separators, and for the place of the currency symbol. The invariant culture when <see langword="null"/>, not the current culture.</param>
+    /// <param name="currency">The ISO 4217 code of the currency (<c>EUR</c>, <c>USD</c>, <c>JPY</c>) of the <see cref="DashboardFormatPreset.Currency"/> preset; the other presets ignore it. When <see langword="null"/>, the currency of <paramref name="culture"/>. A code without a known symbol is written as is (<c>SEK 1,234.50</c>).</param>
+    /// <returns>The formatted text.</returns>
+    public static string Format(double? value, DashboardFormatPreset preset, CultureInfo? culture, string? currency)
     {
         if (value is null || double.IsNaN(value.Value) || double.IsInfinity(value.Value))
         {
@@ -1178,6 +1192,10 @@ public static class DashboardFormat
         }
         var v = value.Value;
         var c = culture ?? CultureInfo.InvariantCulture;
+        if (preset == DashboardFormatPreset.Currency)
+        {
+            return FormatMoney(v, c, currency);
+        }
         // A value that rounds to zero at the precision shown is a plain zero: no "-0", and no sign that tells a change where the text shows none.
         if (RoundsToZero(preset switch
         {
@@ -1226,6 +1244,68 @@ public static class DashboardFormat
         }
         // A negative value that rounds to zero is written 0, not -0.
         return (rounded == 0 ? 0 : rounded).ToString("0.#", c) + suffixes[tier];
+    }
+
+    // The symbols of the most used currencies, written where the culture is not of their country, as Intl.NumberFormat writes them in English.
+    private static readonly Dictionary<string, string> CurrencySymbols = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["EUR"] = "€", ["USD"] = "$", ["GBP"] = "£", ["JPY"] = "¥", ["CNY"] = "CN¥", ["INR"] = "₹", ["KRW"] = "₩", ["BRL"] = "R$",
+        ["CAD"] = "CA$", ["AUD"] = "A$", ["NZD"] = "NZ$", ["MXN"] = "MX$", ["HKD"] = "HK$", ["TWD"] = "NT$", ["ILS"] = "₪", ["VND"] = "₫",
+    };
+
+    // The currencies whose minor unit is not the cent (ISO 4217).
+    private static readonly Dictionary<string, int> CurrencyDecimals = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["JPY"] = 0, ["KRW"] = 0, ["VND"] = 0, ["CLP"] = 0, ["ISK"] = 0, ["PYG"] = 0, ["UGX"] = 0, ["RWF"] = 0, ["KMF"] = 0, ["GNF"] = 0,
+        ["DJF"] = 0, ["BIF"] = 0, ["VUV"] = 0, ["XAF"] = 0, ["XOF"] = 0, ["XPF"] = 0,
+        ["BHD"] = 3, ["IQD"] = 3, ["JOD"] = 3, ["KWD"] = 3, ["LYD"] = 3, ["OMR"] = 3, ["TND"] = 3,
+    };
+
+    private static string FormatMoney(double value, CultureInfo culture, string? currency)
+    {
+        var format = (NumberFormatInfo)culture.NumberFormat.Clone();
+        if (currency is { Length: > 0 })
+        {
+            var code = currency.Trim().ToUpperInvariant();
+            format.CurrencySymbol = RegionCurrency(culture) == code ? culture.NumberFormat.CurrencySymbol : CurrencySymbols.GetValueOrDefault(code, code);
+            format.CurrencyDecimalDigits = CurrencyDecimals.GetValueOrDefault(code, 2);
+        }
+        // A symbol made of letters (CHF, SEK) is kept apart from the number, and a negative amount has a minus sign, not the
+        // parentheses of accounting (the invariant culture writes (¤1.00)), so it reads like the other numbers of the dashboard.
+        var letters = format.CurrencySymbol.Length > 0 && char.IsLetter(format.CurrencySymbol[^1]);
+        if (letters && format.CurrencyPositivePattern == 0) format.CurrencyPositivePattern = 2;
+        format.CurrencyNegativePattern = format.CurrencyNegativePattern switch
+        {
+            0 => letters ? 9 : 1,
+            14 => 9,
+            4 => 5,
+            15 => 8,
+            1 when letters => 9,
+            var pattern => pattern,
+        };
+        var amount = RoundsToZero(value, format.CurrencyDecimalDigits) ? 0 : value;
+        return amount.ToString("C", format);
+    }
+
+    // The ISO code of the currency of the culture's country, or null for a culture without one (the invariant culture, a neutral culture).
+    private static string? RegionCurrency(CultureInfo culture)
+    {
+        if (culture.Name.Length == 0 || culture.IsNeutralCulture) return null;
+        try
+        {
+            return new RegionInfo(culture.Name).ISOCurrencySymbol;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    // The text of a number of a block: the formatter of the block when it has one, else the preset. A missing value is the placeholder.
+    internal static string FormatWith(double? value, Func<double, string>? formatter, DashboardFormatPreset preset, CultureInfo culture, string? currency)
+    {
+        if (value is not { } v || !double.IsFinite(v)) return MissingValue;
+        return formatter is not null ? formatter(v) : Format(v, preset, culture, currency);
     }
 
     // Whether the value is written as zero once rounded to that many decimals.
@@ -1414,7 +1494,14 @@ public sealed record DashboardStatsItem(
     bool InvertDelta = false,
     string? Caption = null,
     double? Progress = null,
-    DashboardStatus? Status = null);
+    DashboardStatus? Status = null)
+{
+    /// <summary>Writes the value instead of <see cref="Format"/>, as a chart's <c>valueFormatter</c> does. It is not called for a missing, <c>NaN</c> or infinite value, which shows the placeholder.</summary>
+    public Func<double, string>? Formatter { get; init; }
+
+    /// <summary>The ISO 4217 code of the currency (<c>EUR</c>, <c>USD</c>) when <see cref="Format"/> is <see cref="DashboardFormatPreset.Currency"/>. The currency of the page culture when <see langword="null"/>.</summary>
+    public string? Currency { get; init; }
+}
 
 /// <summary>One definition row inside <c>KlyDashboardDetails</c>.</summary>
 /// <param name="Key">Identifier of the row.</param>
@@ -1559,6 +1646,34 @@ public abstract class DashboardTableColumn<TRow>
 
     /// <summary>Whether the header is a sort button.</summary>
     public bool Sortable { get; }
+
+    /// <summary>Writes the <see cref="DashboardTableColumnKind.Number"/> and <see cref="DashboardTableColumnKind.Bar"/> cells instead of <see cref="Format"/>. Set it with <see cref="WithFormatter"/>.</summary>
+    public Func<double, string>? Formatter { get; private set; }
+
+    /// <summary>The ISO 4217 code of the currency when <see cref="Format"/> is <see cref="DashboardFormatPreset.Currency"/>; the currency of the page culture when <see langword="null"/>. Set it with <see cref="WithCurrency"/>.</summary>
+    public string? Currency { get; private set; }
+
+    /// <summary>Returns a copy of the column whose number cells are written by <paramref name="formatter"/>, as a chart's <c>valueFormatter</c> does. A missing, <c>NaN</c> or infinite value still shows the placeholder.</summary>
+    /// <param name="formatter">Writes a value, <c>v =&gt; v.ToString("0.00 kg")</c>.</param>
+    /// <returns>The new column. This column is not changed.</returns>
+    public DashboardTableColumn<TRow> WithFormatter(Func<double, string> formatter)
+    {
+        ArgumentNullException.ThrowIfNull(formatter);
+        var copy = (DashboardTableColumn<TRow>)MemberwiseClone();
+        copy.Formatter = formatter;
+        return copy;
+    }
+
+    /// <summary>Returns a copy of the column whose amounts are in <paramref name="currency"/>, for the <see cref="DashboardFormatPreset.Currency"/> format.</summary>
+    /// <param name="currency">The ISO 4217 code of the currency, <c>EUR</c> or <c>USD</c>.</param>
+    /// <returns>The new column. This column is not changed.</returns>
+    public DashboardTableColumn<TRow> WithCurrency(string currency)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(currency);
+        var copy = (DashboardTableColumn<TRow>)MemberwiseClone();
+        copy.Currency = currency;
+        return copy;
+    }
 
     internal bool IsNumeric => Kind != DashboardTableColumnKind.Text;
 
