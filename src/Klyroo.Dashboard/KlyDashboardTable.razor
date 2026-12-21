@@ -198,15 +198,29 @@
         return @<span>@col.Display(row, FormatCulture)</span>;
     }
 
+    // The scale of each bar column, computed once for all its cells instead of once per cell (which read every row for every row).
+    // New parameters may bring other rows, so the scales are computed again after each parameter update.
+    private readonly Dictionary<string, (double Lo, double Hi)> _scales = new(StringComparer.Ordinal);
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        _scales.Clear();
+    }
+
     private (double Lo, double Hi) ColumnScale(string key)
     {
+        if (_scales.TryGetValue(key, out var scale)) return scale;
         var values = new List<double>();
         var col = Columns?.FirstOrDefault(c => c.Key == key);
         foreach (var r in Rows ?? [])
         {
             if (col?.Number(r) is { } d) values.Add(d);
         }
-        return DashboardBarGeometry.Domain(values);
+        scale = DashboardBarGeometry.Domain(values);
+        _scales[key] = scale;
+        return scale;
     }
 
     private static string KindName(DashboardTableColumnKind kind) => kind switch

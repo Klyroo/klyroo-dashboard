@@ -45,6 +45,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- A `Bar` column of `KlyDashboardTable` computes its scale once per render instead of once per cell, which read every row for every row: 1,000 rows took a million reads of the column.
 - A NaN or infinite number from a data source no longer reaches the markup: a `Trend` point of `KlyDashboardStat` made the browser drop the whole sparkline (its `points` held `NaN`) and is now a gap in the line, a `Goal` with a NaN `Value` drew `NaN%` and `aria-valuenow="NaN"`, an infinite `Delta` drew an arrow next to a dash, `KlyDashboardStats` drew a red dash for a NaN `Delta` and `NaN%` for a NaN `Progress`, `KlyDashboardList` drew a red dash for a NaN `Delta`, and a funnel step of `KlyDashboardBars` after a NaN or infinite value read `0%` or `2147483647%` instead of the placeholder.
 - `DashboardFormat.ResolveComparisonRange` with `DashboardComparisonMode.Year` keeps the fraction of a second of each bound: the end of a range written as `23:59:59.9999999` became `23:59:59`, so an event in the last second of the last day of the comparison year was left out.
 - `DashboardFormat` writes a value that rounds to zero at the precision it shows as a plain `0`: `Format(-0.04, Delta)` gave `-0%`, `Format(0.04, Delta)` gave `+0%`, the integer, number, compact and currency formats wrote `-0`, and a stat showed a red or green `-0%` next to an arrow. `FormatCompact` (and the `Compact` and `Number` presets) also gets a `T` suffix, so a trillion is `1T` instead of `1000B`.
