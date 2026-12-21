@@ -36,6 +36,7 @@ public static partial class DashboardLocales
         Gauge = "مقياس",
         Target = v => $"القيمة المستهدفة: {v}",
         Goal = v => $"الهدف {v}",
+        Trend = (first, last, highest) => $"الاتجاه من {first} إلى {last}، الأعلى {highest}",
         VersusPrevious = v => $"مقابل {v} في الفترة السابقة",
         FunnelBase = "الأساس 100%",
         FunnelStep = p => $"{p}% من الخطوة السابقة",

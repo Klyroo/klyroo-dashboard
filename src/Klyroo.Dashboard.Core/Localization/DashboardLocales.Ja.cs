@@ -36,6 +36,7 @@ public static partial class DashboardLocales
         Gauge = "ゲージ",
         Target = v => $"ターゲット: {v}",
         Goal = v => $"目標 {v}",
+        Trend = (first, last, highest) => $"推移 {first} から {last}、最大 {highest}",
         VersusPrevious = v => $"前期間の{v}と比較",
         FunnelBase = "基準 100%",
         FunnelStep = p => $"前のステップの{p}%",

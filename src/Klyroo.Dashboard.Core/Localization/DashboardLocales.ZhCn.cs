@@ -36,6 +36,7 @@ public static partial class DashboardLocales
         Gauge = "仪表",
         Target = v => $"目标值：{v}",
         Goal = v => $"目标 {v}",
+        Trend = (first, last, highest) => $"趋势：从 {first} 到 {last}，最高 {highest}",
         VersusPrevious = v => $"较上一周期的 {v}",
         FunnelBase = "基准 100%",
         FunnelStep = p => $"上一步的 {p}%",

@@ -177,6 +177,7 @@ public sealed class LocalizationTests : BunitContext
                     string s => new[] { s },
                     Func<int, string> f => new[] { f(1), f(2), f(5), f(11), f(21) },
                     Func<string, string> f => new[] { f("Region") },
+                    Func<string, string, string, string> f => new[] { f("1", "2", "3") },
                     DashboardRelativeTimeTexts => ["ok"],
                     _ => throw new InvalidOperationException($"{property.Name} has an unexpected type."),
                 };
@@ -205,6 +206,7 @@ public sealed class LocalizationTests : BunitContext
                     string s => new[] { s },
                     Func<int, string> f => new[] { f(1), f(5) },
                     Func<string, string> f => new[] { f("Region") },
+                    Func<string, string, string, string> f => new[] { f("1", "2", "3") },
                     _ => [],
                 };
                 Assert.All(shown, s => Assert.DoesNotContain("\\u", s));

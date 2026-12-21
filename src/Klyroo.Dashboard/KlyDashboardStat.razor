@@ -36,7 +36,7 @@
 
             @if (Trend is { Count: >= 2 })
             {
-                @RenderSparkline(Trend)
+                @RenderSparkline(Trend, SparklineSummary(Trend))
             }
 
             @if (Goal is { } goal && goal > 0 && double.IsFinite(goal) && Value is { } currentVal && double.IsFinite(currentVal))
@@ -97,7 +97,7 @@
     [Parameter] public DashboardCompareMode CompareMode { get; set; } = DashboardCompareMode.Change;
     /// <summary>A line of text under the value. Replaces the default <c>vs ... previous period</c> caption.</summary>
     [Parameter] public string? Caption { get; set; }
-    /// <summary>Points of a sparkline. It needs at least two values. A NaN or infinite value is a gap in the line.</summary>
+    /// <summary>Points of a sparkline. It needs at least two values. A NaN or infinite value is a gap in the line. Screen readers read its first, last and highest values (<see cref="DashboardTexts.Trend"/>), written like <see cref="Value"/>.</summary>
     [Parameter] public IReadOnlyList<double>? Trend { get; set; }
     /// <summary>A target that adds a progress bar and a percentage. It must be greater than 0, and the bar is shown only while <see cref="Value"/> is a finite number.</summary>
     [Parameter] public double? Goal { get; set; }
@@ -182,7 +182,7 @@
 
     // A NaN or infinite point is a gap, as in KlyDashboardChart: it is left out of the scale and breaks the line, so that no "NaN" reaches the
     // points of the polyline, which would make the browser drop the whole line.
-    private static RenderFragment RenderSparkline(IReadOnlyList<double> points)
+    private static RenderFragment RenderSparkline(IReadOnlyList<double> points, string? summary)
     {
         double min = double.PositiveInfinity, max = double.NegativeInfinity;
         foreach (var point in points)
@@ -207,12 +207,20 @@
             coords.Add($"{x},{y}");
         }
         if (coords.Count > 0) lines.Add(string.Join(' ', coords));
-        return @<svg viewBox="0 0 100 30" class="h-8 w-full overflow-visible text-(--klyroo-primary-text)" data-slot="dashboard-stat-sparkline" aria-hidden="true">
+        return @<svg viewBox="0 0 100 30" class="h-8 w-full overflow-visible text-(--klyroo-primary-text)" data-slot="dashboard-stat-sparkline"
+                    role="@(summary is null ? null : "img")" aria-label="@summary" aria-hidden="@(summary is null ? "true" : null)">
             @foreach (var line in lines)
             {
                 <polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="@line" />
             }
         </svg>;
+    }
+
+    // The text alternative of the sparkline: its first, last and highest numbers, written like the value. None without a number.
+    private string? SparklineSummary(IReadOnlyList<double> points)
+    {
+        var finite = points.Where(double.IsFinite).ToList();
+        return finite.Count == 0 ? null : Texts.Trend(FormatValue(finite[0]), FormatValue(finite[^1]), FormatValue(finite.Max()));
     }
 
     // A value of the block, written by Formatter when there is one, else by Format.

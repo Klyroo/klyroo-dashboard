@@ -123,6 +123,9 @@ public sealed record DashboardTexts
     /// <summary>The goal line of a Stat, given the formatted goal (<c>"Goal 1,000"</c>).</summary>
     public Func<string, string> Goal { get; init; } = value => $"Goal {value}";
 
+    /// <summary>The text alternative of the sparkline of a Stat, given its first, last and highest points, formatted (<c>"Trend from 10 to 14, highest 16"</c>).</summary>
+    public Func<string, string, string, string> Trend { get; init; } = (first, last, highest) => $"Trend from {first} to {last}, highest {highest}";
+
     /// <summary>The caption of a Stat compared with a previous value, given the formatted value (<c>"vs 900 previous period"</c>).</summary>
     public Func<string, string> VersusPrevious { get; init; } = value => $"vs {value} previous period";
 
