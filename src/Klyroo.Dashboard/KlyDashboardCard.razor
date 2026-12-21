@@ -41,12 +41,13 @@
                     {
                         @if (ViewAsTable && Tabulate is not null)
                         {
+                            @* A toggle button keeps its name: aria-pressed tells the state, so the name does not also change. *@
                             <button type="button"
-                                    class="inline-flex h-7 items-center rounded-(--klyroo-radius) px-2 text-xs font-medium text-(--klyroo-text-muted) hover:bg-(--klyroo-bg-muted) hover:text-(--klyroo-text)"
+                                    class="inline-flex h-7 items-center rounded-(--klyroo-radius) px-2 text-xs font-medium hover:bg-(--klyroo-bg-muted) hover:text-(--klyroo-text) @(_showingTable ? "bg-(--klyroo-bg-muted) text-(--klyroo-text)" : "text-(--klyroo-text-muted)")"
                                     aria-pressed="@(_showingTable ? "true" : "false")"
                                     data-slot="dashboard-card-table-toggle"
                                     @onclick="@(() => _showingTable = !_showingTable)">
-                                @(_showingTable ? Texts.HideTable : Texts.ViewAsTable)
+                                @Texts.ViewAsTable
                             </button>
                         }
                         @if (Tabulate is not null)

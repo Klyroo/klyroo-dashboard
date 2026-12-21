@@ -48,6 +48,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- The View as table button of a card keeps its name while the table is shown, and `aria-pressed` alone tells the state: it read "Hide table, pressed", a name and a state that contradict each other. The pressed button is drawn highlighted. `DashboardTexts.HideTable` is now only used by the native card of `Klyroo.Dashboard.Maui`.
 - `KlyDashboardChart` keeps the compact drawing (bars with a line series, or `ShowLabels`) left to right in a right-to-left page: its bars and category labels were mirrored while the line and its points were not, so they no longer met.
 - `KlyDashboardFeed` groups its events by the days of the offset of `Now`: an event at 23:30 in Paris (UTC+1) was under the next day, since the days were always UTC days. Without `Now` the days stay UTC days.
 - `KlyDashboardList`, `KlyDashboardDetails` and `KlyDashboardAlerts` no longer draw a `javascript:`, `vbscript:` or `data:` address of an item (`Href`, `ActionHref`) as a link, also when it is hidden behind spaces, tabs, line breaks or capitals: items often come from data, and such a link ran script in the page when clicked. The item then behaves as one without an address. Relative addresses and every other scheme are unchanged.

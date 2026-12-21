@@ -64,10 +64,10 @@ public sealed record DashboardTexts
 
     // Card
 
-    /// <summary>The button that shows the block as a table (<c>"View as table"</c>).</summary>
+    /// <summary>The toggle button that shows the block as a table (<c>"View as table"</c>). It keeps this name while the table is shown; <c>aria-pressed</c> tells the state.</summary>
     public string ViewAsTable { get; init; } = "View as table";
 
-    /// <summary>The button that returns from the table view to the block (<c>"Hide table"</c>).</summary>
+    /// <summary>The button that returns from the table view to the block (<c>"Hide table"</c>). The native card of <c>Klyroo.Dashboard.Maui</c> shows it; the Blazor card keeps <see cref="ViewAsTable"/> on its toggle button.</summary>
     public string HideTable { get; init; } = "Hide table";
 
     /// <summary>The button that saves the block as a CSV file (<c>"Download CSV"</c>).</summary>

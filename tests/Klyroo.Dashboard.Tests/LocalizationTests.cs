@@ -38,7 +38,7 @@ public sealed class LocalizationTests : BunitContext
         Assert.Equal("Télécharger en CSV", fr.Find("[data-slot=dashboard-card-csv]").TextContent.Trim());
         Assert.Equal("Agrandir", fr.Find("[data-slot=dashboard-card-expand]").TextContent.Trim());
         fr.Find("[data-slot=dashboard-card-table-toggle]").Click();
-        Assert.Equal("Masquer le tableau", fr.Find("[data-slot=dashboard-card-table-toggle]").TextContent.Trim());
+        Assert.Equal("Afficher en tableau", fr.Find("[data-slot=dashboard-card-table-toggle]").TextContent.Trim());
         Assert.Equal("Libellé", fr.Find("[data-slot=dashboard-data-table] th").TextContent.Trim());
 
         var empty = InLocale<KlyDashboardBars>(KlyLocales.Fr, p => p.Add(x => x.Items, []));
