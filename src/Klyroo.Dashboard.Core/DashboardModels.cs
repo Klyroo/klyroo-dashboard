@@ -1423,7 +1423,7 @@ public sealed record DashboardStatsItem(
 /// <param name="Hint">A line of help text under the value.</param>
 /// <param name="Mono">Whether the value uses a monospaced font.</param>
 /// <param name="Copy">Whether a button after the value copies it to the clipboard. It needs an interactive render mode.</param>
-/// <param name="Href">When set, the value is a link.</param>
+/// <param name="Href">When set, the value is a link. A <c>javascript:</c>, <c>vbscript:</c> or <c>data:</c> address is not drawn as a link.</param>
 /// <param name="FullSpan">Whether the row spans both columns on wide screens.</param>
 /// <param name="Hidden">Whether the row is left out.</param>
 public sealed record DashboardDetailsItem(
@@ -1457,7 +1457,7 @@ public sealed record DashboardBarItem(
 /// <param name="Percent">A percentage shown before the value.</param>
 /// <param name="Delta">A percent change, green when positive, red when negative and muted when it is zero. A NaN or infinite change is not shown.</param>
 /// <param name="LeadingText">Short text in a circle before the label, such as initials or a rank.</param>
-/// <param name="Href">When set, the label is a link.</param>
+/// <param name="Href">When set, the label is a link. A <c>javascript:</c>, <c>vbscript:</c> or <c>data:</c> address is not drawn as a link: the row then behaves as one without an address.</param>
 /// <param name="Selected">Marks the row as selected (<c>data-selected</c>).</param>
 public sealed record DashboardListItem(
     string Label,
@@ -1653,7 +1653,7 @@ public sealed record DashboardTableSort(string Key, bool Descending);
 /// <param name="Description">A line of text under the label.</param>
 /// <param name="Value">A short value on the right, such as a count.</param>
 /// <param name="ActionLabel">The text of the action on the right: a link when <paramref name="ActionHref"/> is set, a button when <c>KlyDashboardAlerts.OnAction</c> has a handler, otherwise nothing is rendered.</param>
-/// <param name="ActionHref">The target of the action link.</param>
+/// <param name="ActionHref">The target of the action link. A <c>javascript:</c>, <c>vbscript:</c> or <c>data:</c> address is not drawn as a link: the action then behaves as one without an address.</param>
 public sealed record DashboardAlertItem(
     DashboardAlertSeverity Severity,
     string Label,

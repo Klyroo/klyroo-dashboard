@@ -12,6 +12,7 @@
             {
                 var current = item;
                 var clickable = OnRowClick.HasDelegate;
+                var href = DashboardLinks.Safe(item.Href);
                 @* The whole row takes a click of the pointer; the button on its label is what the keyboard and a screen reader reach. *@
                 <div class="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0 @(clickable ? "cursor-pointer hover:bg-(--klyroo-bg-muted)/50" : null)"
                      data-slot="dashboard-list-row" data-selected="@(item.Selected ? "true" : null)"
@@ -23,9 +24,9 @@
                                   data-slot="dashboard-list-leading">@item.LeadingText</span>
                         }
                         <div class="flex min-w-0 flex-col">
-                            @if (!string.IsNullOrEmpty(item.Href))
+                            @if (href is not null)
                             {
-                                <a href="@item.Href" class="truncate text-xs font-semibold text-(--klyroo-text-highlighted) hover:underline">@item.Label</a>
+                                <a href="@href" class="truncate text-xs font-semibold text-(--klyroo-text-highlighted) hover:underline">@item.Label</a>
                             }
                             else if (clickable)
                             {
@@ -99,7 +100,7 @@
 
     // Without a handler, or on a row with a link, the row gets no click binding at all.
     private EventCallback<Microsoft.AspNetCore.Components.Web.MouseEventArgs> RowClick(DashboardListItem item) =>
-        OnRowClick.HasDelegate && string.IsNullOrEmpty(item.Href) ? EventCallback.Factory.Create<Microsoft.AspNetCore.Components.Web.MouseEventArgs>(this, () => OnRowClick.InvokeAsync(item)) : default;
+        OnRowClick.HasDelegate && DashboardLinks.Safe(item.Href) is null ? EventCallback.Factory.Create<Microsoft.AspNetCore.Components.Web.MouseEventArgs>(this, () => OnRowClick.InvokeAsync(item)) : default;
 
     private DashboardDataTable BuildDataTable()
     {

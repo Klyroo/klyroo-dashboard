@@ -34,9 +34,9 @@
                     }
                     @if (!string.IsNullOrEmpty(item.ActionLabel))
                     {
-                        if (!string.IsNullOrEmpty(item.ActionHref))
+                        if (DashboardLinks.Safe(item.ActionHref) is { } actionHref)
                         {
-                            <a href="@item.ActionHref" class="font-medium text-(--klyroo-primary-text) hover:underline" data-slot="dashboard-alert-action">@item.ActionLabel</a>
+                            <a href="@actionHref" class="font-medium text-(--klyroo-primary-text) hover:underline" data-slot="dashboard-alert-action">@item.ActionLabel</a>
                         }
                         else if (OnAction.HasDelegate)
                         {

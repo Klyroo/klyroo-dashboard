@@ -16,9 +16,9 @@
                     {
                         <span class="text-(--klyroo-text-dimmed)">@DashboardFormat.MissingValue</span>
                     }
-                    else if (!string.IsNullOrEmpty(item.Href))
+                    else if (DashboardLinks.Safe(item.Href) is { } href)
                     {
-                        <a href="@item.Href" class="text-(--klyroo-primary-text) hover:underline">@item.Value</a>
+                        <a href="@href" class="text-(--klyroo-primary-text) hover:underline">@item.Value</a>
                     }
                     else
                     {
