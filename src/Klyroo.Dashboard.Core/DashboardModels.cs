@@ -1455,7 +1455,7 @@ public sealed record DashboardBarItem(
 /// <param name="Description">A line of text under the label.</param>
 /// <param name="Value">The value, formatted with the list <c>Format</c>.</param>
 /// <param name="Percent">A percentage shown before the value.</param>
-/// <param name="Delta">A percent change, green when zero or positive and red when negative.</param>
+/// <param name="Delta">A percent change, green when positive, red when negative and muted when it is zero. A NaN or infinite change is not shown.</param>
 /// <param name="LeadingText">Short text in a circle before the label, such as initials or a rank.</param>
 /// <param name="Href">When set, the label is a link.</param>
 /// <param name="Selected">Marks the row as selected (<c>data-selected</c>).</param>

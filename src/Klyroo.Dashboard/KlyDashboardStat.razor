@@ -17,7 +17,7 @@
                     @(TextValue ?? DashboardFormat.Format(Value, Format, FormatCulture))
                 </span>
 
-                @if (EffectiveDelta is { } delta && !double.IsNaN(delta))
+                @if (EffectiveDelta is { } delta && double.IsFinite(delta))
                 {
                     var isPositive = delta > 0;
                     var isGood = InvertDelta ? delta < 0 : delta > 0;
@@ -39,7 +39,7 @@
                 @RenderSparkline(Trend)
             }
 
-            @if (Goal is > 0 && Value is { } currentVal)
+            @if (Goal is { } goal && goal > 0 && double.IsFinite(goal) && Value is { } currentVal && double.IsFinite(currentVal))
             {
                 var pct = Math.Clamp(currentVal / Goal.Value * 100.0, 0, 100);
                 <div class="flex flex-col gap-1 pt-1" data-slot="dashboard-stat-goal">
@@ -93,9 +93,9 @@
     [Parameter] public DashboardCompareMode CompareMode { get; set; } = DashboardCompareMode.Change;
     /// <summary>A line of text under the value. Replaces the default <c>vs ... previous period</c> caption.</summary>
     [Parameter] public string? Caption { get; set; }
-    /// <summary>Points of a sparkline. It needs at least two values.</summary>
+    /// <summary>Points of a sparkline. It needs at least two values. A NaN or infinite value is a gap in the line.</summary>
     [Parameter] public IReadOnlyList<double>? Trend { get; set; }
-    /// <summary>A target that adds a progress bar and a percentage. It must be greater than 0.</summary>
+    /// <summary>A target that adds a progress bar and a percentage. It must be greater than 0, and the bar is shown only while <see cref="Value"/> is a finite number.</summary>
     [Parameter] public double? Goal { get; set; }
     /// <summary>A status pill in the header.</summary>
     [Parameter] public DashboardStatus? Status { get; set; }
@@ -163,7 +163,7 @@
             cols.Add(new("previous", Texts.ColumnPrevious, Numeric: true));
             row["previous"] = DashboardFormat.FormatInvariant(Compare);
         }
-        if (EffectiveDelta is { } delta && !double.IsNaN(delta))
+        if (EffectiveDelta is { } delta && double.IsFinite(delta))
         {
             cols.Add(new("change", ChangeLabel, Numeric: true));
             row["change"] = DashboardFormat.FormatInvariant(delta);
@@ -176,21 +176,38 @@
         return new DashboardDataTable(cols, [row]);
     }
 
+    // A NaN or infinite point is a gap, as in KlyDashboardChart: it is left out of the scale and breaks the line, so that no "NaN" reaches the
+    // points of the polyline, which would make the browser drop the whole line.
     private static RenderFragment RenderSparkline(IReadOnlyList<double> points)
     {
-        var min = points.Min();
-        var max = points.Max();
-        var range = max - min <= 0 ? 1.0 : max - min;
+        double min = double.PositiveInfinity, max = double.NegativeInfinity;
+        foreach (var point in points)
+        {
+            if (!double.IsFinite(point)) continue;
+            min = Math.Min(min, point);
+            max = Math.Max(max, point);
+        }
+        var range = max - min > 0 ? max - min : 1.0;
+        var lines = new List<string>();
         var coords = new List<string>(points.Count);
         for (var i = 0; i < points.Count; i++)
         {
+            if (!double.IsFinite(points[i]))
+            {
+                if (coords.Count > 0) lines.Add(string.Join(' ', coords));
+                coords.Clear();
+                continue;
+            }
             var x = (i * 100.0 / (points.Count - 1)).ToString("0.#", CultureInfo.InvariantCulture);
             var y = (28.0 - ((points[i] - min) / range * 24.0)).ToString("0.#", CultureInfo.InvariantCulture);
             coords.Add($"{x},{y}");
         }
-        var line = string.Join(' ', coords);
+        if (coords.Count > 0) lines.Add(string.Join(' ', coords));
         return @<svg viewBox="0 0 100 30" class="h-8 w-full overflow-visible text-(--klyroo-primary-text)" data-slot="dashboard-stat-sparkline" aria-hidden="true">
-            <polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="@line" />
+            @foreach (var line in lines)
+            {
+                <polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="@line" />
+            }
         </svg>;
     }
 }

@@ -23,7 +23,7 @@
                         <span class="text-xl font-bold tabular-nums text-(--klyroo-text-highlighted)" data-slot="dashboard-stats-value">
                             @DashboardFormat.Format(item.Value, item.Format, FormatCulture)
                         </span>
-                        @if (item.Delta is { } d)
+                        @if (item.Delta is { } d && double.IsFinite(d))
                         {
                             var good = item.InvertDelta ? d < 0 : d > 0;
                             <span class="text-xs font-semibold tabular-nums @(DashboardDelta.IsZero(d) ? "text-(--klyroo-text-muted)" : good ? "text-(--klyroo-success-text)" : "text-(--klyroo-error-text)")"
@@ -32,7 +32,7 @@
                             </span>
                         }
                     </div>
-                    @if (item.Progress is { } prog)
+                    @if (item.Progress is { } prog && !double.IsNaN(prog))
                     {
                         var pct = Math.Clamp(prog, 0, 100);
                         <div class="h-1.5 w-full overflow-hidden rounded-full bg-(--klyroo-bg-muted)"

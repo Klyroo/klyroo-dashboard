@@ -52,7 +52,7 @@
                         {
                             <span class="text-(--klyroo-text-muted)" data-slot="dashboard-list-percent">@DashboardFormat.Format(pct, DashboardFormatPreset.Percent, FormatCulture)</span>
                         }
-                        @if (item.Delta is { } delta)
+                        @if (item.Delta is { } delta && double.IsFinite(delta))
                         {
                             <span class="font-semibold @(DashboardDelta.IsZero(delta) ? "text-(--klyroo-text-muted)" : delta > 0 ? "text-(--klyroo-success-text)" : "text-(--klyroo-error-text)")" data-slot="dashboard-list-delta">
                                 @DashboardFormat.Format(delta, DashboardFormatPreset.Delta, FormatCulture)

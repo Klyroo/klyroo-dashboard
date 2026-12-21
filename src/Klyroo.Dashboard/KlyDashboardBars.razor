@@ -17,9 +17,7 @@
             {
                 var idx = i;
                 var item = visible[i];
-                var funnelNote = IsFunnel
-                    ? (i == 0 ? Texts.FunnelBase : (Items[i - 1].Value > 0 ? Texts.FunnelStep((int)Math.Round(item.Value / Items[i - 1].Value * 100)) : DashboardFormat.MissingValue))
-                    : null;
+                var funnelNote = IsFunnel ? (i == 0 ? Texts.FunnelBase : FunnelStep(Items[i - 1].Value, item.Value)) : null;
 
                 @RenderRow(item, idx, lo, hi, funnelNote)
             }
@@ -61,6 +59,14 @@
     [Parameter] public EventCallback<DashboardBarItem> OnSelect { get; set; }
 
     private bool IsFunnel => Variant == DashboardBarsVariant.Funnel;
+
+    // The share of the previous step, or the missing-value placeholder when it is not a number: a previous step of zero or below, or a NaN or infinite
+    // value, which would otherwise be cast to an integer such as 0% or -2147483648%.
+    private string FunnelStep(double previous, double value)
+    {
+        var share = value / previous * 100;
+        return previous > 0 && double.IsFinite(share) ? Texts.FunnelStep((int)Math.Round(share)) : DashboardFormat.MissingValue;
+    }
 
     // The row is a button when OnSelect is handled, so the keyboard reaches it; its content is spans, which a button may hold.
     private RenderFragment RenderRow(DashboardBarItem item, int idx, double lo, double hi, string? funnelNote) => __builder =>
