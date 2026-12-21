@@ -88,6 +88,25 @@ public sealed class FormatterAndCurrencyTests : BunitContext
     }
 
     [Fact]
+    public void The_totals_of_a_chart_use_its_formatter_and_its_currency()
+    {
+        var kilos = Render<KlyDashboardChart>(p => p
+            .Add(x => x.Categories, ["Jan", "Feb"])
+            .Add(x => x.Series, [new DashboardChartSeries("w", "Weight", [1, 2])])
+            .Add(x => x.Totals, DashboardChartTotals.Sum)
+            .Add(x => x.Formatter, Kilos));
+        Assert.Equal("3.0 kg", kilos.Find("[data-slot=dashboard-chart-total] span:last-child").TextContent.Trim());
+
+        var dollars = Render<KlyDashboardChart>(p => p
+            .Add(x => x.Categories, ["Jan", "Feb"])
+            .Add(x => x.Series, [new DashboardChartSeries("r", "Revenue", [1, 2])])
+            .Add(x => x.Totals, DashboardChartTotals.Sum)
+            .Add(x => x.Format, DashboardFormatPreset.Currency)
+            .Add(x => x.Currency, "USD"));
+        Assert.Equal("$3.00", dollars.Find("[data-slot=dashboard-chart-total] span:last-child").TextContent.Trim());
+    }
+
+    [Fact]
     public void A_stats_item_and_a_table_column_take_a_formatter_and_a_currency()
     {
         var stats = Render<KlyDashboardStats>(p => p.Add(x => x.Items, [
