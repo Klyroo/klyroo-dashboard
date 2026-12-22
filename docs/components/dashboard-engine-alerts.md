@@ -124,7 +124,7 @@ A timeline of events with relative times, grouped by day.
 | `Items` | `IReadOnlyList<DashboardFeedItem>` |  | The events, in display order. They are not sorted. |
 | `Limit` | `int?` |  | The maximum number of events shown. The table view and the CSV export hold the same events. |
 | `Menu` | `bool?` |  | Shows the View as table, Download CSV and Expand buttons in the header once the content is displayed. Download CSV saves the block's table as a CSV file named after the title. When null , the value of the enclosing KlyDashboardGrid.Menu applies, or false outside a grid. |
-| `Now` | `DateTimeOffset?` |  | The reference moment for the day headings and the relative times. The current UTC time when null ; set it to get deterministic output in tests. |
+| `Now` | `DateTimeOffset?` |  | The reference moment for the day headings and the relative times. The current UTC time when null ; set it to get deterministic output in tests. The day headings follow its offset: pass the current time with the offset of the user ( TimeProvider.GetLocalNow() in a WebAssembly app, or the offset the browser reports) to group the events by the user's days instead of UTC days. |
 | `Source` | `IDashboardSource` |  | The resource whose state drives the block: a skeleton while it loads, an error message with a retry button, then the content. The block does not read Data from it, so pass the data through the other parameters. Without a source the content renders immediately. |
 | `Span` | `int` | `6` | Width of the block in columns of the grid, clamped between 1 and the Columns of the enclosing KlyDashboardGrid (12 outside a grid). Defaults to 6. |
 | `Subtitle` | `string` |  | A secondary line under the title. |

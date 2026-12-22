@@ -73,11 +73,13 @@ A single metric with an optional delta, sparkline, goal bar and status pill.
 | `Class` | `string` |  | Classes added to the root element, merged last so they win over the theme. |
 | `Compare` | `Double?` |  | The previous value. When Delta is not set, the delta is computed from it, and the default caption names it. |
 | `CompareMode` | `DashboardCompareMode` | `DashboardCompareMode.Change` | Change (the default) computes the percent change from Compare and shows nothing when Compare is zero. Difference uses the raw difference, multiplied by 100 for the Ratio format. Values: `Change`, `Difference`. |
+| `Currency` | `string` |  | The ISO 4217 code of the currency ( EUR , USD ) when Format is Currency . The currency of the page culture when null . |
 | `Delta` | `Double?` |  | The change to display, in percent. It takes precedence over Compare . |
-| `DeltaFormat` | `DashboardFormatPreset?` |  | How the delta is formatted. Defaults to Delta , or to Points or Signed when CompareMode is Difference . Values: `Number`, `Integer`, `Decimal`, `Compact`, `Percent`, `Ratio`, `Delta`, `Points`, `Signed`. |
-| `Format` | `DashboardFormatPreset` | `DashboardFormatPreset.Number` | How Value , Compare and Goal are formatted. Values: `Number`, `Integer`, `Decimal`, `Compact`, `Percent`, `Ratio`, `Delta`, `Points`, `Signed`. |
+| `DeltaFormat` | `DashboardFormatPreset?` |  | How the delta is formatted. Defaults to Delta , or to Points or Signed when CompareMode is Difference . Values: `Number`, `Integer`, `Decimal`, `Compact`, `Percent`, `Ratio`, `Delta`, `Points`, `Signed`, `Currency`. |
+| `Format` | `DashboardFormatPreset` | `DashboardFormatPreset.Number` | How Value , Compare and Goal are formatted. Values: `Number`, `Integer`, `Decimal`, `Compact`, `Percent`, `Ratio`, `Delta`, `Points`, `Signed`, `Currency`. |
+| `Formatter` | `Func<Double, string>` |  | Writes the values instead of Format , as a chart's valueFormatter does, v => v.ToString("0.00 kg") . It is not called for a missing, NaN or infinite value, which shows the placeholder. |
 | `Freshness` | `bool?` |  | Shows an Updated footer built from Source.UpdatedAt . When null , the value of the enclosing KlyDashboardGrid.Freshness applies, or false outside a grid. |
-| `Goal` | `Double?` |  | A target that adds a progress bar and a percentage. It must be greater than 0. |
+| `Goal` | `Double?` |  | A target that adds a progress bar and a percentage. It must be greater than 0, and the bar is shown only while Value is a finite number. |
 | `InvertDelta` | `bool` | `false` | When set, a negative delta is shown as good news (for churn, cost or latency). |
 | `Label` | `string` |  | The name of the metric, shown as the card title. Required. |
 | `Menu` | `bool?` |  | Shows the View as table, Download CSV and Expand buttons in the header once the content is displayed. Download CSV saves the block's table as a CSV file named after the title. When null , the value of the enclosing KlyDashboardGrid.Menu applies, or false outside a grid. |
@@ -85,7 +87,7 @@ A single metric with an optional delta, sparkline, goal bar and status pill.
 | `Span` | `int` | `4` | Width of the block in columns of the grid, clamped between 1 and the Columns of the enclosing KlyDashboardGrid (12 outside a grid). Defaults to 4. |
 | `Status` | `DashboardStatus` |  | A status pill in the header. |
 | `TextValue` | `string` |  | Text shown instead of the formatted Value , for values that are not numbers. |
-| `Trend` | `IReadOnlyList<Double>` |  | Points of a sparkline. It needs at least two values. |
+| `Trend` | `IReadOnlyList<Double>` |  | Points of a sparkline. It needs at least two values. A NaN or infinite value is a gap in the line. Screen readers read its first, last and highest values ( Trend ), written like Value . |
 | `Value` | `Double?` |  | The value, formatted with Format . |
 
 ### `KlyDashboardStats`
@@ -118,7 +120,9 @@ A gauge that shows a value between a minimum and a maximum, as a ring or a horiz
 | `Caption` | `string` |  | A line of text under the value inside the ring, or next to the value in the bar variant. |
 | `Card` | `bool` | `true` | Whether the block draws its own surface (border, background and shadow; only the background in a panels grid). Defaults to true . |
 | `Class` | `string` |  | Classes added to the root element, merged last so they win over the theme. |
-| `Format` | `DashboardFormatPreset` | `DashboardFormatPreset.Number` | How the value and the target are formatted. Values: `Number`, `Integer`, `Decimal`, `Compact`, `Percent`, `Ratio`, `Delta`, `Points`, `Signed`. |
+| `Currency` | `string` |  | The ISO 4217 code of the currency ( EUR , USD ) when Format is Currency . The currency of the page culture when null . |
+| `Format` | `DashboardFormatPreset` | `DashboardFormatPreset.Number` | How the value and the target are formatted. Values: `Number`, `Integer`, `Decimal`, `Compact`, `Percent`, `Ratio`, `Delta`, `Points`, `Signed`, `Currency`. |
+| `Formatter` | `Func<Double, string>` |  | Writes the values instead of Format , as a chart's valueFormatter does, v => v.ToString("0.00 kg") . It is not called for a missing, NaN or infinite value, which shows the placeholder. |
 | `Freshness` | `bool?` |  | Shows an Updated footer built from Source.UpdatedAt . When null , the value of the enclosing KlyDashboardGrid.Freshness applies, or false outside a grid. |
 | `Max` | `Double` | `100` | The value at which the gauge is full. Defaults to 100. |
 | `Menu` | `bool?` |  | Shows the View as table, Download CSV and Expand buttons in the header once the content is displayed. Download CSV saves the block's table as a CSV file named after the title. When null , the value of the enclosing KlyDashboardGrid.Menu applies, or false outside a grid. |

@@ -113,7 +113,9 @@ A ranked list of rows with an optional value, percentage and delta.
 | :--- | :--- | :--- | :--- |
 | `Card` | `bool` | `true` | Whether the block draws its own surface (border, background and shadow; only the background in a panels grid). Defaults to true . |
 | `Class` | `string` |  | Classes added to the root element, merged last so they win over the theme. |
-| `Format` | `DashboardFormatPreset` | `DashboardFormatPreset.Number` | How the row values are formatted. Values: `Number`, `Integer`, `Decimal`, `Compact`, `Percent`, `Ratio`, `Delta`, `Points`, `Signed`. |
+| `Currency` | `string` |  | The ISO 4217 code of the currency ( EUR , USD ) when Format is Currency . The currency of the page culture when null . |
+| `Format` | `DashboardFormatPreset` | `DashboardFormatPreset.Number` | How the row values are formatted. Values: `Number`, `Integer`, `Decimal`, `Compact`, `Percent`, `Ratio`, `Delta`, `Points`, `Signed`, `Currency`. |
+| `Formatter` | `Func<Double, string>` |  | Writes the values instead of Format , as a chart's valueFormatter does, v => v.ToString("0.00 kg") . It is not called for a missing, NaN or infinite value, which shows the placeholder. |
 | `Freshness` | `bool?` |  | Shows an Updated footer built from Source.UpdatedAt . When null , the value of the enclosing KlyDashboardGrid.Freshness applies, or false outside a grid. |
 | `Items` | `IReadOnlyList<DashboardListItem>` |  | The rows, in display order. |
 | `Limit` | `int?` |  | The maximum number of rows shown. The table view and the CSV export hold the same rows. |

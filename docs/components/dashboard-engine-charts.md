@@ -115,7 +115,9 @@ A chart over categories without a charting dependency: grouped bars, lines, bars
 | `Card` | `bool` | `true` | Whether the block draws its own surface (border, background and shadow; only the background in a panels grid). Defaults to true . |
 | `Categories` | `IReadOnlyList<string>` |  | The labels of the horizontal axis, one per category, or the slices of a donut. |
 | `Class` | `string` |  | Classes added to the root element, merged last so they win over the theme. |
-| `Format` | `DashboardFormatPreset` | `DashboardFormatPreset.Number` | How the values of labels, tooltips, totals and the table view are formatted. Values: `Number`, `Integer`, `Decimal`, `Compact`, `Percent`, `Ratio`, `Delta`, `Points`, `Signed`. |
+| `Currency` | `string` |  | The ISO 4217 code of the currency ( EUR , USD ) when Format is Currency . The currency of the page culture when null . |
+| `Format` | `DashboardFormatPreset` | `DashboardFormatPreset.Number` | How the values of labels, tooltips, totals and the table view are formatted. Values: `Number`, `Integer`, `Decimal`, `Compact`, `Percent`, `Ratio`, `Delta`, `Points`, `Signed`, `Currency`. |
+| `Formatter` | `Func<Double, string>` |  | Writes the values instead of Format , as a chart's valueFormatter does, v => v.ToString("0.00 kg") . It is not called for a missing, NaN or infinite value, which shows the placeholder. |
 | `Freshness` | `bool?` |  | Shows an Updated footer built from Source.UpdatedAt . When null , the value of the enclosing KlyDashboardGrid.Freshness applies, or false outside a grid. |
 | `Height` | `int` | `220` | The height of the drawing in pixels at its natural width of 640. The drawing keeps its proportions and shrinks with the card, so it is shorter in a narrow one. Defaults to 220. |
 | `Horizontal` | `bool` | `false` | Draws the bars of a bar chart along the horizontal axis, with the categories on the vertical one. |
@@ -147,8 +149,10 @@ Horizontal bars for a ranking, or a funnel with the conversion rate between step
 | :--- | :--- | :--- | :--- |
 | `Card` | `bool` | `true` | Whether the block draws its own surface (border, background and shadow; only the background in a panels grid). Defaults to true . |
 | `Class` | `string` |  | Classes added to the root element, merged last so they win over the theme. |
+| `Currency` | `string` |  | The ISO 4217 code of the currency ( EUR , USD ) when Format is Currency . The currency of the page culture when null . |
 | `Emphasis` | `DashboardBarsEmphasis` | `DashboardBarsEmphasis.All` | All (the default) colors every bar. First colors the first bar and mutes the others. Values: `All`, `First`. |
-| `Format` | `DashboardFormatPreset` | `DashboardFormatPreset.Number` | How the values are formatted, unless an item supplies its own Meta text. Values: `Number`, `Integer`, `Decimal`, `Compact`, `Percent`, `Ratio`, `Delta`, `Points`, `Signed`. |
+| `Format` | `DashboardFormatPreset` | `DashboardFormatPreset.Number` | How the values are formatted, unless an item supplies its own Meta text. Values: `Number`, `Integer`, `Decimal`, `Compact`, `Percent`, `Ratio`, `Delta`, `Points`, `Signed`, `Currency`. |
+| `Formatter` | `Func<Double, string>` |  | Writes the values instead of Format , as a chart's valueFormatter does, v => v.ToString("0.00 kg") . It is not called for a missing, NaN or infinite value, which shows the placeholder. |
 | `Freshness` | `bool?` |  | Shows an Updated footer built from Source.UpdatedAt . When null , the value of the enclosing KlyDashboardGrid.Freshness applies, or false outside a grid. |
 | `Items` | `IReadOnlyList<DashboardBarItem>` |  | The bars, in display order. |
 | `Limit` | `int?` |  | The maximum number of bars shown. The table view and the CSV export hold the same bars. |
