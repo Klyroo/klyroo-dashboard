@@ -37,7 +37,7 @@
                         <div class="flex items-baseline gap-1.5" data-slot="dashboard-chart-total">
                             <span class="text-(--klyroo-text-muted)">@s.Label:</span>
                             <span class="font-bold tabular-nums text-(--klyroo-text-highlighted)">
-                                @DashboardFormat.FormatWith(totalVal, Formatter, Format, FormatCulture, Currency)
+                                @DashboardFormat.FormatWith(totalVal, Formatter, Format, FormatCulture, Currency, Texts.CompactSuffixes)
                             </span>
                         </div>
                     }
@@ -127,7 +127,7 @@
         index < series.Values.Count && double.IsFinite(series.Values[index]) ? series.Values[index] : null;
 
     // A value of the chart, written by Formatter when there is one, else by Format.
-    private string FormatValue(double value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency);
+    private string FormatValue(double value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency, Texts.CompactSuffixes);
 
     private string Percent(double value) => DashboardFormat.Format(value, DashboardFormatPreset.Percent, FormatCulture);
 

@@ -45,6 +45,8 @@ public static partial class DashboardLocales
         CopyValue = l => $"复制{l}",
         Copy = "复制",
         TablePages = l => $"{l}的分页",
+        // The suffixes of thousands stay K, M, B, T: the language groups digits by ten thousand (万, 億), which a step of 1,000 cannot write.
+        CompactSuffixes = ["K", "M", "B", "T"],
         RelativeJustNow = "刚刚",
         RelativeMinutes = n => $"{n}分钟前",
         RelativeHours = n => $"{n}小时前",

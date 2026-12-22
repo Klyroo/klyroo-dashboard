@@ -591,6 +591,12 @@ builder.Services.AddKlyrooDashboard(o => o
 
 A text that holds a number or a name is a function (`RelativeMinutes`, `ClearFilter`, `Updated`), so a language chooses its own plural forms and word order. The sets become read-only the first time a component renders, and `Texts` then throws `InvalidOperationException`.
 
+The suffixes of the compact numbers are texts too: `CompactSuffixes` holds the ones of thousands, millions, billions and trillions, written right after the number (`12.5K` in English, `12,5 k` and `3,4 Md` in French, `12,5 Tsd.` in German, `4,2 млн` in Russian). Give a suffix its leading no-break space (`"\u00a0k"`) where the language sets one. Japanese and Chinese keep `K`, `M`, `B` and `T`: they group digits by ten thousand (万, 億), which a step of 1,000 cannot write. Outside a block, `DashboardFormat.FormatCompact(value, culture, DashboardLocales.Fr.CompactSuffixes)` and the `Format` overload that takes `compactSuffixes` write the same text.
+
+```csharp
+builder.Services.AddKlyrooDashboard(o => o.Texts("en", t => t with { CompactSuffixes = ["k", "M", "G", "T"] }));
+```
+
 Text you pass to the blocks (titles, labels, filter options) is never translated. `DashboardFormat.FormatRelativeTime` is English unless you pass the words: `DashboardFormat.FormatRelativeTime(at, now, DashboardLocales.Fr.RelativeTime)`. The options `DashboardFilterControl` creates for a `Boolean` or `Comparison` filter (`Yes`, `No`, `No comparison`, ...) are built in `Klyroo.Dashboard.Core`, which has no locale: pass your own `items` to translate them.
 
 ## Test a dashboard

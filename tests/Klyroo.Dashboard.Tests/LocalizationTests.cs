@@ -179,6 +179,7 @@ public sealed class LocalizationTests : BunitContext
                     Func<string, string> f => new[] { f("Region") },
                     Func<string, string, string, string> f => new[] { f("1", "2", "3") },
                     DashboardRelativeTimeTexts => ["ok"],
+                    IReadOnlyList<string> list => list.Count == 4 ? list.ToArray() : throw new InvalidOperationException($"{code}.{property.Name} holds {list.Count} entries."),
                     _ => throw new InvalidOperationException($"{property.Name} has an unexpected type."),
                 };
                 Assert.All(shown, s => Assert.False(string.IsNullOrWhiteSpace(s), $"{code}.{property.Name}"));
@@ -207,6 +208,7 @@ public sealed class LocalizationTests : BunitContext
                     Func<int, string> f => new[] { f(1), f(5) },
                     Func<string, string> f => new[] { f("Region") },
                     Func<string, string, string, string> f => new[] { f("1", "2", "3") },
+                    IReadOnlyList<string> list => list.ToArray(),
                     _ => [],
                 };
                 Assert.All(shown, s => Assert.DoesNotContain("\\u", s));

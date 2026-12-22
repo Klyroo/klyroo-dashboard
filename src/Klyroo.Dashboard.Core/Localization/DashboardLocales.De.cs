@@ -45,6 +45,7 @@ public static partial class DashboardLocales
         CopyValue = l => $"{l} kopieren",
         Copy = "Kopieren",
         TablePages = l => $"Seiten von {l}",
+        CompactSuffixes = ["\u00a0Tsd.", "\u00a0Mio.", "\u00a0Mrd.", "\u00a0Bio."],
         RelativeJustNow = "gerade eben",
         RelativeMinutes = n => $"vor {n} Min.",
         RelativeHours = n => $"vor {n} Std.",

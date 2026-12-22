@@ -1184,8 +1184,20 @@ public static class DashboardFormat
     /// <param name="culture">The culture for separators, and for the place of the currency symbol. The invariant culture when <see langword="null"/>, not the current culture.</param>
     /// <param name="currency">The ISO 4217 code of the currency (<c>EUR</c>, <c>USD</c>, <c>JPY</c>) of the <see cref="DashboardFormatPreset.Currency"/> preset; the other presets ignore it. When <see langword="null"/>, the currency of <paramref name="culture"/>. A code without a known symbol is written as is (<c>SEK 1,234.50</c>).</param>
     /// <returns>The formatted text.</returns>
-    public static string Format(double? value, DashboardFormatPreset preset, CultureInfo? culture, string? currency)
+    public static string Format(double? value, DashboardFormatPreset preset, CultureInfo? culture, string? currency) =>
+        Format(value, preset, culture, currency, null);
+
+    /// <summary>Formats a number with a preset, an amount of money in the given currency, and a compact number with the given suffixes. A <see langword="null"/>, <c>NaN</c> or infinite value gives <see cref="MissingValue"/>.</summary>
+    /// <param name="value">The number to format.</param>
+    /// <param name="preset">The format to apply.</param>
+    /// <param name="culture">The culture for separators, and for the place of the currency symbol. The invariant culture when <see langword="null"/>, not the current culture.</param>
+    /// <param name="currency">The ISO 4217 code of the currency of the <see cref="DashboardFormatPreset.Currency"/> preset; the other presets ignore it. When <see langword="null"/>, the currency of <paramref name="culture"/>.</param>
+    /// <param name="compactSuffixes">The suffixes of thousands, millions, billions and trillions of the <see cref="DashboardFormatPreset.Compact"/> preset and of the large values of <see cref="DashboardFormatPreset.Number"/>, as <see cref="DashboardTexts.CompactSuffixes"/> holds them. <c>K</c>, <c>M</c>, <c>B</c> and <c>T</c> when <see langword="null"/>.</param>
+    /// <returns>The formatted text.</returns>
+    /// <exception cref="ArgumentException"><paramref name="compactSuffixes"/> does not hold four suffixes.</exception>
+    public static string Format(double? value, DashboardFormatPreset preset, CultureInfo? culture, string? currency, IReadOnlyList<string>? compactSuffixes)
     {
+        if (compactSuffixes is not null) CheckSuffixes(compactSuffixes);
         if (value is null || double.IsNaN(value.Value) || double.IsInfinity(value.Value))
         {
             return MissingValue;
@@ -1210,40 +1222,66 @@ public static class DashboardFormat
         {
             DashboardFormatPreset.Integer => Math.Round(v).ToString("#,0", c),
             DashboardFormatPreset.Decimal => v.ToString("#,0.#", c),
-            DashboardFormatPreset.Compact => FormatCompact(v, c),
+            DashboardFormatPreset.Compact => Compact(v, c, compactSuffixes ?? DefaultCompactSuffixes),
             DashboardFormatPreset.Percent => FormatPercent(v, c, signed: false),
             DashboardFormatPreset.Ratio => FormatPercent(v * 100.0, c, signed: false),
             DashboardFormatPreset.Delta => FormatPercent(v, c, signed: true),
             DashboardFormatPreset.Points => (v > 0 ? "+" : "") + v.ToString("0.#", c) + (Math.Abs(Math.Abs(v) - 1.0) < 0.0001 ? " pt" : " pts"),
             DashboardFormatPreset.Signed => (v > 0 ? "+" : "") + v.ToString("#,0.#", c),
-            _ => Math.Abs(v) >= 10_000 ? FormatCompact(v, c) : v.ToString("#,0.#", c),
+            _ => Math.Abs(v) >= 10_000 ? Compact(v, c, compactSuffixes ?? DefaultCompactSuffixes) : v.ToString("#,0.#", c),
         };
+    }
+
+    private static readonly string[] DefaultCompactSuffixes = ["K", "M", "B", "T"];
+
+    private static void CheckSuffixes(IReadOnlyList<string> suffixes)
+    {
+        if (suffixes.Count != 4) throw new ArgumentException("Give four suffixes: thousands, millions, billions and trillions.", nameof(suffixes));
     }
 
     /// <summary>Formats a number with the <c>K</c>, <c>M</c>, <c>B</c> and <c>T</c> suffixes and at most one decimal. The suffix is chosen after rounding, so <c>999,999</c> gives <c>1M</c>, not <c>1000K</c>.</summary>
     /// <param name="value">The number to format.</param>
     /// <param name="culture">The culture for separators. The invariant culture when <see langword="null"/>.</param>
     /// <returns>The formatted text, or <see cref="MissingValue"/>.</returns>
-    public static string FormatCompact(double? value, CultureInfo? culture = null)
+    public static string FormatCompact(double? value, CultureInfo? culture = null) =>
+        FormatCompact(value, culture, DefaultCompactSuffixes);
+
+    /// <summary>
+    /// Formats a number with the given suffixes of thousands, millions, billions and trillions and at most one decimal, as <see cref="DashboardTexts.CompactSuffixes"/> of the locale
+    /// holds them (<c>1,2 k</c> and <c>3,4 Md</c> in French, <c>1,2 Tsd.</c> in German). A suffix is written right after the number: give it its leading no-break space when the
+    /// language sets one. The suffix is chosen after rounding, so <c>999,999</c> gives <c>1M</c>, not <c>1000K</c>.
+    /// </summary>
+    /// <param name="value">The number to format.</param>
+    /// <param name="culture">The culture for separators. The invariant culture when <see langword="null"/>.</param>
+    /// <param name="suffixes">The four suffixes, for thousands, millions, billions and trillions.</param>
+    /// <returns>The formatted text, or <see cref="MissingValue"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="suffixes"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="suffixes"/> does not hold four suffixes.</exception>
+    public static string FormatCompact(double? value, CultureInfo? culture, IReadOnlyList<string> suffixes)
     {
+        ArgumentNullException.ThrowIfNull(suffixes);
+        CheckSuffixes(suffixes);
         if (value is null || double.IsNaN(value.Value) || double.IsInfinity(value.Value)) return MissingValue;
-        var c = culture ?? CultureInfo.InvariantCulture;
-        string[] suffixes = ["", "K", "M", "B", "T"];
+        return Compact(value.Value, culture ?? CultureInfo.InvariantCulture, suffixes);
+    }
+
+    private static string Compact(double value, CultureInfo culture, IReadOnlyList<string> suffixes)
+    {
         var tier = 0;
-        var scaled = value.Value;
-        while (tier < suffixes.Length - 1 && Math.Abs(scaled) >= 1_000)
+        var scaled = value;
+        while (tier < suffixes.Count && Math.Abs(scaled) >= 1_000)
         {
             scaled /= 1_000;
             tier++;
         }
         var rounded = Math.Round(scaled, 1, MidpointRounding.AwayFromZero);
-        if (tier < suffixes.Length - 1 && Math.Abs(rounded) >= 1_000)
+        if (tier < suffixes.Count && Math.Abs(rounded) >= 1_000)
         {
             rounded = Math.Round(rounded / 1_000, 1, MidpointRounding.AwayFromZero);
             tier++;
         }
         // A negative value that rounds to zero is written 0, not -0.
-        return (rounded == 0 ? 0 : rounded).ToString("0.#", c) + suffixes[tier];
+        return (rounded == 0 ? 0 : rounded).ToString("0.#", culture) + (tier == 0 ? "" : suffixes[tier - 1]);
     }
 
     // The percent patterns of NumberFormatInfo.PercentPositivePattern and PercentNegativePattern: n is the number, % the symbol,
@@ -1340,10 +1378,10 @@ public static class DashboardFormat
     }
 
     // The text of a number of a block: the formatter of the block when it has one, else the preset. A missing value is the placeholder.
-    internal static string FormatWith(double? value, Func<double, string>? formatter, DashboardFormatPreset preset, CultureInfo culture, string? currency)
+    internal static string FormatWith(double? value, Func<double, string>? formatter, DashboardFormatPreset preset, CultureInfo culture, string? currency, IReadOnlyList<string>? compactSuffixes)
     {
         if (value is not { } v || !double.IsFinite(v)) return MissingValue;
-        return formatter is not null ? formatter(v) : Format(v, preset, culture, currency);
+        return formatter is not null ? formatter(v) : Format(v, preset, culture, currency, compactSuffixes);
     }
 
     // Whether the value is written as zero once rounded to that many decimals.

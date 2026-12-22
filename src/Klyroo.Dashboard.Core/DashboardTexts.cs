@@ -147,6 +147,13 @@ public sealed record DashboardTexts
     /// <summary>The tooltip of the copy button of a Details row (<c>"Copy"</c>).</summary>
     public string Copy { get; init; } = "Copy";
 
+    /// <summary>
+    /// The suffixes of the <c>Compact</c> format and of the large values of the <c>Number</c> format, for thousands, millions, billions and trillions (<c>K</c>, <c>M</c>, <c>B</c>,
+    /// <c>T</c>: <c>12.5K</c>). A suffix is written right after the number, so give it the no-break space the language puts before it (<c>"\u00a0k"</c> in French gives
+    /// <c>12,5 k</c>). Four suffixes; the number is always divided by 1,000 per step.
+    /// </summary>
+    public IReadOnlyList<string> CompactSuffixes { get; init; } = ["K", "M", "B", "T"];
+
     /// <summary>The accessible name of the page buttons of a Table with <c>PageSize</c>, given the title of the table (<c>"Pages of Regions"</c>). A table without a title uses the name of the pagination of Klyroo.UI.</summary>
     public Func<string, string> TablePages { get; init; } = title => $"Pages of {title}";
 
