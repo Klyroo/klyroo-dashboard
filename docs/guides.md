@@ -11,6 +11,7 @@ Task-oriented recipes. They assume the setup from [Getting started](getting-star
 - [Show a sortable table](#show-a-sortable-table)
 - [Export a block to CSV](#export-a-block-to-csv)
 - [Refresh on a timer](#refresh-on-a-timer)
+- [Render only the blocks whose data changed](#render-only-the-blocks-whose-data-changed)
 - [Hand the prerendered data to the interactive render](#hand-the-prerendered-data-to-the-interactive-render)
 - [Keep the filters in the URL](#keep-the-filters-in-the-url)
 - [Drill down from a block](#drill-down-from-a-block)
@@ -358,6 +359,43 @@ Goal: keep a wall display up to date.
 `AutoRefresh` is a number of seconds: a positive value starts a timer that calls `RefreshAsync`, and `0` stops it. A tick waits for its refresh to finish, so the timer never stacks refreshes, and it resumes on the synchronization context that set the value, so in Blazor the refresh runs on the renderer like a click would. Disposing the controller stops the timer and cancels the loads in progress, which is why the page implements `IDisposable`: without it the timer keeps the controller alive after the user leaves, and a prerendered page would leave one timer behind on the server.
 
 A refresh of data that is already loaded keeps the old data on screen, shows a thin progress bar on the card while it runs, and `Freshness="true"` adds an `Updated ... ago` footer. A resource that failed on the previous tick goes through `Loading` again. In tests, pass a fake `TimeProvider` to the `DashboardController` constructor to drive the timer.
+
+## Render only the blocks whose data changed
+
+Goal: a large page where one source refreshing does not draw every block again.
+
+`KlyDashboardPage` renders again whenever its controller raises `Changed`, which happens on every state change of every source (a load starts, a load ends, a filter moves). By default every block renders with it, as Blazor does for any child whose parameters are not all primitive. On a page of twenty blocks, a background source that refreshes every 30 seconds draws the twenty blocks, their charts and their tables each time.
+
+Give a block a `RenderKey` that changes whenever its data changes. A render of the page then skips the block while its key is equal to the one of its last render:
+
+```razor
+<KlyDashboardGrid>
+    <KlyDashboardStat Source="_summary" RenderKey="_summary.UpdatedAt"
+                      Label="Revenue" Value="_summary.Data?.Revenue" Format="DashboardFormatPreset.Currency" />
+    <KlyDashboardChart Source="_trend" RenderKey="_trend.UpdatedAt"
+                       Title="Trend" Categories="_trend.Data?.Months" Series="_trend.Data?.Series" />
+    <KlyDashboardTable TRow="RegionSales" RenderKey="_regionsVersion"
+                       Title="Regions" Columns="_columns" Rows="_regions" />
+</KlyDashboardGrid>
+
+@code {
+    private int _regionsVersion;
+
+    private void ReplaceRegions(IReadOnlyList<RegionSales> rows)
+    {
+        _regions = rows;
+        _regionsVersion++;
+    }
+}
+```
+
+- The key is compared with `Equals`: a number, a date, a string or a record of the values shown. A list you change in place compares by reference and never changes; use a version.
+- The block still renders when its `Source` changes state (loading, error, refreshing, loaded), when the locale, the culture or its `Class` changes, and for its own events: a sort, the table view, the expand dialog. Its card follows the layout of the grid (`Columns`, `Variant`, `Menu`, `Freshness`).
+- The other parameters are not compared. Change the key whenever the values, the items, the formatter or the title change, or the block keeps showing the previous ones. `UpdatedAt` of the source the data comes from is the usual key: it changes with every successful load.
+- The `Updated ... ago` footer of `Freshness` is written when the card renders; with a key it moves on with each load of the source, not with the other renders of the page.
+- Without `RenderKey` (the default) nothing changes. `KlyDashboardCard` takes a `RenderKey` too, for a card with your own content.
+
+The native views of Klyroo.Dashboard.Maui do not need it: a block rebuilds its content only when one of its own properties changes.
 
 ## Hand the prerendered data to the interactive render
 

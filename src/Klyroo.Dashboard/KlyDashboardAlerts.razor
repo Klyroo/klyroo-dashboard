@@ -1,7 +1,7 @@
 @namespace Klyroo.Dashboard
-@inherits KlyComponentBase
+@inherits KlyDashboardBlockBase
 
-<KlyDashboardCard Source="@Source" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
+<KlyDashboardCard Source="@Source" RenderKey="@CardRenderKey" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
                  IsEmpty="@(Items is not { Count: > 0 })" EmptyTitle="@Texts.NothingNeedsAttention"
                  Skeleton="DashboardSkeletonKind.Rows" Menu="@Menu" Freshness="@Freshness" Tabulate="BuildDataTable" Class="@Class">
     <div class="divide-y divide-(--klyroo-border)" data-slot="dashboard-alerts">
@@ -55,6 +55,8 @@
 </KlyDashboardCard>
 
 @code {
+    private protected override IDashboardSource? RenderSource => Source;
+
     private DashboardTexts Texts => Options.Extension<KlyrooDashboardOptions>().ResolveTexts(CurrentLocale.Code);
 
     /// <summary>The resource whose state drives the block: a skeleton while it loads, an error message with a retry button, then the content. The block does not read <c>Data</c> from it, so pass the data through the other parameters. Without a source the content renders immediately.</summary>

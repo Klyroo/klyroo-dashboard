@@ -53,6 +53,7 @@ The [playground](https://klyroo.xyz/playground/dashboard/) runs a sales dashboar
 - **Number formatting**: nine presets (compact, percent, ratio, delta, points and more), relative times and currency, with an explicit culture.
 - **CSV export**: every block with a menu downloads what it shows, with raw numbers; `DashboardFormat.ExportCsv` writes a UTF-8 byte order mark, picks the delimiter from the culture and neutralizes spreadsheet formulas.
 - **Prerender without a second load**: resources created with a `JsonTypeInfo` hand the data the prerender loaded to the interactive render through `DashboardPersistence`, without reflection.
+- **Renders only what changed, on request**: a block with a `RenderKey` skips the renders of the page while its key, its source state and its layout stay the same, so a refresh of one source does not draw every block again.
 - **Headless core**: `Klyroo.Dashboard.Core` marks itself trimmable and AOT compatible.
 
 ## Packages

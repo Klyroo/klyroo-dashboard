@@ -1,6 +1,6 @@
 @namespace Klyroo.Dashboard
 @using Microsoft.JSInterop
-@inherits KlyComponentBase
+@inherits KlyDashboardBlockBase
 @inject IJSRuntime JS
 
 @if (Phase != DashboardBlockPhase.Idle || Source?.State != DashboardResourceState.Disabled)
@@ -142,6 +142,12 @@
 }
 
 @code {
+    private protected override IDashboardSource? RenderSource => Source;
+
+    // A render of the grid reaches the card through the cascading grid; with a RenderKey, it renders the card again only when the layout it reads changed.
+    private protected override object? RenderContext =>
+        ParentGrid is { } grid ? (grid, grid.EffectiveColumns, grid.Variant, grid.Menu, grid.Freshness) : null;
+
     private DashboardTexts Texts => Options.Extension<KlyrooDashboardOptions>().ResolveTexts(CurrentLocale.Code);
 
     private bool _showingTable;
