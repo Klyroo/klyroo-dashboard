@@ -9,19 +9,20 @@
     <div class="flex flex-col gap-3" data-slot="dashboard-chart" data-type="@TypeName">
         @if (Categories is { Count: > 0 } && Series is { Count: > 0 })
         {
+            var (drawnCategories, drawnSeries) = Drawn(Categories, Series);
             @if (UsesCompactDrawing)
             {
-                @RenderCompact(Categories, Series)
+                @RenderCompact(drawnCategories, drawnSeries)
             }
             else
             {
-                @RenderChart(Categories, Series)
+                @RenderChart(drawnCategories, drawnSeries)
             }
 
             @* KlyChart reports the pick of a bar, point or slice itself; only the compact drawing, which KlyChart does not draw, keeps a group of buttons. *@
             @if (OnSelect.HasDelegate && UsesCompactDrawing)
             {
-                @RenderSelection(Categories, Series)
+                @RenderSelection(drawnCategories, drawnSeries)
             }
 
             @if (Totals != DashboardChartTotals.None)
@@ -74,6 +75,14 @@
     [Parameter] public string? Currency { get; set; }
     /// <summary>The height of the drawing in pixels at its natural width of 640. The drawing keeps its proportions and shrinks with the card, so it is shorter in a narrow one. Defaults to 220.</summary>
     [Parameter] public int Height { get; set; } = 220;
+    /// <summary>
+    /// Opt-in: the number of categories drawn at most, about (at least 3; 500 suits most charts). Above it, the bars, lines and areas are drawn for the categories the
+    /// Largest-Triangle-Three-Buckets algorithm keeps in each series (<see cref="DashboardSampling.Categories"/>): the first and the last, the peaks and the troughs, and a
+    /// gap where a series has one. A series of 10,000 points then draws about 500 instead of 10,000 elements, tooltips and points to pick. View as table, Download CSV and
+    /// <see cref="Totals"/> still use every category, and a donut is never sampled. <see langword="null"/> (the default) draws every category; a chart with fewer categories
+    /// than the limit is drawn exactly as without it.
+    /// </summary>
+    [Parameter] public int? MaxPoints { get; set; }
     /// <summary>Shows the legend: the series, or the slices with their value for a donut. Defaults to <see langword="true"/>.</summary>
     [Parameter] public bool ShowLegend { get; set; } = true;
     /// <summary>Shows the formatted value above each bar (below a negative one). Lines, areas and donuts show their values in tooltips. It switches the chart to the compact drawing described at <see cref="Type"/>.</summary>
@@ -94,6 +103,10 @@
     [Parameter] public bool? Menu { get; set; }
     /// <summary>Shows an <c>Updated</c> footer built from <c>Source.UpdatedAt</c>. When <see langword="null"/>, the value of the enclosing <c>KlyDashboardGrid.Freshness</c> applies, or <see langword="false"/> outside a grid.</summary>
     [Parameter] public bool? Freshness { get; set; }
+
+    // The categories and series the drawing shows: all of them, or the ones LTTB keeps above MaxPoints.
+    private (IReadOnlyList<string> Categories, IReadOnlyList<DashboardChartSeries> Series) Drawn(IReadOnlyList<string> categories, IReadOnlyList<DashboardChartSeries> series) =>
+        DashboardSampling.Drawn(categories, series, MaxPoints, Type == DashboardChartType.Donut);
 
     // The value of data-type: bar, line, area or donut.
     private string TypeName => Type.ToString().ToLowerInvariant();

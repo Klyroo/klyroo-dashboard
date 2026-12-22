@@ -9,6 +9,7 @@ Task-oriented recipes. They assume the setup from [Getting started](getting-star
 - [Handle failures and skip queries that cannot run](#handle-failures-and-skip-queries-that-cannot-run)
 - [Compare with the previous period](#compare-with-the-previous-period)
 - [Show a sortable table](#show-a-sortable-table)
+- [Draw a chart of thousands of points](#draw-a-chart-of-thousands-of-points)
 - [Export a block to CSV](#export-a-block-to-csv)
 - [Refresh on a timer](#refresh-on-a-timer)
 - [Render only the blocks whose data changed](#render-only-the-blocks-whose-data-changed)
@@ -297,6 +298,20 @@ A few hundred rows draw a few thousand cells. Set `PageSize` to draw one page of
 The pages split the rows after the sort and `Limit`, and a new sort goes back to page 1 (`PageChanged` reports it). A `Page` past the last page shows the last one, and the buttons appear only once there is more than one page. Their accessible name is `DashboardTexts.TablePages` with the title of the table (`Pages of Orders`), so two paged tables on one page are two distinct landmarks. The bar scale of a `Bar` column and the CSV export still cover every row, not only the page. `PageSize` is opt-in: without it (or with 0) every row is drawn, as before. In the native views, `KlyDashboardTable<TRow>.PageSize`, `Page` (two-way bindable) and the `PageChanged` event do the same.
 
 The rows are still all in memory. For tens of thousands of rows, page on the server: load one page, show it without `PageSize`, and draw your own `KlyPagination` from the total the server returns.
+
+## Draw a chart of thousands of points
+
+Goal: a year of hourly measures in one chart without drawing 8,760 points.
+
+Every category of `KlyDashboardChart` is an element of the drawing, a tooltip, a row of the screen reader table and a point to pick. Set `MaxPoints` to draw at most about that many categories:
+
+```razor
+<KlyDashboardChart Title="Load" Type="DashboardChartType.Line" Categories="_hours" Series="_series" MaxPoints="500" />
+```
+
+Above the limit, the chart keeps the categories the Largest-Triangle-Three-Buckets algorithm picks in each series: the first and the last, then in each bucket of points the one that keeps the shape of the line, so peaks and troughs stay where an "every nth point" sampling would drop them. A run of `NaN` keeps its first point, so a gap stays a gap. With several series, each gets an equal share of the limit and the chart draws the union of their points. `DashboardSampling.LargestTriangleThreeBuckets` and `DashboardSampling.Categories` give you the same indexes for your own drawings.
+
+What is not sampled: the View as table and Download CSV buttons and `Totals` use every category, and a donut draws all its slices. A chart with fewer categories than `MaxPoints` is drawn exactly as without it, so 500 is a safe value for every chart of a page. Without `MaxPoints` (the default) every category is drawn, as before. The native `KlyDashboardChart` of Klyroo.Dashboard.Maui has the same `MaxPoints`.
 
 ## Export a block to CSV
 

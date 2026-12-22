@@ -31,6 +31,8 @@ public class KlyDashboardChart : KlyDashboardCard
     public static readonly BindableProperty StackedProperty = Prop(nameof(Stacked), false);
     /// <summary>Identifies <see cref="Horizontal"/>.</summary>
     public static readonly BindableProperty HorizontalProperty = Prop(nameof(Horizontal), false);
+    /// <summary>Identifies <see cref="MaxPoints"/>.</summary>
+    public static readonly BindableProperty MaxPointsProperty = Prop<int?>(nameof(MaxPoints), null);
 
     private readonly DashboardCompactChart _compact = new();
     private EventHandler<DashboardChartSelection>? _selected;
@@ -103,6 +105,14 @@ public class KlyDashboardChart : KlyDashboardCard
     /// <summary>Draws the bars of a <c>bar</c> chart along the horizontal axis, with the categories on the vertical one.</summary>
     public bool Horizontal { get => (bool)GetValue(HorizontalProperty); set => SetValue(HorizontalProperty, value); }
 
+    /// <summary>
+    /// Opt-in: the number of categories drawn at most, about (at least 3; 500 suits most charts). Above it, the bars, lines and areas are drawn for the categories the
+    /// Largest-Triangle-Three-Buckets algorithm keeps in each series (<see cref="DashboardSampling.Categories"/>): the first and the last, the peaks and the troughs, and a
+    /// gap where a series has one. The table view, the CSV export and <see cref="Totals"/> still use every category, and a donut is never sampled. <see langword="null"/>
+    /// (the default) draws every category.
+    /// </summary>
+    public int? MaxPoints { get => (int?)GetValue(MaxPointsProperty); set => SetValue(MaxPointsProperty, value); }
+
     /// <summary>Whether the compact drawing is used: bars with a line series over them, or bars with their values.</summary>
     internal bool UsesCompactDrawing =>
         Type == DashboardChartType.Bar && Series is { Count: > 0 } series && (ShowLabels || (series.Any(IsLineSeries) && series.Any(s => !IsLineSeries(s))));
@@ -136,10 +146,12 @@ public class KlyDashboardChart : KlyDashboardCard
         var stack = new VerticalStackLayout { Spacing = 12 };
         if (Categories is not { Count: > 0 } categories || Series is not { Count: > 0 } series) return stack;
 
-        if (UsesCompactDrawing) BuildCompact(stack, categories, series);
-        else if (BuildChart(categories, series) is { } chart) stack.Add(chart);
+        // Above MaxPoints the drawing shows the categories LTTB keeps; the totals and the table view keep every category.
+        var (drawnCategories, drawnSeries) = DashboardSampling.Drawn(categories, series, MaxPoints, Type == DashboardChartType.Donut);
+        if (UsesCompactDrawing) BuildCompact(stack, drawnCategories, drawnSeries);
+        else if (BuildChart(drawnCategories, drawnSeries) is { } chart) stack.Add(chart);
 
-        if (_selected is not null && UsesCompactDrawing) stack.Add(BuildSelection(categories, series));
+        if (_selected is not null && UsesCompactDrawing) stack.Add(BuildSelection(drawnCategories, drawnSeries));
         if (Totals != DashboardChartTotals.None) stack.Add(BuildTotals(series));
         return stack;
     }
