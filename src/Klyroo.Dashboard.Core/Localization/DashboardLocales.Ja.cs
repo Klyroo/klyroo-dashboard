@@ -44,6 +44,7 @@ public static partial class DashboardLocales
         Yesterday = "昨日",
         CopyValue = l => $"{l}をコピー",
         Copy = "コピー",
+        TablePages = l => $"{l}のページ",
         RelativeJustNow = "たった今",
         RelativeMinutes = n => $"{n}分前",
         RelativeHours = n => $"{n}時間前",

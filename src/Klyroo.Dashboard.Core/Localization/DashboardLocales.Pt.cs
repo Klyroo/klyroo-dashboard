@@ -44,6 +44,7 @@ public static partial class DashboardLocales
         Yesterday = "Ontem",
         CopyValue = l => $"Copiar {l}",
         Copy = "Copiar",
+        TablePages = l => $"Páginas de {l}",
         RelativeJustNow = "agora mesmo",
         RelativeMinutes = n => $"há {n} min",
         RelativeHours = n => $"há {n} h",

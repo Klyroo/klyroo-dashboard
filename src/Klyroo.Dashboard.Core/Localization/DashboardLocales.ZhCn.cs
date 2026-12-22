@@ -44,6 +44,7 @@ public static partial class DashboardLocales
         Yesterday = "昨天",
         CopyValue = l => $"复制{l}",
         Copy = "复制",
+        TablePages = l => $"{l}的分页",
         RelativeJustNow = "刚刚",
         RelativeMinutes = n => $"{n}分钟前",
         RelativeHours = n => $"{n}小时前",

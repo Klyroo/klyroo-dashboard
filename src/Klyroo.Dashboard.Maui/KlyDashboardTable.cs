@@ -15,6 +15,10 @@ public class KlyDashboardTable<TRow> : KlyDashboardCard
     public static readonly BindableProperty SortProperty = Prop<DashboardTableSort?>(nameof(Sort), null);
     /// <summary>Identifies <see cref="Limit"/>.</summary>
     public static readonly BindableProperty LimitProperty = Prop<int?>(nameof(Limit), null);
+    /// <summary>Identifies <see cref="PageSize"/>.</summary>
+    public static readonly BindableProperty PageSizeProperty = Prop<int?>(nameof(PageSize), null);
+    /// <summary>Identifies <see cref="Page"/>.</summary>
+    public static readonly BindableProperty PageProperty = BindableProperty.Create(nameof(Page), typeof(int), typeof(KlyDashboardTable<TRow>), 1, BindingMode.TwoWay, propertyChanged: (b, _, _) => ((KlyDashboardTable<TRow>)b).InvalidateContent());
 
     private EventHandler<TRow>? _rowClicked;
 
@@ -28,6 +32,9 @@ public class KlyDashboardTable<TRow> : KlyDashboardCard
 
     /// <summary>Raised when the sort changes, with <see langword="null"/> when the sort is cleared.</summary>
     public event EventHandler<DashboardTableSort?>? SortChanged;
+
+    /// <summary>Raised with the new page number when the user picks a page or the sort sends the table back to page 1.</summary>
+    public event EventHandler<int>? PageChanged;
 
     /// <summary>
     /// Raised with the row (the item of <see cref="Rows"/>) when the user picks it. The whole row is then a button, so the choice works with a screen reader and a keyboard.
@@ -59,6 +66,32 @@ public class KlyDashboardTable<TRow> : KlyDashboardCard
     /// <summary>The maximum number of rows shown, applied after sorting. The CSV export holds the same rows.</summary>
     public int? Limit { get => (int?)GetValue(LimitProperty); set => SetValue(LimitProperty, value); }
 
+    /// <summary>
+    /// Opt-in: the number of rows on a page. The rows (sorted, then cut at <see cref="Limit"/>) are split into pages of this size, with the page buttons of
+    /// <see cref="KlyPagination"/> under the table once there is more than one page: every cell is a native view, so a table of thousands of rows builds one page of them.
+    /// <see langword="null"/> (the default) or 0 shows every row. The bar scale and the CSV export still cover every row.
+    /// </summary>
+    public int? PageSize { get => (int?)GetValue(PageSizeProperty); set => SetValue(PageSizeProperty, value); }
+
+    /// <summary>The page shown, from 1, when <see cref="PageSize"/> is set; two-way bindable. The table updates it when a page button is tapped and goes back to page 1 when the sort changes; <see cref="PageChanged"/> reports both. A page past the last one shows the last page.</summary>
+    public int Page { get => (int)GetValue(PageProperty); set => SetValue(PageProperty, value); }
+
+    /// <summary>The number of pages of <paramref name="rows"/> rows: 1 without <see cref="PageSize"/>.</summary>
+    internal int PageCount(int rows) => PageSize is > 0 && rows > 0 ? (rows + PageSize.Value - 1) / PageSize.Value : 1;
+
+    /// <summary>The rows of the page shown, out of the sorted and limited <paramref name="rows"/>.</summary>
+    internal IReadOnlyList<TRow> PageRows(IReadOnlyList<TRow> rows)
+    {
+        var pages = PageCount(rows.Count);
+        if (PageSize is not > 0 || pages <= 1) return rows;
+        var size = PageSize.Value;
+        var start = (Math.Clamp(Page, 1, pages) - 1) * size;
+        return rows.Skip(start).Take(size).ToList();
+    }
+
+    /// <summary>The page buttons of the last build, or <see langword="null"/> when the rows fit on one page.</summary>
+    internal KlyPagination? Pagination { get; private set; }
+
     /// <summary>The rows in the order of <see cref="Sort"/>. Rows without a value come last, whatever the direction, and the sort is stable.</summary>
     internal IReadOnlyList<TRow> SortedRows
     {
@@ -87,6 +120,12 @@ public class KlyDashboardTable<TRow> : KlyDashboardCard
         else if (Sort.Descending == naturalDescending) Sort = new DashboardTableSort(column.Key, !naturalDescending);
         else Sort = null;
         SortChanged?.Invoke(this, Sort);
+        // The first rows of the new order are on the first page.
+        if (PageSize is > 0 && Page != 1)
+        {
+            Page = 1;
+            PageChanged?.Invoke(this, 1);
+        }
     }
 
     /// <inheritdoc />
@@ -107,7 +146,8 @@ public class KlyDashboardTable<TRow> : KlyDashboardCard
         for (var c = 0; c < columns.Count; c++) grid.Add(BuildHeader(columns[c]), c, headerRow);
         DashboardTableView.AddDivider(grid, columns.Count);
 
-        var rows = SortedAndLimitedRows;
+        var all = SortedAndLimitedRows;
+        var rows = PageRows(all);
         for (var r = 0; r < rows.Count; r++)
         {
             var rowIndex = DashboardTableView.NextRow(grid);
@@ -130,7 +170,24 @@ public class KlyDashboardTable<TRow> : KlyDashboardCard
             }
             if (r < rows.Count - 1) DashboardTableView.AddDivider(grid, columns.Count);
         }
-        return new ScrollView { Orientation = ScrollOrientation.Horizontal, HorizontalScrollBarVisibility = ScrollBarVisibility.Never, Content = grid };
+        var scroll = new ScrollView { Orientation = ScrollOrientation.Horizontal, HorizontalScrollBarVisibility = ScrollBarVisibility.Never, Content = grid };
+        var pages = PageCount(all.Count);
+        if (pages <= 1)
+        {
+            Pagination = null;
+            return scroll;
+        }
+
+        var pagination = new KlyPagination { Total = all.Count, PageSize = PageSize!.Value, Page = Math.Clamp(Page, 1, pages), Size = KlySize.Sm, HorizontalOptions = LayoutOptions.End };
+        if (!string.IsNullOrEmpty(Title)) pagination.AccessibleName = Texts.TablePages(Title);
+        pagination.PageChanged += (_, page) =>
+        {
+            if (page == Page) return;
+            Page = page;
+            PageChanged?.Invoke(this, page);
+        };
+        Pagination = pagination;
+        return new VerticalStackLayout { Spacing = 8, Children = { scroll, pagination } };
     }
 
     private View BuildHeader(DashboardTableColumn<TRow> column)

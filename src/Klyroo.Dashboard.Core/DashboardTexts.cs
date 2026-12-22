@@ -147,6 +147,9 @@ public sealed record DashboardTexts
     /// <summary>The tooltip of the copy button of a Details row (<c>"Copy"</c>).</summary>
     public string Copy { get; init; } = "Copy";
 
+    /// <summary>The accessible name of the page buttons of a Table with <c>PageSize</c>, given the title of the table (<c>"Pages of Regions"</c>). A table without a title uses the name of the pagination of Klyroo.UI.</summary>
+    public Func<string, string> TablePages { get; init; } = title => $"Pages of {title}";
+
     // Relative times (the freshness lines and the times of a Feed)
 
     /// <summary>A moment under 45 seconds ago (<c>"just now"</c>).</summary>

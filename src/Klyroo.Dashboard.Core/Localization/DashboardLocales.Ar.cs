@@ -44,6 +44,7 @@ public static partial class DashboardLocales
         Yesterday = "أمس",
         CopyValue = l => $"نسخ {l}",
         Copy = "نسخ",
+        TablePages = l => $"صفحات {l}",
         RelativeJustNow = "الآن",
         RelativeMinutes = n => $"منذ {n} {ArabicPlural(n, "دقيقة", "دقائق")}",
         RelativeHours = n => $"منذ {n} {ArabicPlural(n, "ساعة", "ساعات")}",

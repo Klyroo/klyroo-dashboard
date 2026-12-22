@@ -282,6 +282,22 @@ The kind of a column is a `DashboardTableColumnKind`: `Text`, `Number`, `Delta`,
 
 Clicking a header cycles the sort, by the type of the value: numbers by value, strings ignoring case, dates and other comparable values by value, and the values of a column typed `object` that hold different types by their text. A `Text` column that shows a date or a number formats it with the culture of the page, and its table view and CSV export hold the invariant form (`2026-03-04`, `1234.5`), like the numbers. A text column goes ascending, descending, then unsorted. A numeric column goes descending first. Rows with a `null` value always come last. Sorting happens in the component on the rows you pass, so for a large result set sort and page on the server and leave the table to display one page.
 
+### Show the rows a page at a time
+
+A few hundred rows draw a few thousand cells. Set `PageSize` to draw one page of them, with the page buttons of `KlyPagination` under the table:
+
+```razor
+<KlyDashboardTable Title="Orders" Columns="_columns" Rows="_orders" PageSize="25" @bind-Page="_page" @bind-Sort="_sort" />
+
+@code {
+    private int _page = 1;
+}
+```
+
+The pages split the rows after the sort and `Limit`, and a new sort goes back to page 1 (`PageChanged` reports it). A `Page` past the last page shows the last one, and the buttons appear only once there is more than one page. Their accessible name is `DashboardTexts.TablePages` with the title of the table (`Pages of Orders`), so two paged tables on one page are two distinct landmarks. The bar scale of a `Bar` column and the CSV export still cover every row, not only the page. `PageSize` is opt-in: without it (or with 0) every row is drawn, as before. In the native views, `KlyDashboardTable<TRow>.PageSize`, `Page` (two-way bindable) and the `PageChanged` event do the same.
+
+The rows are still all in memory. For tens of thousands of rows, page on the server: load one page, show it without `PageSize`, and draw your own `KlyPagination` from the total the server returns.
+
 ## Export a block to CSV
 
 Goal: let the user download the content of a block.
