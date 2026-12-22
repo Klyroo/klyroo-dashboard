@@ -9,6 +9,10 @@ public class KlyDashboardStat : KlyDashboardCard
     public static readonly BindableProperty TextValueProperty = Prop<string?>(nameof(TextValue), null);
     /// <summary>Identifies <see cref="Format"/>.</summary>
     public static readonly BindableProperty FormatProperty = Prop(nameof(Format), DashboardFormatPreset.Number);
+    /// <summary>Identifies <see cref="Formatter"/>.</summary>
+    public static readonly BindableProperty FormatterProperty = Prop<Func<double, string>?>(nameof(Formatter), null);
+    /// <summary>Identifies <see cref="Currency"/>.</summary>
+    public static readonly BindableProperty CurrencyProperty = Prop<string?>(nameof(Currency), null);
     /// <summary>Identifies <see cref="Delta"/>.</summary>
     public static readonly BindableProperty DeltaProperty = Prop<double?>(nameof(Delta), null);
     /// <summary>Identifies <see cref="DeltaFormat"/>.</summary>
@@ -51,6 +55,12 @@ public class KlyDashboardStat : KlyDashboardCard
     /// <summary>How <see cref="Value"/>, <see cref="Compare"/> and <see cref="Goal"/> are formatted.</summary>
     public DashboardFormatPreset Format { get => (DashboardFormatPreset)GetValue(FormatProperty); set => SetValue(FormatProperty, value); }
 
+    /// <summary>Writes the values instead of <see cref="Format"/>, as a chart's <c>valueFormatter</c> does, <c>v =&gt; v.ToString("0.00 kg")</c>. It is not called for a missing, <c>NaN</c> or infinite value, which shows the placeholder.</summary>
+    public Func<double, string>? Formatter { get => (Func<double, string>?)GetValue(FormatterProperty); set => SetValue(FormatterProperty, value); }
+
+    /// <summary>The ISO 4217 code of the currency (<c>EUR</c>, <c>USD</c>) when <see cref="Format"/> is <see cref="DashboardFormatPreset.Currency"/>. The currency of the culture when <see langword="null"/>.</summary>
+    public string? Currency { get => (string?)GetValue(CurrencyProperty); set => SetValue(CurrencyProperty, value); }
+
     /// <summary>The change to display, in percent. It takes precedence over <see cref="Compare"/>.</summary>
     public double? Delta { get => (double?)GetValue(DeltaProperty); set => SetValue(DeltaProperty, value); }
 
@@ -69,10 +79,10 @@ public class KlyDashboardStat : KlyDashboardCard
     /// <summary>A line of text under the value. Replaces the default <c>vs ... previous period</c> caption.</summary>
     public string? Caption { get => (string?)GetValue(CaptionProperty); set => SetValue(CaptionProperty, value); }
 
-    /// <summary>Points of a sparkline. It needs at least two values.</summary>
+    /// <summary>Points of a sparkline. It needs at least two values. A NaN or infinite value is a gap in the line. A screen reader reads its first, last and highest values (<see cref="DashboardTexts.Trend"/>), written like <see cref="Value"/>.</summary>
     public IReadOnlyList<double>? Trend { get => (IReadOnlyList<double>?)GetValue(TrendProperty); set => SetValue(TrendProperty, value); }
 
-    /// <summary>A target that adds a progress bar and a percentage. It must be greater than 0.</summary>
+    /// <summary>A target that adds a progress bar and a percentage. It must be greater than 0, and the bar is shown only while <see cref="Value"/> is a finite number.</summary>
     public double? Goal { get => (double?)GetValue(GoalProperty); set => SetValue(GoalProperty, value); }
 
     /// <summary>A status pill in the header.</summary>
@@ -106,7 +116,7 @@ public class KlyDashboardStat : KlyDashboardCard
     /// <summary>The caption: <see cref="Caption"/>, else the previous value when there is one.</summary>
     internal string? EffectiveCaption =>
         !string.IsNullOrEmpty(Caption) ? Caption
-        : Compare.HasValue ? Texts.VersusPrevious(DashboardFormat.Format(Compare, Format, FormatCulture))
+        : Compare.HasValue ? Texts.VersusPrevious(FormatValue(Compare))
         : null;
 
     /// <summary>The status pill of the header, for the tests.</summary>
@@ -134,15 +144,15 @@ public class KlyDashboardStat : KlyDashboardCard
         row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
         var value = DashboardParts.NewLabel(24, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
-        value.Text = TextValue ?? DashboardFormat.Format(Value, Format, FormatCulture);
+        value.Text = TextValue ?? FormatValue(Value);
         value.VerticalOptions = LayoutOptions.Center;
         row.Add(value, 0);
-        if (EffectiveDelta is { } delta && !double.IsNaN(delta)) row.Add(DeltaPill(delta), 1);
+        if (EffectiveDelta is { } delta && double.IsFinite(delta)) row.Add(DeltaPill(delta), 1);
         stack.Add(row);
 
-        if (Trend is { Count: >= 2 } trend) stack.Add(new DashboardSparkline { Points = trend });
+        if (Trend is { Count: >= 2 } trend) stack.Add(Sparkline(trend));
 
-        if (Goal is > 0 && Value is { } current)
+        if (Goal is { } target && target > 0 && double.IsFinite(target) && Value is { } current && double.IsFinite(current))
         {
             var percent = Math.Clamp(current / Goal.Value * 100.0, 0, 100);
             var goal = new VerticalStackLayout { Spacing = 4, Padding = new Thickness(0, 4, 0, 0) };
@@ -150,7 +160,7 @@ public class KlyDashboardStat : KlyDashboardCard
             labels.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             labels.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
             var name = DashboardParts.NewLabel(12, KlyTheme.TextMuted);
-            name.Text = texts.Goal(DashboardFormat.Format(Goal, Format, FormatCulture));
+            name.Text = texts.Goal(FormatValue(Goal));
             var share = DashboardParts.NewLabel(12, KlyTheme.TextMuted, FontAttributes.Bold, LineBreakMode.NoWrap);
             share.Text = DashboardParts.PercentText(percent);
             labels.Add(name, 0);
@@ -199,7 +209,7 @@ public class KlyDashboardStat : KlyDashboardCard
             columns.Add(new("previous", texts.ColumnPrevious, Numeric: true));
             row["previous"] = DashboardFormat.FormatInvariant(Compare);
         }
-        if (EffectiveDelta is { } delta && !double.IsNaN(delta))
+        if (EffectiveDelta is { } delta && double.IsFinite(delta))
         {
             columns.Add(new("change", ChangeLabel(texts), Numeric: true));
             row["change"] = DashboardFormat.FormatInvariant(delta);
@@ -211,6 +221,28 @@ public class KlyDashboardStat : KlyDashboardCard
         }
         return new DashboardDataTable(columns, (IReadOnlyDictionary<string, string?>[])[row]);
     }
+
+    /// <summary>The text alternative of the sparkline: its first, last and highest numbers, written like the value. <see langword="null"/> without a number.</summary>
+    internal string? SparklineSummary(IReadOnlyList<double> points)
+    {
+        var finite = points.Where(double.IsFinite).ToList();
+        return finite.Count == 0 ? null : Texts.Trend(FormatValue(finite[0]), FormatValue(finite[^1]), FormatValue(finite.Max()));
+    }
+
+    // The line is an image for a screen reader, named by its summary; a line without a number stays out of the accessible tree.
+    private DashboardSparkline Sparkline(IReadOnlyList<double> trend)
+    {
+        var line = new DashboardSparkline { Points = trend };
+        if (SparklineSummary(trend) is { } summary)
+        {
+            AutomationProperties.SetIsInAccessibleTree(line, true);
+            SemanticProperties.SetDescription(line, summary);
+        }
+        return line;
+    }
+
+    // A value of the block, written by Formatter when there is one, else by Format.
+    private string FormatValue(double? value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency);
 
     private string ChangeLabel(DashboardTexts texts) => EffectiveDeltaFormat switch
     {

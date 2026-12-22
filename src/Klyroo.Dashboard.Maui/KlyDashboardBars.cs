@@ -7,6 +7,10 @@ public class KlyDashboardBars : KlyDashboardCard
     public static readonly BindableProperty ItemsProperty = Prop<IReadOnlyList<DashboardBarItem>?>(nameof(Items), null);
     /// <summary>Identifies <see cref="Format"/>.</summary>
     public static readonly BindableProperty FormatProperty = Prop(nameof(Format), DashboardFormatPreset.Number);
+    /// <summary>Identifies <see cref="Formatter"/>.</summary>
+    public static readonly BindableProperty FormatterProperty = Prop<Func<double, string>?>(nameof(Formatter), null);
+    /// <summary>Identifies <see cref="Currency"/>.</summary>
+    public static readonly BindableProperty CurrencyProperty = Prop<string?>(nameof(Currency), null);
     /// <summary>Identifies <see cref="Max"/>.</summary>
     public static readonly BindableProperty MaxProperty = Prop<double?>(nameof(Max), null);
     /// <summary>Identifies <see cref="Limit"/>.</summary>
@@ -49,6 +53,12 @@ public class KlyDashboardBars : KlyDashboardCard
     /// <summary>How the values are formatted, unless an item supplies its own <c>Meta</c> text.</summary>
     public DashboardFormatPreset Format { get => (DashboardFormatPreset)GetValue(FormatProperty); set => SetValue(FormatProperty, value); }
 
+    /// <summary>Writes the values instead of <see cref="Format"/>, as a chart's <c>valueFormatter</c> does, <c>v =&gt; v.ToString("0.00 kg")</c>. It is not called for a missing, <c>NaN</c> or infinite value, which shows the placeholder.</summary>
+    public Func<double, string>? Formatter { get => (Func<double, string>?)GetValue(FormatterProperty); set => SetValue(FormatterProperty, value); }
+
+    /// <summary>The ISO 4217 code of the currency (<c>EUR</c>, <c>USD</c>) when <see cref="Format"/> is <see cref="DashboardFormatPreset.Currency"/>. The currency of the culture when <see langword="null"/>.</summary>
+    public string? Currency { get => (string?)GetValue(CurrencyProperty); set => SetValue(CurrencyProperty, value); }
+
     /// <summary>The value that fills a whole bar. Defaults to the largest item. Ignored by the funnel variant. The scale always includes zero: a zero value has no bar and a negative value extends to the left of a zero line.</summary>
     public double? Max { get => (double?)GetValue(MaxProperty); set => SetValue(MaxProperty, value); }
 
@@ -86,9 +96,7 @@ public class KlyDashboardBars : KlyDashboardCard
         for (var i = 0; i < visible.Count; i++)
         {
             var item = visible[i];
-            var funnelNote = IsFunnel
-                ? (i == 0 ? Texts.FunnelBase : (items[i - 1].Value > 0 ? Texts.FunnelStep((int)Math.Round(item.Value / items[i - 1].Value * 100)) : DashboardFormat.MissingValue))
-                : null;
+            var funnelNote = IsFunnel ? (i == 0 ? Texts.FunnelBase : FunnelStep(items[i - 1].Value, item.Value)) : null;
             stack.Add(BuildRow(item, i, lo, hi, funnelNote));
         }
         return stack;
@@ -129,7 +137,7 @@ public class KlyDashboardBars : KlyDashboardCard
             figures.Add(note);
         }
         var value = DashboardParts.NewLabel(12, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
-        value.Text = item.Meta ?? DashboardFormat.Format(item.Value, Format, FormatCulture);
+        value.Text = item.Meta ?? FormatValue(item.Value);
         value.VerticalOptions = LayoutOptions.Center;
         figures.Add(value);
         head.Add(figures, 1);
@@ -155,6 +163,17 @@ public class KlyDashboardBars : KlyDashboardCard
         area.Tapped += (_, _) => _selected?.Invoke(this, item);
         return area;
     }
+
+    // The share of the previous step, or the missing-value placeholder when it is not a number: a previous step of zero or below, or a NaN or infinite
+    // value, which would otherwise be cast to an integer such as 0% or -2147483648%.
+    internal string FunnelStep(double previous, double value)
+    {
+        var share = value / previous * 100;
+        return previous > 0 && double.IsFinite(share) ? Texts.FunnelStep((int)Math.Round(share)) : DashboardFormat.MissingValue;
+    }
+
+    // A value of the block, written by Formatter when there is one, else by Format.
+    private string FormatValue(double? value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency);
 
     private static View Wrap(View content, DashboardBarItem item)
     {

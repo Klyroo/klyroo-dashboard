@@ -80,10 +80,10 @@ public class KlyDashboardStats : KlyDashboardCard
         figures.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         figures.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
         var value = DashboardParts.NewLabel(20, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
-        value.Text = DashboardFormat.Format(item.Value, item.Format, FormatCulture);
+        value.Text = DashboardFormat.FormatWith(item.Value, item.Formatter, item.Format, FormatCulture, item.Currency);
         value.VerticalOptions = LayoutOptions.Center;
         figures.Add(value, 0);
-        if (item.Delta is { } delta)
+        if (item.Delta is { } delta && double.IsFinite(delta))
         {
             var good = item.InvertDelta ? delta < 0 : delta > 0;
             var change = DashboardParts.NewLabel(12, DashboardParts.DeltaText(delta, good), FontAttributes.Bold, LineBreakMode.NoWrap);
@@ -93,7 +93,7 @@ public class KlyDashboardStats : KlyDashboardCard
         }
         stack.Add(figures);
 
-        if (item.Progress is { } progress) stack.Add(DashboardParts.ProgressBar(Math.Clamp(progress, 0, 100), 6, DashboardParts.PrimaryFill));
+        if (item.Progress is { } progress && !double.IsNaN(progress)) stack.Add(DashboardParts.ProgressBar(Math.Clamp(progress, 0, 100), 6, DashboardParts.PrimaryFill));
         if (!string.IsNullOrEmpty(item.Caption))
         {
             var caption = DashboardParts.NewLabel(12, KlyTheme.TextMuted);

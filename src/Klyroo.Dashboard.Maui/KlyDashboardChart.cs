@@ -15,6 +15,10 @@ public class KlyDashboardChart : KlyDashboardCard
     public static readonly BindableProperty SeriesProperty = Prop<IReadOnlyList<DashboardChartSeries>?>(nameof(Series), null);
     /// <summary>Identifies <see cref="Format"/>.</summary>
     public static readonly BindableProperty FormatProperty = Prop(nameof(Format), DashboardFormatPreset.Number);
+    /// <summary>Identifies <see cref="Formatter"/>.</summary>
+    public static readonly BindableProperty FormatterProperty = Prop<Func<double, string>?>(nameof(Formatter), null);
+    /// <summary>Identifies <see cref="Currency"/>.</summary>
+    public static readonly BindableProperty CurrencyProperty = Prop<string?>(nameof(Currency), null);
     /// <summary>Identifies <see cref="PlotHeight"/>.</summary>
     public static readonly BindableProperty PlotHeightProperty = Prop(nameof(PlotHeight), 220);
     /// <summary>Identifies <see cref="ShowLegend"/>.</summary>
@@ -75,6 +79,12 @@ public class KlyDashboardChart : KlyDashboardCard
     /// <summary>How the values of labels, tooltips, totals and the table view are formatted.</summary>
     public DashboardFormatPreset Format { get => (DashboardFormatPreset)GetValue(FormatProperty); set => SetValue(FormatProperty, value); }
 
+    /// <summary>Writes the values instead of <see cref="Format"/>, as a chart's <c>valueFormatter</c> does, <c>v =&gt; v.ToString("0.00 kg")</c>. It is not called for a missing, <c>NaN</c> or infinite value, which shows the placeholder.</summary>
+    public Func<double, string>? Formatter { get => (Func<double, string>?)GetValue(FormatterProperty); set => SetValue(FormatterProperty, value); }
+
+    /// <summary>The ISO 4217 code of the currency (<c>EUR</c>, <c>USD</c>) when <see cref="Format"/> is <see cref="DashboardFormatPreset.Currency"/>. The currency of the culture when <see langword="null"/>.</summary>
+    public string? Currency { get => (string?)GetValue(CurrencyProperty); set => SetValue(CurrencyProperty, value); }
+
     /// <summary>The height of the drawing in device units (<c>Height</c> in the Blazor component, which a native view already has). A donut is as wide as it is high, between 96 and 240. Defaults to 220.</summary>
     public int PlotHeight { get => (int)GetValue(PlotHeightProperty); set => SetValue(PlotHeightProperty, value); }
 
@@ -84,7 +94,7 @@ public class KlyDashboardChart : KlyDashboardCard
     /// <summary>Shows the formatted value above each bar (below a negative one). Lines, areas and donuts show their values in the tooltip. It switches the chart to the compact drawing.</summary>
     public bool ShowLabels { get => (bool)GetValue(ShowLabelsProperty); set => SetValue(ShowLabelsProperty, value); }
 
-    /// <summary>The totals row: <see cref="DashboardChartTotals.Average"/> shows the average of each series, <see cref="DashboardChartTotals.Sum"/> the sum. Comparison series are left out. <see cref="DashboardChartTotals.None"/>, the default, shows nothing.</summary>
+    /// <summary>The totals row: <see cref="DashboardChartTotals.Average"/> shows the average of each series, <see cref="DashboardChartTotals.Sum"/> the sum. Comparison series are left out, and a series without a finite value shows the missing-value placeholder. <see cref="DashboardChartTotals.None"/>, the default, shows nothing.</summary>
     public DashboardChartTotals Totals { get => (DashboardChartTotals)GetValue(TotalsProperty); set => SetValue(TotalsProperty, value); }
 
     /// <summary>Stacks the series of a <c>bar</c> or <c>area</c> chart instead of drawing them side by side or over one another. Comparison series are stacked too, so leave them out of a stacked chart.</summary>
@@ -109,7 +119,8 @@ public class KlyDashboardChart : KlyDashboardCard
 
     private static double? ValueOrNull(DashboardChartSeries series, int index) => DashboardCompactChart.ValueOrNull(series, index);
 
-    private string FormatValue(double value) => DashboardFormat.Format(value, Format, FormatCulture);
+    // A value of the chart, written by Formatter when there is one, else by Format.
+    private string FormatValue(double value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency);
 
     /// <inheritdoc />
     protected override void OnRefreshing()
@@ -280,16 +291,15 @@ public class KlyDashboardChart : KlyDashboardCard
         var row = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
         foreach (var s in series.Where(s => !s.IsComparison))
         {
-            // A NaN or infinite value is a gap: it is in neither the sum nor the average.
+            // A NaN or infinite value is a gap: it is in neither the sum nor the average. A series of gaps has no total.
             var finite = s.Values.Where(double.IsFinite).ToList();
-            double? total = Totals == DashboardChartTotals.Average
-                ? (finite.Count > 0 ? finite.Average() : null)
-                : finite.Sum();
+            double? total = finite.Count == 0 ? null
+                : Totals == DashboardChartTotals.Average ? finite.Average() : finite.Sum();
             var item = new HorizontalStackLayout { Spacing = 6, Margin = new Thickness(0, 0, 16, 4) };
             var name = DashboardParts.NewLabel(12, KlyTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
             name.Text = $"{s.Label}:";
             var value = DashboardParts.NewLabel(12, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
-            value.Text = DashboardFormat.Format(total, Format, FormatCulture);
+            value.Text = DashboardFormat.FormatWith(total, Formatter, Format, FormatCulture, Currency);
             item.Add(name);
             item.Add(value);
             row.Add(item);
