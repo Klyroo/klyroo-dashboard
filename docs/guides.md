@@ -13,6 +13,7 @@ Task-oriented recipes. They assume the setup from [Getting started](getting-star
 - [Plot values over time](#plot-values-over-time)
 - [Show the relation between two measures](#show-the-relation-between-two-measures)
 - [Mark a target, a range or a date on a chart](#mark-a-target-a-range-or-a-date-on-a-chart)
+- [Let users arrange the blocks](#let-users-arrange-the-blocks)
 - [Export a block to CSV](#export-a-block-to-csv)
 - [Refresh on a timer](#refresh-on-a-timer)
 - [Render only the blocks whose data changed](#render-only-the-blocks-whose-data-changed)
@@ -401,6 +402,48 @@ Goal: a target line, the normal range as a band, and the day of a release.
 Give an index reference the position the axis uses: `Time` on a chart with `Times`, `X` with `XValues`, `Category` otherwise (it sits in the middle of that category). One whose position is not on the axis is left out. `Color` takes a Klyroo color name (`success`, `warning`, `chart-3`); neutral by default. The compact drawing and a donut have no value axis and draw no references.
 
 The native `KlyDashboardChart` of Klyroo.Dashboard.Maui has the same `Times`, `XValues`, `TimeGap`, `Sizes`, `References` and `IndexReferences`.
+
+## Let users arrange the blocks
+
+Goal: each user drags and resizes the blocks of their dashboard, and finds them where they left them.
+
+Wrap each block in a `KlyDashboardGridItem` with an `Id`, and give the grid a `Layout` and `Editable`. Bind the layout to keep what the user does, and save it as JSON:
+
+```razor
+<KlyDashboardGrid @bind-Layout="_layout" @bind-Layout:after="SaveAsync" Editable="_editing">
+    <KlyDashboardGridItem Id="revenue" Label="Revenue" W="4" H="2" MinW="3">
+        <KlyDashboardStat Label="Revenue" Source="_summary" Value="_summary.Data?.Revenue" />
+    </KlyDashboardGridItem>
+    <KlyDashboardGridItem Id="trend" Label="Monthly revenue" W="8" H="4">
+        <KlyDashboardChart Title="Monthly revenue" Source="_monthly" Categories="_months" Series="_series" />
+    </KlyDashboardGridItem>
+    <KlyDashboardGridItem Id="regions" Label="Regions" W="12" H="4" Static="true">
+        <KlyDashboardTable TRow="RegionSales" Title="Regions" Columns="_columns" Rows="_regions.Data" />
+    </KlyDashboardGridItem>
+</KlyDashboardGrid>
+
+@code {
+    private DashboardLayout? _layout;
+    private bool _editing;
+
+    protected override async Task OnInitializedAsync() =>
+        _layout = await Preferences.GetAsync("layout") is { } json ? DashboardLayout.FromJson(json) : null;
+
+    private Task SaveAsync() => Preferences.SetAsync("layout", _layout!.ToJson());
+}
+```
+
+The layout counts in cells: `X` and `Y` from 0, `W` columns of the grid's `Columns` (12) and `H` rows of `RowHeight` pixels (80). A block the layout does not name yet takes the first place where the `W` and `H` of its item fit, so a new block appears without a migration of the saved layouts; a saved block that is no longer on the page is dropped. `MinW`, `MinH`, `MaxW` and `MaxH` bound the resize, and a `Static` block holds its place while the others flow around it.
+
+How the user moves a block:
+
+- **Pointer**: drag the handle at the top of the block to move it, drag its bottom corner to resize it. The other blocks move out of the way while you drag, and every block moves up as far as it can.
+- **Keyboard**: Tab to the handle (named Move Revenue, with the instructions as its description), press Enter or Space to pick the block up, then the arrow keys move it and Shift with the arrow keys resizes it. Enter or Space drops it; Escape puts it back. Each step is announced (`Revenue moved to column 3, row 1.`).
+- **Single taps**: picking a block up shows buttons to move it a cell left, right, up or down, to make it wider, narrower, taller or shorter, and Done. No drag is ever needed, as WCAG 2.5.7 asks.
+
+`LayoutChanged` is raised once, when the block is dropped, with the whole layout. In a right-to-left page the columns count from the right and the arrows follow what they show. The `Breakpoints` reflow the layout for a narrow grid (one column below 640 pixels by default, measured on the grid, not the window); a reflowed layout is shown without handles, since the user arranges the full one. The JavaScript is the `attachGrid` of `klyroo-dashboard.js`: it turns the pointer into cells and measures the grid, and the grid removes it when it is disposed. Without an interactive render mode the layout is shown and nothing moves.
+
+The reading and Tab order stay the order of the markup, whatever the layout shows: put the blocks in the order that reads best. The native views of Klyroo.Dashboard.Maui do not have the editable layout.
 
 ## Export a block to CSV
 

@@ -9,7 +9,7 @@ The state stays in `Klyroo.Dashboard.Core`: a `DashboardController` with its fil
 | Control | Built on | Notes |
 | :--- | :--- | :--- |
 | `KlyDashboardPage` | `ContentView` | Title, refresh button, view tabs and filter controls of a `DashboardController`, and a scrolling `Body`. `Sticky`, `Scrollable`, `CustomFilter`, `Actions`. |
-| `KlyDashboardGrid` | `Border` + `Grid` | `Columns` (12), `Variant` (`Cards`, `Panels`), `Menu`, `Freshness`. Lays out by width with `SizeChanged`: below 640 units every block takes the full row. |
+| `KlyDashboardGrid` | `Border` + `Grid` | `Columns` (12), `Variant` (`Cards`, `Panels`), `Menu`, `Freshness`. Lays out by width with `SizeChanged`: below 640 units every block takes the full row. The editable layout of the Blazor grid (`Layout`, `Editable`, `KlyDashboardGridItem`) is not ported. |
 | `KlyDashboardCard` | `Border` | The frame of every block: header, menu, skeleton, error with retry, empty state, filter chips, footer. `Body` takes any view. The other blocks derive from it. |
 | `KlyDashboardStat` | `KlyDashboardCard` + `KlyBadge` | Value, delta, sparkline, goal bar, status. |
 | `KlyDashboardStats` | `KlyDashboardCard` | Metrics in 4, 2 or 1 columns by width, `Plain` or `Tiles`. |

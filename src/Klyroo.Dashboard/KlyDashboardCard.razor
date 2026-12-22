@@ -154,6 +154,8 @@
     private bool _expanded;
 
     [CascadingParameter] private KlyDashboardGrid? ParentGrid { get; set; }
+    // Inside a KlyDashboardGridItem the item takes the cells of the layout and the card fills it.
+    [CascadingParameter] private KlyDashboardGridItem? ParentItem { get; set; }
 
     /// <summary>The resource whose state drives the block: a skeleton while it loads, an error message with a retry button, then the content. The block does not read <c>Data</c> from it, so pass the data through the other parameters. Without a source the content renders immediately. The card activates a Deferred source on its first render, and on every render calls <see cref="IDashboardSource.ActivateAsync"/> on a disabled source, which loads it once its <c>enabled</c> predicate returns <see langword="true"/>.</summary>
     [Parameter] public IDashboardSource? Source { get; set; }
@@ -351,10 +353,11 @@
         }
     }
 
-    private string SpanStyle
+    private string? SpanStyle
     {
         get
         {
+            if (ParentItem is not null) return null;
             var span = Math.Clamp(Span, 1, ParentGrid?.EffectiveColumns ?? 12);
             return $"grid-column: span {span} / span {span}";
         }

@@ -1,0 +1,128 @@
+@namespace Klyroo.Dashboard
+@using Microsoft.AspNetCore.Components.Web
+@inherits KlyComponentBase
+@implements IDisposable
+
+@if (Grid is { IsLayout: true } grid)
+{
+    var placement = grid.Placement(Id);
+    var grabbed = grid.IsGrabbed(Id);
+    var editable = grid.CanEdit && !Static;
+    <div class="@ItemClass(grid, grabbed)" style="@PlacementStyle(placement)" data-slot="dashboard-grid-item" data-grid-item="@Id"
+         data-x="@placement?.X" data-y="@placement?.Y" data-w="@placement?.W" data-h="@placement?.H" data-grabbed="@(grabbed ? "" : null)" @attributes="AdditionalAttributes">
+        <CascadingValue Value="this" IsFixed="true">
+            @ChildContent
+        </CascadingValue>
+        @if (editable)
+        {
+            @* The handle picks the block up (click, Enter, Space) and starts a drag; the buttons do every step with a single tap, the arrow keys with the keyboard. *@
+            <div class="absolute end-2 top-2 z-10 flex max-w-[calc(100%-1rem)] flex-wrap items-center justify-end gap-1" data-slot="dashboard-grid-item-tools"
+                 @onkeydown="@(e => grid.Key(this, e))">
+                @if (grabbed && !grid.PointerActive)
+                {
+                    @Tool(Texts.MoveLeft, "←", () => grid.Nudge(this, grid.Rtl ? 1 : -1, 0), "move-left")
+                    @Tool(Texts.MoveRight, "→", () => grid.Nudge(this, grid.Rtl ? -1 : 1, 0), "move-right")
+                    @Tool(Texts.MoveUp, "↑", () => grid.Nudge(this, 0, -1), "move-up")
+                    @Tool(Texts.MoveDown, "↓", () => grid.Nudge(this, 0, 1), "move-down")
+                    @Tool(Texts.Narrower, "⇤", () => grid.Grow(this, -1, 0), "narrower")
+                    @Tool(Texts.Wider, "⇥", () => grid.Grow(this, 1, 0), "wider")
+                    @Tool(Texts.Shorter, "⤒", () => grid.Grow(this, 0, -1), "shorter")
+                    @Tool(Texts.Taller, "⤓", () => grid.Grow(this, 0, 1), "taller")
+                    <button type="button" class="@ToolClass font-semibold" data-slot="dashboard-grid-done" @onclick="grid.DropAsync">@Texts.DoneMoving</button>
+                }
+                <button type="button" class="@HandleClass(grabbed)" data-slot="dashboard-grid-handle" data-grid-drag=""
+                        aria-label="@Texts.MoveBlock(Name)" aria-pressed="@(grabbed ? "true" : "false")" aria-describedby="@grid.InstructionsId" title="@Texts.MoveBlock(Name)"
+                        @onclick="@(() => grid.ToggleAsync(this))">
+                    <svg viewBox="0 0 16 16" class="size-3.5" fill="currentColor" aria-hidden="true">
+                        <circle cx="5.5" cy="3.5" r="1.25" /><circle cx="10.5" cy="3.5" r="1.25" />
+                        <circle cx="5.5" cy="8" r="1.25" /><circle cx="10.5" cy="8" r="1.25" />
+                        <circle cx="5.5" cy="12.5" r="1.25" /><circle cx="10.5" cy="12.5" r="1.25" />
+                    </svg>
+                </button>
+            </div>
+            @* The corner resizes with a pointer; the keyboard and a single tap resize with the handle and the buttons above, so it stays out of the tab order. *@
+            <span class="absolute bottom-0 end-0 z-10 flex size-5 cursor-nwse-resize touch-none items-end justify-end p-0.5 text-(--klyroo-text-muted) rtl:cursor-nesw-resize"
+                  data-slot="dashboard-grid-resize" data-grid-resize="" aria-hidden="true">
+                <svg viewBox="0 0 10 10" class="size-2.5 rtl:-scale-x-100" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 3 3 9M9 6 6 9" /></svg>
+            </span>
+        }
+    </div>
+}
+else
+{
+    @ChildContent
+}
+
+@code {
+    /// <summary>The identifier of the block in the <c>Layout</c> of the enclosing <see cref="KlyDashboardGrid"/>. Required, and unique in the grid.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
+    /// <summary>The name of the block in the accessible name of its handle and in the announcements (<c>Move Revenue</c>). Defaults to <see cref="Id"/>; give the title of the block.</summary>
+    [Parameter] public string? Label { get; set; }
+    /// <summary>The width in columns of a block the layout does not name yet. Defaults to 4.</summary>
+    [Parameter] public int W { get; set; } = 4;
+    /// <summary>The height in rows of a block the layout does not name yet. Defaults to 3.</summary>
+    [Parameter] public int H { get; set; } = 3;
+    /// <summary>The narrowest the user can make the block, in columns. Defaults to 1.</summary>
+    [Parameter] public int MinW { get; set; } = 1;
+    /// <summary>The lowest the user can make the block, in rows. Defaults to 1.</summary>
+    [Parameter] public int MinH { get; set; } = 1;
+    /// <summary>The widest the user can make the block, in columns. <see langword="null"/> (the default) is the whole grid.</summary>
+    [Parameter] public int? MaxW { get; set; }
+    /// <summary>The highest the user can make the block, in rows. <see langword="null"/> (the default) has no limit.</summary>
+    [Parameter] public int? MaxH { get; set; }
+    /// <summary>A block the user cannot move or resize, and that the others flow around. Defaults to <see langword="false"/>.</summary>
+    [Parameter] public bool Static { get; set; }
+    /// <summary>The block, usually one of the Klyroo.Dashboard blocks; it fills the cells of the item (its <c>Span</c> is ignored).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [CascadingParameter] private KlyDashboardGrid? Grid { get; set; }
+
+    private (string Id, int W, int H, int MinW, int MinH, int? MaxW, int? MaxH, bool Static)? _seen;
+
+    private DashboardTexts Texts => Options.Extension<KlyrooDashboardOptions>().ResolveTexts(CurrentLocale.Code);
+
+    /// <summary>The name read in the handle and the announcements.</summary>
+    internal string Name => string.IsNullOrWhiteSpace(Label) ? Id : Label;
+
+    private const string ToolClass =
+        "inline-flex h-6 min-w-6 items-center justify-center rounded-(--klyroo-radius) border border-(--klyroo-border) bg-(--klyroo-bg) px-1.5 text-xs text-(--klyroo-text) shadow-2xs hover:text-(--klyroo-text-highlighted) focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--klyroo-primary)";
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (string.IsNullOrWhiteSpace(Id)) throw new InvalidOperationException($"{nameof(KlyDashboardGridItem)} needs an {nameof(Id)}: the layout of the grid places the block by it.");
+        var seen = (Id, W, H, MinW, MinH, MaxW, MaxH, Static);
+        if (_seen is { } previous && previous != seen)
+        {
+            if (previous.Id != Id) Grid?.Unregister(this);
+            Grid?.ItemChanged();
+        }
+        _seen = seen;
+        Grid?.Register(this);
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => Grid?.Unregister(this);
+
+    private static string HandleClass(bool grabbed) =>
+        $"{ToolClass} cursor-grab touch-none active:cursor-grabbing {(grabbed ? "border-(--klyroo-primary) text-(--klyroo-primary)" : "")}".TrimEnd();
+
+    private string ItemClass(KlyDashboardGrid grid, bool grabbed)
+    {
+        // Before the browser measures the grid, a narrow window shows one block per row in the order of the markup, as the flow of the spans does.
+        var fallback = grid.Measured ? "" : " max-sm:col-span-full! max-sm:[grid-row:auto/span_var(--kly-grid-h)]!";
+        var lifted = grabbed ? " z-20 rounded-(--klyroo-radius-md) outline-2 outline-offset-2 outline-(--klyroo-primary)" : "";
+        return $"relative grid min-h-0 min-w-0 [&>*]:min-h-0 [&>*]:overflow-auto{fallback}{lifted} {Class}".Trim();
+    }
+
+    private static string? PlacementStyle(DashboardLayoutItem? placement) => placement is null
+        ? null
+        : $"grid-column: {placement.X + 1} / span {placement.W}; grid-row: {placement.Y + 1} / span {placement.H}; --kly-grid-h: {placement.H}";
+
+    private RenderFragment Tool(string label, string glyph, Action act, string name) => __builder =>
+    {
+        <button type="button" class="@ToolClass" data-slot="dashboard-grid-tool" data-tool="@name" aria-label="@label" title="@label" @onclick="act">
+            <span aria-hidden="true">@glyph</span>
+        </button>
+    };
+}
