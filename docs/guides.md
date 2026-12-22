@@ -439,11 +439,11 @@ How the user moves a block:
 
 - **Pointer**: drag the handle at the top of the block to move it, drag its bottom corner to resize it. The other blocks move out of the way while you drag, and every block moves up as far as it can.
 - **Keyboard**: Tab to the handle (named Move Revenue, with the instructions as its description), press Enter or Space to pick the block up, then the arrow keys move it and Shift with the arrow keys resizes it. Enter or Space drops it; Escape puts it back. Each step is announced (`Revenue moved to column 3, row 1.`).
-- **Single taps**: picking a block up shows buttons to move it a cell left, right, up or down, to make it wider, narrower, taller or shorter, and Done. No drag is ever needed, as WCAG 2.5.7 asks.
+- **Single taps**: picking a block up shows buttons to move it a cell left, right, up or down (a step down onto the block below goes past it, since a single row would float back up), to make it wider, narrower, taller or shorter, and Done. No drag is ever needed, as WCAG 2.5.7 asks.
 
 `LayoutChanged` is raised once, when the block is dropped, with the whole layout. In a right-to-left page the columns count from the right and the arrows follow what they show. The `Breakpoints` reflow the layout for a narrow grid (one column below 640 pixels by default, measured on the grid, not the window); a reflowed layout is shown without handles, since the user arranges the full one. The JavaScript is the `attachGrid` of `klyroo-dashboard.js`: it turns the pointer into cells and measures the grid, and the grid removes it when it is disposed. Without an interactive render mode the layout is shown and nothing moves.
 
-The reading and Tab order stay the order of the markup, whatever the layout shows: put the blocks in the order that reads best. The native views of Klyroo.Dashboard.Maui do not have the editable layout.
+With a layout, the blocks come in the page in the order of the layout, by row and then by column from the start of the line, so a screen reader reads them and Tab reaches them in the order the screen shows (WCAG 1.3.2 and 2.4.3). When a block moves, the page moves its elements rather than building them again, and after an arrow key or a step button the focus stays on the button pressed, so the user can keep moving the block. A grid without `Layout` or `Editable` keeps the order of the markup. The native views of Klyroo.Dashboard.Maui do not have the editable layout.
 
 ## Export a block to CSV
 

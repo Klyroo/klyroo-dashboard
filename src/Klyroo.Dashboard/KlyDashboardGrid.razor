@@ -9,6 +9,11 @@
      data-layout="@(IsLayout ? "" : null)" data-editable="@(CanEdit ? "" : null)" data-row-height="@(IsLayout ? RowHeight : null)" @attributes="AdditionalAttributes">
     <CascadingValue Value="this" IsFixed="false">
         @ChildContent
+        @if (IsLayout)
+        {
+            @* Rendered after the items of ChildContent have registered: the blocks in the order of the layout, so the reading and Tab order follow the screen. *@
+            @ItemsView
+        }
     </CascadingValue>
 </div>
 @if (IsLayout && Editable)
@@ -64,7 +69,11 @@
     private DashboardLayout? _source;
     private DashboardLayout? _base;
     private (DashboardLayout Base, int Columns, DashboardLayout Shown)? _shown;
-    private bool _registered;
+    private DashboardGridItems? _view;
+    private bool _itemsStale;
+    // The handles and step buttons by block (the handle) or block and step ("revenue:move-left"), to keep the focus on the moved block.
+    private readonly Dictionary<string, ElementReference> _targets = [];
+    private string? _focus;
     private double? _width;
     private string? _grabbed;
     private bool _pointer;
@@ -158,11 +167,23 @@
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_registered)
+        if (_focus is { } target)
         {
-            // Items registered while the grid rendered: render once more so every item reads the layout that holds them all.
-            _registered = false;
-            StateHasChanged();
+            // A keyboard step moves the block in the order of the page, and the browser drops the focus of a moved element: it goes back to the button pressed.
+            _focus = null;
+            if (_targets.TryGetValue(target, out var element) && element.Context is not null)
+            {
+                try
+                {
+                    await element.FocusAsync();
+                }
+                catch (JSException)
+                {
+                }
+                catch (JSDisconnectedException)
+                {
+                }
+            }
         }
         if (IsLayout && _module is null && RendererInfo.IsInteractive)
         {
@@ -201,7 +222,6 @@
     {
         if (_items.Contains(item)) return;
         _items.Add(item);
-        _registered = true;
         Invalidate();
     }
 
@@ -209,6 +229,10 @@
     {
         if (!_items.Remove(item)) return;
         if (_grabbed == item.Id) EndGrab();
+        if (!_items.Any(i => i.Id == item.Id))
+        {
+            foreach (var key in _targets.Keys.Where(k => k == item.Id || k.StartsWith(item.Id + ":", StringComparison.Ordinal)).ToList()) _targets.Remove(key);
+        }
         Invalidate();
         _ = InvokeAsync(StateHasChanged);
     }
@@ -252,6 +276,104 @@
             taken.Add(placed[n]!);
         }
         return new DashboardLayout(placed.OfType<DashboardLayoutItem>().ToList(), columns).Normalize();
+    }
+
+    // The blocks, in the order of the layout as shown: by row, then by column from the start of the line (the columns of a right-to-left page start on the right,
+    // as the grid lays them out). The key keeps each block's elements when the order changes, so Blazor moves them instead of building them again.
+    private RenderFragment Items => __builder =>
+    {
+        _itemsStale = false;
+        var layout = ShownLayout;
+        foreach (var placement in layout.Items.OrderBy(p => p.Y).ThenBy(p => p.X))
+        {
+            var item = _items.FirstOrDefault(i => i.Id == placement.Id);
+            if (item is null) continue;
+            var id = item.Id;
+            var grabbed = IsGrabbed(id);
+            var editable = CanEdit && !item.Static;
+            <div @key="id" class="@ItemClass(item, grabbed)" style="@PlacementStyle(placement)" data-slot="dashboard-grid-item" data-grid-item="@id"
+                 data-x="@placement.X" data-y="@placement.Y" data-w="@placement.W" data-h="@placement.H" data-grabbed="@(grabbed ? "" : null)" @attributes="item.AdditionalAttributes">
+                <CascadingValue Value="item" IsFixed="false">
+                    @item.ChildContent
+                </CascadingValue>
+                @if (editable)
+                {
+                    @* The handle picks the block up (click, Enter, Space) and starts a drag; the buttons do every step with a single tap, the arrow keys with the keyboard. *@
+                    <div class="absolute end-2 top-2 z-10 flex max-w-[calc(100%-1rem)] flex-wrap items-center justify-end gap-1" data-slot="dashboard-grid-item-tools">
+                        @if (grabbed && !PointerActive)
+                        {
+                            @Tool(item, Texts.MoveLeft, "←", () => Nudge(item, Rtl ? 1 : -1, 0), "move-left")
+                            @Tool(item, Texts.MoveRight, "→", () => Nudge(item, Rtl ? -1 : 1, 0), "move-right")
+                            @Tool(item, Texts.MoveUp, "↑", () => Nudge(item, 0, -1), "move-up")
+                            @Tool(item, Texts.MoveDown, "↓", () => Nudge(item, 0, 1), "move-down")
+                            @Tool(item, Texts.Narrower, "⇤", () => Grow(item, -1, 0), "narrower")
+                            @Tool(item, Texts.Wider, "⇥", () => Grow(item, 1, 0), "wider")
+                            @Tool(item, Texts.Shorter, "⤒", () => Grow(item, 0, -1), "shorter")
+                            @Tool(item, Texts.Taller, "⤓", () => Grow(item, 0, 1), "taller")
+                            <button type="button" class="@ToolClass font-semibold" data-slot="dashboard-grid-done"
+                                    @onclick="@(() => { _focus = id; return DropAsync(); })" @onkeydown="@(e => Key(item, e, id))">@Texts.DoneMoving</button>
+                        }
+                        <button @ref="_targets[id]" type="button" class="@HandleClass(grabbed)" data-slot="dashboard-grid-handle" data-grid-drag=""
+                                aria-label="@Texts.MoveBlock(item.Name)" aria-pressed="@(grabbed ? "true" : "false")" aria-describedby="@InstructionsId" title="@Texts.MoveBlock(item.Name)"
+                                @onclick="@(() => { _focus = id; return ToggleAsync(item); })" @onkeydown="@(e => Key(item, e, id))">
+                            <svg viewBox="0 0 16 16" class="size-3.5" fill="currentColor" aria-hidden="true">
+                                <circle cx="5.5" cy="3.5" r="1.25" /><circle cx="10.5" cy="3.5" r="1.25" />
+                                <circle cx="5.5" cy="8" r="1.25" /><circle cx="10.5" cy="8" r="1.25" />
+                                <circle cx="5.5" cy="12.5" r="1.25" /><circle cx="10.5" cy="12.5" r="1.25" />
+                            </svg>
+                        </button>
+                    </div>
+                    @* The corner resizes with a pointer; the keyboard and a single tap resize with the handle and the buttons above, so it stays out of the tab order. *@
+                    <span class="absolute bottom-0 end-0 z-10 flex size-5 cursor-nwse-resize touch-none items-end justify-end p-0.5 text-(--klyroo-text-muted) rtl:cursor-nesw-resize"
+                          data-slot="dashboard-grid-resize" data-grid-resize="" aria-hidden="true">
+                        <svg viewBox="0 0 10 10" class="size-2.5 rtl:-scale-x-100" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 3 3 9M9 6 6 9" /></svg>
+                    </span>
+                }
+            </div>
+        }
+    };
+
+    private void ItemsView(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder)
+    {
+        builder.OpenComponent<DashboardGridItems>(0);
+        builder.AddComponentParameter(1, nameof(DashboardGridItems.ChildContent), Items);
+        builder.AddComponentReferenceCapture(2, view => _view = (DashboardGridItems)view);
+        builder.CloseComponent();
+    }
+
+    private RenderFragment Tool(KlyDashboardGridItem item, string label, string glyph, Action act, string name) => __builder =>
+    {
+        var target = $"{item.Id}:{name}";
+        <button @ref="_targets[target]" type="button" class="@ToolClass" data-slot="dashboard-grid-tool" data-tool="@name" aria-label="@label" title="@label"
+                @onclick="@(() => { _focus = target; act(); })" @onkeydown="@(e => Key(item, e, target))">
+            <span aria-hidden="true">@glyph</span>
+        </button>
+    };
+
+    private const string ToolClass =
+        "inline-flex h-6 min-w-6 items-center justify-center rounded-(--klyroo-radius) border border-(--klyroo-border) bg-(--klyroo-bg) px-1.5 text-xs text-(--klyroo-text) shadow-2xs hover:text-(--klyroo-text-highlighted) focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--klyroo-primary)";
+
+    private static string HandleClass(bool grabbed) =>
+        $"{ToolClass} cursor-grab touch-none active:cursor-grabbing {(grabbed ? "border-(--klyroo-primary) text-(--klyroo-primary)" : "")}".TrimEnd();
+
+    private string ItemClass(KlyDashboardGridItem item, bool grabbed)
+    {
+        // Before the browser measures the grid, a narrow window shows one block per row, in the order of the layout.
+        var fallback = Measured ? "" : " max-sm:col-span-full! max-sm:[grid-row:auto/span_var(--kly-grid-h)]!";
+        var lifted = grabbed ? " z-20 rounded-(--klyroo-radius-md) outline-2 outline-offset-2 outline-(--klyroo-primary)" : "";
+        return $"relative grid min-h-0 min-w-0 [&>*]:min-h-0 [&>*]:overflow-auto{fallback}{lifted} {item.Class}".Trim();
+    }
+
+    private static string PlacementStyle(DashboardLayoutItem placement) =>
+        $"grid-column: {placement.X + 1} / span {placement.W}; grid-row: {placement.Y + 1} / span {placement.H}; --kly-grid-h: {placement.H}";
+
+    /// <summary>An item was given its parameters: the blocks render again with them (by the grid when it renders, else by <see cref="RefreshItems"/>).</summary>
+    internal void ItemRendered() => _itemsStale = true;
+
+    /// <summary>Renders the blocks again when an item changed since they last rendered.</summary>
+    internal void RefreshItems()
+    {
+        if (_itemsStale) _view?.Refresh();
     }
 
     private int ColumnsFor(double width)
@@ -319,7 +441,14 @@
     internal void Nudge(KlyDashboardGridItem item, int columns, int rows)
     {
         if (_grabbed != item.Id || BaseLayout.Find(item.Id) is not { } current) return;
-        Apply(BaseLayout.Move(item.Id, current.X + columns, current.Y + rows));
+        var layout = BaseLayout.Move(item.Id, current.X + columns, current.Y + rows);
+        // Every block floats up, so a block stepped one row down onto the block below floats back where it was: the step goes on until the block
+        // passes it (a drag gets there as the pointer goes further).
+        for (var dy = rows + Math.Sign(rows); rows != 0 && layout.Find(item.Id)?.Y == current.Y && current.Y + dy >= 0 && current.Y + dy <= BaseLayout.Rows; dy += Math.Sign(rows))
+        {
+            layout = BaseLayout.Move(item.Id, current.X + columns, current.Y + dy);
+        }
+        Apply(layout);
         if (BaseLayout.Find(item.Id) is { } moved) _announcement = Texts.BlockMoved(Name(item.Id), Number(moved.X + 1), Number(moved.Y + 1));
         // The handlers of an item render the item; the other blocks move too, so the whole grid renders.
         StateHasChanged();
@@ -342,11 +471,13 @@
         _shown = null;
     }
 
-    /// <summary>The keys of a picked-up block: the arrows move it, Shift and the arrows resize it, Escape puts it back. Enter and Space press the handle.</summary>
-    internal void Key(KlyDashboardGridItem item, KeyboardEventArgs e)
+    /// <summary>The keys of a picked-up block, pressed on <paramref name="target"/>: the arrows move it, Shift and the arrows resize it, Escape puts it back. Enter and Space press the button.</summary>
+    internal void Key(KlyDashboardGridItem item, KeyboardEventArgs e, string? target = null)
     {
         if (_grabbed != item.Id) return;
         var start = Rtl ? 1 : -1;
+        // The block may move in the order of the page: the focus stays on the button the key was pressed on (the handle once the steps are hidden).
+        if (target is not null && (e.Key == "Escape" || e.Key.StartsWith("Arrow", StringComparison.Ordinal))) _focus = e.Key == "Escape" ? item.Id : target;
         switch (e.Key)
         {
             case "Escape":

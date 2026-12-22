@@ -6,7 +6,7 @@ public partial class KlyDashboardPage;
 /// <summary>A grid of equal columns (12 by default, see <c>Columns</c>) that places blocks by their <c>Span</c>, and gives them its <c>Menu</c> and <c>Freshness</c> defaults. With a <c>Layout</c>, or <c>Editable</c>, it places each <see cref="KlyDashboardGridItem"/> at its cells instead, and lets the user move and resize the blocks with a pointer, the keyboard or single taps.</summary>
 public partial class KlyDashboardGrid;
 
-/// <summary>A block of a <see cref="KlyDashboardGrid"/> with a <c>Layout</c>: it takes the cells the layout gives its <c>Id</c>, and, in an editable grid, carries the handle that moves and resizes it. In a grid without a layout it renders its block as it is.</summary>
+/// <summary>A block of a <see cref="KlyDashboardGrid"/> with a <c>Layout</c>: it takes the cells the layout gives its <c>Id</c>, comes in the page in the order of the layout, and, in an editable grid, carries the handle that moves and resizes it. In a grid without a layout it renders its block as it is.</summary>
 public partial class KlyDashboardGridItem;
 
 /// <summary>The frame shared by every block: header with title and menu, loading skeleton, error with a retry button, empty state, content, chips for active filters and a footer. Use it directly to build a custom block.</summary>

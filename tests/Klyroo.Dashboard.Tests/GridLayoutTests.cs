@@ -16,6 +16,8 @@ public sealed class GridLayoutTests : BunitContext
     {
         Services.AddKlyrooDashboard();
         SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+        // A keyboard step puts the focus back on the button pressed.
+        JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
     private IRenderedComponent<GridHost> Host(Action<ComponentParameterCollectionBuilder<GridHost>>? parameters = null) =>
@@ -32,7 +34,23 @@ public sealed class GridLayoutTests : BunitContext
     private static string Live(IRenderedComponent<GridHost> cut) => cut.Find("[data-slot=dashboard-grid-live]").TextContent;
 
     private static void Key(IRenderedComponent<GridHost> cut, string id, string key, bool shift = false) =>
-        cut.Find($"[data-grid-item={id}] [data-slot=dashboard-grid-item-tools]").KeyDown(new KeyboardEventArgs { Key = key, ShiftKey = shift });
+        cut.Find($"[data-grid-item={id}] [data-slot=dashboard-grid-handle]").KeyDown(new KeyboardEventArgs { Key = key, ShiftKey = shift });
+
+    // The blocks in the order of the page, which is the reading and Tab order.
+    private static string[] Order(IRenderedComponent<GridHost> cut) =>
+        cut.FindAll("[data-slot=dashboard-grid-item]").Select(i => i.GetAttribute("data-grid-item")!).ToArray();
+
+    // The element the last focus call of the grid went to, by its Blazor reference.
+    private string Focused() =>
+        Assert.IsType<ElementReference>(JSInterop.Invocations.Last(i => i.Identifier == "Blazor._internal.domWrapper.focus").Arguments[0]).Id;
+
+    private static void AssertLayoutOrder(IRenderedComponent<GridHost> cut)
+    {
+        var order = Order(cut);
+        Assert.Equal(order.OrderBy(id => Cell(cut, id).Y).ThenBy(id => Cell(cut, id).X).ToArray(), order);
+    }
+
+    private static string Reference(IRenderedComponent<GridHost> cut, string selector) => cut.Find(selector).GetAttribute("blazor:elementReference")!;
 
     private static void Handle(IRenderedComponent<GridHost> cut, string id) => cut.Find($"[data-grid-item={id}] [data-slot=dashboard-grid-handle]").Click();
 
@@ -179,11 +197,11 @@ public sealed class GridLayoutTests : BunitContext
         var cut = Render<CascadingValue<KlyLocale>>(p => p.Add(x => x.Value, KlyLocales.Ar).AddChildContent<GridHost>(h => h.Add(x => x.Editable, true)));
 
         cut.Find("[data-grid-item=revenue] [data-slot=dashboard-grid-handle]").Click();
-        cut.Find("[data-grid-item=revenue] [data-slot=dashboard-grid-item-tools]").KeyDown(new KeyboardEventArgs { Key = "ArrowLeft" });
+        cut.Find("[data-grid-item=revenue] [data-slot=dashboard-grid-handle]").KeyDown(new KeyboardEventArgs { Key = "ArrowLeft" });
 
         Assert.Equal("1", cut.Find("[data-grid-item=revenue]").GetAttribute("data-x"));
         Assert.Equal("تم نقل Revenue إلى العمود 2، الصف 1.", cut.Find("[data-slot=dashboard-grid-live]").TextContent);
-        cut.Find("[data-grid-item=revenue] [data-slot=dashboard-grid-item-tools]").KeyDown(new KeyboardEventArgs { Key = "ArrowLeft", ShiftKey = true });
+        cut.Find("[data-grid-item=revenue] [data-slot=dashboard-grid-handle]").KeyDown(new KeyboardEventArgs { Key = "ArrowLeft", ShiftKey = true });
         Assert.Equal("7", cut.Find("[data-grid-item=revenue]").GetAttribute("data-w"));
     }
 
@@ -292,6 +310,138 @@ public sealed class GridLayoutTests : BunitContext
         Handle(cut, "revenue");
 
         Assert.Null(Assert.Single(cut.Instance.Changes).Find("notes"));
+    }
+
+    [Fact]
+    public void Without_a_layout_the_blocks_keep_the_order_of_the_markup()
+    {
+        var cut = Host();
+
+        Assert.Equal(["Revenue", "Orders", "Notes"], cut.FindAll("[data-slot=dashboard-card-title]").Select(l => l.TextContent.Trim()).ToArray());
+    }
+
+    [Fact]
+    public void With_a_layout_the_blocks_come_in_the_order_of_the_layout()
+    {
+        var cut = Host(p => p.Add(x => x.Layout, new DashboardLayout([new("revenue", 6, 0, 6, 2), new("orders", 0, 0, 6, 2), new("notes", 0, 2, 12, 1)])));
+
+        Assert.Equal(["orders", "revenue", "notes"], Order(cut));
+        // The content of each block goes with it.
+        Assert.Equal(["Orders", "Revenue", "Notes"], cut.FindAll("[data-slot=dashboard-card-title]").Select(l => l.TextContent.Trim()).ToArray());
+    }
+
+    [Fact]
+    public void A_drag_moves_the_block_in_the_order_of_the_page_and_keeps_its_elements()
+    {
+        var cut = Host(p => p.Add(x => x.Editable, true));
+        var grid = cut.FindComponent<KlyDashboardGrid>().Instance;
+        Assert.Equal(["revenue", "orders", "notes"], Order(cut));
+
+        cut.InvokeAsync(() => grid.DragTo("revenue", 6, 0));
+
+        Assert.Equal(["orders", "revenue", "notes"], Order(cut));
+        // Keyed by its id, the block is moved, not built again: bUnit prints the reference of an element only when it is created.
+        Assert.Empty(cut.Find("[data-grid-item=revenue] [data-slot=dashboard-grid-handle]").GetAttribute("blazor:elementReference") ?? "");
+
+        cut.InvokeAsync(() => grid.DragTo("revenue", 0, 3));
+        Assert.Equal(["orders", "notes", "revenue"], Order(cut));
+        AssertLayoutOrder(cut);
+    }
+
+    [Fact]
+    public void A_resize_that_pushes_a_block_down_moves_it_in_the_order_of_the_page()
+    {
+        var cut = Host(p => p.Add(x => x.Editable, true)
+            .Add(x => x.Layout, new DashboardLayout([new("revenue", 0, 0, 4, 1), new("orders", 4, 0, 4, 3), new("notes", 8, 0, 4, 1)])));
+        Assert.Equal(["revenue", "orders", "notes"], Order(cut));
+
+        Handle(cut, "revenue");
+        Key(cut, "revenue", "ArrowRight", shift: true);
+
+        Assert.Equal((0, 0, 5, 1), Cell(cut, "revenue"));
+        Assert.Equal(1, Cell(cut, "orders").Y);
+        Assert.Equal(["revenue", "notes", "orders"], Order(cut));
+    }
+
+    [Fact]
+    public void A_reflowed_layout_comes_in_its_own_order()
+    {
+        var cut = Host(p => p.Add(x => x.Editable, true)
+            .Add(x => x.Layout, new DashboardLayout([new("notes", 0, 0, 12, 1), new("orders", 6, 1, 6, 2), new("revenue", 0, 1, 6, 2)])));
+        var grid = cut.FindComponent<KlyDashboardGrid>();
+        Assert.Equal(["notes", "revenue", "orders"], Order(cut));
+
+        cut.InvokeAsync(() => grid.Instance.SetWidth(500));
+
+        var order = Order(cut);
+        Assert.Equal(order.OrderBy(id => Cell(cut, id).Y).ToArray(), order);
+        Assert.Equal(["notes", "revenue", "orders"], order);
+    }
+
+    [Fact]
+    public void In_a_right_to_left_page_the_order_still_follows_the_columns_from_the_start_of_the_line()
+    {
+        var layout = new DashboardLayout([new("revenue", 6, 0, 6, 2), new("orders", 0, 0, 6, 2), new("notes", 0, 2, 12, 1)]);
+        var cut = Render<CascadingValue<KlyLocale>>(p => p.Add(x => x.Value, KlyLocales.Ar).AddChildContent<GridHost>(h => h.Add(x => x.Layout, layout)));
+
+        // Column 1 is on the right in a right-to-left grid, so the block there is read first.
+        Assert.Equal(["orders", "revenue", "notes"], cut.FindAll("[data-slot=dashboard-grid-item]").Select(i => i.GetAttribute("data-grid-item")!).ToArray());
+    }
+
+    [Fact]
+    public void A_keyboard_move_keeps_the_focus_on_the_moved_block()
+    {
+        var cut = Host(p => p.Add(x => x.Editable, true));
+        // Blazor names an element when it creates it: the same name later is the same element.
+        var handle = Reference(cut, "[data-grid-item=revenue] [data-slot=dashboard-grid-handle]");
+        Handle(cut, "revenue");
+
+        // One step down passes the block below: a single row would float back up.
+        Key(cut, "revenue", "ArrowDown");
+
+        Assert.Equal((0, 3, 6, 2), Cell(cut, "revenue"));
+        Assert.Equal((0, 2, 12, 1), Cell(cut, "notes"));
+        Assert.Equal("Revenue moved to column 1, row 4.", Live(cut));
+        Assert.Equal(["orders", "notes", "revenue"], Order(cut));
+        AssertLayoutOrder(cut);
+        Assert.Equal(handle, Focused());
+
+        // The user keeps moving it from there.
+        Key(cut, "revenue", "ArrowUp");
+        Assert.Equal((0, 0, 6, 2), Cell(cut, "revenue"));
+        Assert.Equal(["revenue", "orders", "notes"], Order(cut));
+        Assert.Equal(handle, Focused());
+    }
+
+    [Fact]
+    public void A_step_button_keeps_the_focus_and_escape_goes_back_to_the_handle()
+    {
+        var cut = Host(p => p.Add(x => x.Editable, true));
+        var handle = Reference(cut, "[data-grid-item=revenue] [data-slot=dashboard-grid-handle]");
+        Handle(cut, "revenue");
+        var down = Reference(cut, "[data-grid-item=revenue] [data-tool=move-down]");
+
+        cut.Find("[data-grid-item=revenue] [data-tool=move-down]").Click();
+
+        Assert.Equal(["orders", "notes", "revenue"], Order(cut));
+        Assert.Equal(down, Focused());
+
+        cut.Find("[data-grid-item=revenue] [data-tool=move-down]").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+
+        Assert.Equal(["revenue", "orders", "notes"], Order(cut));
+        Assert.Empty(cut.FindAll("[data-grid-item=revenue] [data-tool]"));
+        Assert.Equal(handle, Focused());
+    }
+
+    [Fact]
+    public void A_block_that_renders_on_its_own_shows_its_new_content()
+    {
+        var cut = Render<GridSelfRendering>();
+        Assert.Equal("1", cut.Find("[data-grid-item=count] [data-slot=dashboard-stat-value]").TextContent.Trim());
+
+        cut.InvokeAsync(() => cut.FindComponent<GridCounterItem>().Instance.Increment());
+
+        Assert.Equal("2", cut.Find("[data-grid-item=count] [data-slot=dashboard-stat-value]").TextContent.Trim());
     }
 
     [Fact]
