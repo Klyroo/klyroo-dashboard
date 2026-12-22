@@ -64,6 +64,7 @@ public static partial class DashboardLocales
         ColumnPercent = "Pourcentage (%)",
         ColumnDescription = "Description",
         ColumnTime = "Heure",
+        ColumnSizeOf = l => $"Taille de {l}",
         ColumnEvent = "Événement",
         ColumnSeverity = "Gravité",
         ColumnAlert = "Alerte",

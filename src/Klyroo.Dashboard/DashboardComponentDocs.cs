@@ -21,7 +21,7 @@ public partial class KlyDashboardAlerts;
 /// <summary>Horizontal bars for a ranking, or a funnel with the conversion rate between steps.</summary>
 public partial class KlyDashboardBars;
 
-/// <summary>A chart over categories without a charting dependency: grouped bars, lines, bars with line series over them, or a donut of the first series, with a legend and optional totals.</summary>
+/// <summary>A chart over categories, times or numbers without a charting dependency: grouped bars, lines, areas, bars with line series over them, a donut of the first series, or a scatter of dots and bubbles, with reference lines and bands, a legend and optional totals.</summary>
 public partial class KlyDashboardChart;
 
 /// <summary>A definition list of labelled values, with optional hints, links and copy buttons.</summary>

@@ -38,6 +38,8 @@ The [playground](https://klyroo.xyz/playground/dashboard/) runs a sales dashboar
 | Revenue next to the previous period or the same dates last year | [Compare with the previous period](docs/guides.md#compare-with-the-previous-period) |
 | A filtered dashboard that colleagues can bookmark and share | [Keep the filters in the URL](docs/guides.md#keep-the-filters-in-the-url) |
 | A chart or a ranking that filters the rest of the page on a click | [Drill down from a block](docs/guides.md#drill-down-from-a-block) |
+| Daily figures placed by date, with a target line and the day of a release | [Plot values over time](docs/guides.md#plot-values-over-time) and [Mark a target, a range or a date](docs/guides.md#mark-a-target-a-range-or-a-date-on-a-chart) |
+| Price against sales, one bubble per product | [Show the relation between two measures](docs/guides.md#show-the-relation-between-two-measures) |
 | A sortable table of your own rows with bar and delta cells | [DashboardTable](docs/components/dashboard-engine-table.md) |
 | The same dashboard as native .NET MAUI views, without a web view | [Klyroo.Dashboard.Maui](src/Klyroo.Dashboard.Maui/README.md) |
 
@@ -48,7 +50,7 @@ The [playground](https://klyroo.xyz/playground/dashboard/) runs a sales dashboar
 - **Filters and views**: `DashboardFilterControl` supports single and multiple selection with a maximum, presets, default values and reset detection, drawn as option lists, text, number and date inputs or your own template, and views appear as tabs with optional badges.
 - **Filters in the URL**: `DashboardController.ToQuery`, `ApplyQuery` and `MergeQuery` are pure, deterministic and AOT-safe, and `KlyDashboardPage.SyncUrl` keeps the filters in the query string, in static SSR too, without filling the history.
 - **Drill-down**: `OnSelect` on bars and charts and `OnRowClick` on tables and lists hand the pick to your code: a click or Enter on a bar, point or slice of a chart, and real buttons the keyboard reaches in the other blocks.
-- **Ten blocks on a grid of 12 columns by default**: stat, stats, gauge (ring or bar), bars (with a funnel variant), chart (bars, lines, areas or donut, drawn by the `KlyChart` of Klyroo.UI), list, table, details, feed and alerts, wrapped by a page, a grid and a card.
+- **Ten blocks on a grid of 12 columns by default**: stat, stats, gauge (ring or bar), bars (with a funnel variant), chart (bars, lines, areas, donut or scatter and bubbles, on category, time or number axes, with reference lines and bands, drawn by the `KlyChart` of Klyroo.UI), list, table, details, feed and alerts, wrapped by a page, a grid and a card.
 - **Comparisons**: a stat computes its delta from a previous value, and `DashboardFormat.ResolveComparisonRange` gives the previous period or the same dates one year earlier.
 - **Number formatting**: nine presets (compact, percent, ratio, delta, points and more), relative times and currency, with an explicit culture.
 - **CSV export**: every block with a menu downloads what it shows, with raw numbers; `DashboardFormat.ExportCsv` writes a UTF-8 byte order mark, picks the delimiter from the culture and neutralizes spreadsheet formulas.

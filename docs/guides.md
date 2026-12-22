@@ -10,6 +10,9 @@ Task-oriented recipes. They assume the setup from [Getting started](getting-star
 - [Compare with the previous period](#compare-with-the-previous-period)
 - [Show a sortable table](#show-a-sortable-table)
 - [Draw a chart of thousands of points](#draw-a-chart-of-thousands-of-points)
+- [Plot values over time](#plot-values-over-time)
+- [Show the relation between two measures](#show-the-relation-between-two-measures)
+- [Mark a target, a range or a date on a chart](#mark-a-target-a-range-or-a-date-on-a-chart)
 - [Export a block to CSV](#export-a-block-to-csv)
 - [Refresh on a timer](#refresh-on-a-timer)
 - [Render only the blocks whose data changed](#render-only-the-blocks-whose-data-changed)
@@ -312,6 +315,92 @@ Every category of `KlyDashboardChart` is an element of the drawing, a tooltip, a
 Above the limit, the chart keeps the categories the Largest-Triangle-Three-Buckets algorithm picks in each series: the first and the last, then in each bucket of points the one that keeps the shape of the line, so peaks and troughs stay where an "every nth point" sampling would drop them. A run of `NaN` keeps its first point, so a gap stays a gap. With several series, each gets an equal share of the limit and the chart draws the union of their points. `DashboardSampling.LargestTriangleThreeBuckets` and `DashboardSampling.Categories` give you the same indexes for your own drawings.
 
 What is not sampled: the View as table and Download CSV buttons and `Totals` use every category, and a donut draws all its slices. A chart with fewer categories than `MaxPoints` is drawn exactly as without it, so 500 is a safe value for every chart of a page. Without `MaxPoints` (the default) every category is drawn, as before. The native `KlyDashboardChart` of Klyroo.Dashboard.Maui has the same `MaxPoints`.
+
+## Plot values over time
+
+Goal: daily sign-ups where a missing day leaves a gap of its own width, not an even slot.
+
+Give `KlyDashboardChart` the time of each category with `Times`. The bars, lines or areas are then placed at their date and time, with ticks on whole hours, days, weeks, months or years written in the patterns of the culture (`Mar 2`, `Oct 2025`):
+
+```razor
+<KlyDashboardChart Title="Sign-ups" Type="DashboardChartType.Line"
+                   Times="_days" Series="_series" TimeGap="TimeSpan.FromDays(2)" />
+
+@code {
+    private IReadOnlyList<DateTime> _days = [];
+    private IReadOnlyList<DashboardChartSeries> _series = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var rows = await Signups.DailyAsync();
+        _days = rows.Select(r => r.Day.ToDateTime(TimeOnly.MinValue)).ToList();
+        _series = [new("signups", "Sign-ups", rows.Select(r => (double)r.Count).ToList())];
+    }
+}
+```
+
+`Categories` become optional: give them to name the rows (in the table view and in `OnSelect`), or leave them out and each row is named by its time. `TimeGap` breaks a line or an area between two days farther apart than it, so a week without data shows as a hole rather than a straight line. The table view and Download CSV write each time in ISO 8601 (`2026-03-02`, or `2026-03-02T09:30:00` when a time has a time of day). `MaxPoints` samples a time chart as it does any other. The compact drawing (a bar chart with a line series, or with `ShowLabels`) and a donut keep their even slots.
+
+`XValues` does the same with a number per category, on nice ticks: a line of a measure against a temperature or a distance, for instance.
+
+## Show the relation between two measures
+
+Goal: one dot per product, its price across and its sales up, sized by its stock.
+
+Set `Type="DashboardChartType.Scatter"` and give the x of each point with `XValues` (or `Times`); each series gives the y. `Sizes` on a series turns its dots into bubbles whose area grows with the size:
+
+```razor
+<KlyDashboardChart Title="Price and sales" Type="DashboardChartType.Scatter"
+                   Categories="_names" XValues="_prices" XLabel="Price" YLabel="Units sold"
+                   Series="_series" MaxPoints="1000" />
+
+@code {
+    private IReadOnlyList<string> _names = [];
+    private IReadOnlyList<double> _prices = [];
+    private IReadOnlyList<DashboardChartSeries> _series = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var products = await Catalog.ProductsAsync();
+        _names = products.Select(p => p.Name).ToList();
+        _prices = products.Select(p => (double)p.Price).ToList();
+        _series = [new("sold", "Units sold", products.Select(p => (double)p.Sold).ToList()) { Sizes = products.Select(p => (double)p.Stock).ToList() }];
+    }
+}
+```
+
+The tooltip, the arrow keys, `OnSelect` (the dot nearest the pointer) and the screen reader table work as on the other charts; the table view and the CSV add an `x` column and a `Size of` column (`DashboardTexts.ColumnSizeOf`). A dot whose x or y is not a number is left out. Several series share the x of each category: give a series `NaN` where it has no point.
+
+Every dot is an element of the page. The Largest-Triangle-Three-Buckets sampling of a line does not fit a cloud, so above `MaxPoints` a scatter chart draws an even sample (every k-th point) plus the smallest and the largest point of each measure, so the extent of the cloud stays (`DashboardSampling.Spread`). Keep it near a thousand points; past that, aggregate the data (bins, a heat map) before you chart it.
+
+## Mark a target, a range or a date on a chart
+
+Goal: a target line, the normal range as a band, and the day of a release.
+
+`References` draws lines and bands on the value axis, `IndexReferences` across the categories. A band lies behind the series and a dashed line over them, with its label at the end. The value axis stretches to include every reference, so a target above the data is still shown, and the chart names them with their values after its description for a screen reader:
+
+```razor
+<KlyDashboardChart Title="Response time" Type="DashboardChartType.Line" Times="_days" Series="_series"
+                   References="_targets" IndexReferences="_events" />
+
+@code {
+    private readonly IReadOnlyList<DashboardChartReference> _targets =
+    [
+        new(300, "Target") { Color = "error" },
+        new(80, "Normal") { To = 200, Color = "success" },
+    ];
+
+    private readonly IReadOnlyList<DashboardChartIndexReference> _events =
+    [
+        new() { Time = new DateTime(2026, 3, 2), Label = "Release" },
+        new() { Time = new DateTime(2026, 3, 7), ToTime = new DateTime(2026, 3, 8), Label = "Weekend" },
+    ];
+}
+```
+
+Give an index reference the position the axis uses: `Time` on a chart with `Times`, `X` with `XValues`, `Category` otherwise (it sits in the middle of that category). One whose position is not on the axis is left out. `Color` takes a Klyroo color name (`success`, `warning`, `chart-3`); neutral by default. The compact drawing and a donut have no value axis and draw no references.
+
+The native `KlyDashboardChart` of Klyroo.Dashboard.Maui has the same `Times`, `XValues`, `TimeGap`, `Sizes`, `References` and `IndexReferences`.
 
 ## Export a block to CSV
 

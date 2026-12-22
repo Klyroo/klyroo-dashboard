@@ -109,19 +109,41 @@ public static class DashboardSampling
     }
 
     /// <summary>
-    /// The categories and series a chart draws: all of them without <paramref name="maxPoints"/>, for a donut, or when they fit; otherwise the categories
-    /// <see cref="Categories"/> keeps, and each series cut to them, so a drawing reads the cut lists as it reads the full ones.
+    /// The points of a scatter chart to draw, when there are more than <paramref name="maxPoints"/>: LTTB keeps the shape of a line, which a cloud of points does not have, so
+    /// this keeps every k-th point (an even sample, which keeps the density of the cloud) plus, in each measure, the point with the smallest and the one with the largest
+    /// value, so the extent of the cloud stays. Every index when there are at most <paramref name="maxPoints"/>.
     /// </summary>
-    internal static (IReadOnlyList<string> Categories, IReadOnlyList<DashboardChartSeries> Series) Drawn(
-        IReadOnlyList<string> categories, IReadOnlyList<DashboardChartSeries> series, int? maxPoints, bool donut)
+    /// <param name="xs">The number of each point across, or <see langword="null"/>. <c>NaN</c> and infinite values are not extremes.</param>
+    /// <param name="series">The values of each series, one per point.</param>
+    /// <param name="count">The number of points.</param>
+    /// <param name="maxPoints">The number of points to keep, about; at least 3. The extremes can add up to four per measure.</param>
+    /// <returns>The indexes of the points to keep, ascending.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="series"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxPoints"/> is less than 3 or <paramref name="count"/> is negative.</exception>
+    public static IReadOnlyList<int> Spread(IReadOnlyList<double>? xs, IReadOnlyList<IReadOnlyList<double>> series, int count, int maxPoints)
     {
-        if (maxPoints is not { } requested || donut) return (categories, series);
-        var max = Math.Max(3, requested);
-        if (categories.Count <= max) return (categories, series);
-        var kept = Categories(series.Select(s => s.Values).ToList(), categories.Count, max);
-        if (kept.Count >= categories.Count) return (categories, series);
-        var keptCategories = kept.Select(i => categories[i]).ToList();
-        var keptSeries = series.Select(s => s with { Values = kept.Select(i => i < s.Values.Count ? s.Values[i] : double.NaN).ToList() }).ToList();
-        return (keptCategories, keptSeries);
+        ArgumentNullException.ThrowIfNull(series);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxPoints, 3);
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
+        if (count <= maxPoints) return Enumerable.Range(0, count).ToList();
+
+        var kept = new SortedSet<int>();
+        var stride = count / (double)maxPoints;
+        for (var k = 0; k < maxPoints; k++) kept.Add(Math.Min(count - 1, (int)Math.Floor(k * stride)));
+        void Extremes(IReadOnlyList<double> values)
+        {
+            int low = -1, high = -1;
+            for (var i = 0; i < Math.Min(count, values.Count); i++)
+            {
+                if (!double.IsFinite(values[i])) continue;
+                if (low < 0 || values[i] < values[low]) low = i;
+                if (high < 0 || values[i] > values[high]) high = i;
+            }
+            if (low >= 0) kept.Add(low);
+            if (high >= 0) kept.Add(high);
+        }
+        if (xs is not null) Extremes(xs);
+        foreach (var values in series) Extremes(values);
+        return kept.ToList();
     }
 }

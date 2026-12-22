@@ -66,6 +66,7 @@ public static partial class DashboardLocales
         ColumnPercent = "百分比 (%)",
         ColumnDescription = "描述",
         ColumnTime = "时间",
+        ColumnSizeOf = l => $"{l}的大小",
         ColumnEvent = "事件",
         ColumnSeverity = "严重程度",
         ColumnAlert = "警报",

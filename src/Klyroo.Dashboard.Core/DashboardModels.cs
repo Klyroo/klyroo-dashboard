@@ -1884,6 +1884,11 @@ public enum DashboardChartType
     Area,
     /// <summary>The first series that is not a comparison as a ring of slices, one per category, with the total in the middle.</summary>
     Donut,
+    /// <summary>
+    /// One mark per value, placed by the number (<c>XValues</c>) or the date (<c>Times</c>) of its category across and by its value up: the relation between two measures.
+    /// A series with <see cref="DashboardChartSeries.Sizes"/> is drawn as bubbles whose area grows with the size.
+    /// </summary>
+    Scatter,
 }
 
 /// <summary>The totals row under a <c>KlyDashboardChart</c>.</summary>
@@ -1971,7 +1976,64 @@ public sealed record DashboardChartSeries(
     string Label,
     IReadOnlyList<double> Values,
     DashboardChartSeriesType Type = DashboardChartSeriesType.Bar,
-    bool IsComparison = false);
+    bool IsComparison = false)
+{
+    /// <summary>
+    /// Opt-in, for a <see cref="DashboardChartType.Scatter"/> chart: one size per category, which turns the marks of the series into bubbles whose area grows with the size
+    /// (the largest is about three times as wide as the smallest). A missing, <c>NaN</c>, infinite or negative size draws the plain mark. The sizes are in the tooltip, the
+    /// table view and the CSV export (a <c>{Key}.size</c> column). Other chart types ignore it.
+    /// </summary>
+    public IReadOnlyList<double>? Sizes { get; init; }
+}
+
+/// <summary>
+/// A line at a value of the value axis of a <c>KlyDashboardChart</c> (a target, a limit), or a band between two values (a normal range) when <see cref="To"/> is set.
+/// The value axis stretches to include it, a band lies behind the series and a dashed line over them, its label is drawn at the end, and the description of the chart
+/// names it with its value for a screen reader. The compact drawing (bars with a line series, or with <c>ShowLabels</c>) and a donut have no value axis and leave it out.
+/// </summary>
+/// <param name="Value">The value of the line, or one end of the band.</param>
+/// <param name="Label">The text drawn at the line and read with it, <c>"Target"</c>. <see langword="null"/> reads as Reference.</param>
+public sealed record DashboardChartReference(double Value, string? Label = null)
+{
+    /// <summary>The other end of a band. <see langword="null"/> (the default) is a line at <see cref="Value"/>.</summary>
+    public double? To { get; init; }
+
+    /// <summary>The Klyroo color of the line or band (<c>"success"</c>, <c>"error"</c>, <c>"chart-2"</c>). <see langword="null"/> (the default) is neutral.</summary>
+    public string? Color { get; init; }
+}
+
+/// <summary>
+/// A line across the categories of a <c>KlyDashboardChart</c> (a release, today), or a band between two of them (a weekend, a campaign). Give the position the chart's axis
+/// uses: <see cref="Time"/> with <c>Times</c>, <see cref="X"/> with <c>XValues</c>, <see cref="Category"/> otherwise (the line sits at the middle of that category). A reference
+/// whose position the axis does not have (a category that is not there, a time on a chart without <c>Times</c>) is left out.
+/// </summary>
+/// <example><code>new DashboardChartIndexReference { Time = new DateTime(2026, 3, 2), Label = "Release" }</code></example>
+public sealed record DashboardChartIndexReference
+{
+    /// <summary>The category of the line, or the first category of the band, on a chart placed by category.</summary>
+    public string? Category { get; init; }
+
+    /// <summary>The last category of a band on a chart placed by category.</summary>
+    public string? ToCategory { get; init; }
+
+    /// <summary>The time of the line, or the start of the band, on a chart with <c>Times</c>.</summary>
+    public DateTime? Time { get; init; }
+
+    /// <summary>The end of a band on a chart with <c>Times</c>.</summary>
+    public DateTime? ToTime { get; init; }
+
+    /// <summary>The number of the line, or the start of the band, on a chart with <c>XValues</c>.</summary>
+    public double? X { get; init; }
+
+    /// <summary>The end of a band on a chart with <c>XValues</c>.</summary>
+    public double? ToX { get; init; }
+
+    /// <summary>The text drawn at the line and read with it, <c>"Release"</c>. <see langword="null"/> reads as Reference.</summary>
+    public string? Label { get; init; }
+
+    /// <summary>The Klyroo color of the line or band (<c>"warning"</c>, <c>"chart-3"</c>). <see langword="null"/> (the default) is neutral.</summary>
+    public string? Color { get; init; }
+}
 
 /// <summary>The data point a user selected in a <c>KlyDashboardChart</c>, as <c>OnSelect</c> receives it.</summary>
 /// <param name="Category">The category (the label of the slice for a donut).</param>

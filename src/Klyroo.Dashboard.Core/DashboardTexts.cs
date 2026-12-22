@@ -215,8 +215,11 @@ public sealed record DashboardTexts
     /// <summary>The description column of List, Feed and Alerts (<c>"Description"</c>).</summary>
     public string ColumnDescription { get; init; } = "Description";
 
-    /// <summary>The time column of a Feed (<c>"Time"</c>).</summary>
+    /// <summary>The time column of a Feed, and of a Chart placed by its <c>Times</c> without an <c>XLabel</c> (<c>"Time"</c>).</summary>
     public string ColumnTime { get; init; } = "Time";
+
+    /// <summary>The column of the bubble sizes of a series of a scatter Chart, given the label of the series (<c>"Size of Revenue"</c>).</summary>
+    public Func<string, string> ColumnSizeOf { get; init; } = label => $"Size of {label}";
 
     /// <summary>The event column of a Feed (<c>"Event"</c>).</summary>
     public string ColumnEvent { get; init; } = "Event";

@@ -13,7 +13,7 @@ The state stays in `Klyroo.Dashboard.Core`: a `DashboardController` with its fil
 | `KlyDashboardCard` | `Border` | The frame of every block: header, menu, skeleton, error with retry, empty state, filter chips, footer. `Body` takes any view. The other blocks derive from it. |
 | `KlyDashboardStat` | `KlyDashboardCard` + `KlyBadge` | Value, delta, sparkline, goal bar, status. |
 | `KlyDashboardStats` | `KlyDashboardCard` | Metrics in 4, 2 or 1 columns by width, `Plain` or `Tiles`. |
-| `KlyDashboardChart` | `KlyChart` | Bar, line, area, donut. A bar chart with a line series, or with `ShowLabels`, has a compact drawing of its own (`KlyChart` draws one kind per chart). |
+| `KlyDashboardChart` | `KlyChart` | Bar, line, area, donut, scatter (bubbles with `Sizes`); `Times` and `XValues` for a time or number axis, `References` and `IndexReferences` for lines and bands. A bar chart with a line series, or with `ShowLabels`, has a compact drawing of its own (`KlyChart` draws one kind per chart). |
 | `KlyDashboardBars` | `KlyDashboardCard` | Ranking bars or a funnel; the scale always includes zero. |
 | `KlyDashboardGauge` | `KlyDashboardCard` | Ring or bar, with a target. |
 | `KlyDashboardList`, `KlyDashboardFeed`, `KlyDashboardAlerts`, `KlyDashboardDetails` | `KlyDashboardCard` + `KlyBadge`, `KlyIcon` | Ranked rows, a timeline grouped by day, alerts by severity, a definition list with copy buttons. |

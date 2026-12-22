@@ -66,6 +66,7 @@ public static partial class DashboardLocales
         ColumnPercent = "割合 (%)",
         ColumnDescription = "説明",
         ColumnTime = "時刻",
+        ColumnSizeOf = l => $"{l}のサイズ",
         ColumnEvent = "イベント",
         ColumnSeverity = "重要度",
         ColumnAlert = "アラート",
