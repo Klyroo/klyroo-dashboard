@@ -102,14 +102,28 @@ export function attachGrid(element, dotnet) {
       startX: event.clientX,
       startY: event.clientY,
     };
-    handle.setPointerCapture?.(event.pointerId);
+    capture(handle, event.pointerId);
     if (drag.resize) event.preventDefault();
+  };
+  const release = (done, pointerId) => {
+    for (const holder of [done.handle, element]) {
+      try {
+        holder.releasePointerCapture?.(pointerId);
+      } catch {
+        // The pointer is gone already (a touch that ended): nothing holds it.
+      }
+    }
   };
 
   const onPointerMove = (event) => {
     if (!drag || event.pointerId !== drag.pointer) return;
     if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 4) return;
-    drag.moved = true;
+    if (!drag.moved) {
+      // The blocks are in the page in the order of the layout, so the dragged one moves in the page as it crosses another, and a moved element
+      // loses the pointer: the grid, which never moves, holds it until the drop. Until then the handle holds it, so a press without a move stays a click on it.
+      drag.moved = true;
+      capture(element, drag.pointer);
+    }
     const metrics = gridMetrics(element);
     const local = localPoint(metrics, event.clientX, event.clientY);
     const next = drag.resize ? sizeAt(metrics, local, drag.corner, drag.column) : cellAt(metrics, local, drag.offset, drag.width);
@@ -124,7 +138,7 @@ export function attachGrid(element, dotnet) {
     if (!drag || event.pointerId !== drag.pointer) return;
     const done = drag;
     drag = null;
-    done.handle.releasePointerCapture?.(event.pointerId);
+    release(done, event.pointerId);
     if (!done.moved) return;
     // The click that ends a drag must not also pick the block up.
     element.addEventListener('click', swallow, { capture: true, once: true });
@@ -138,7 +152,7 @@ export function attachGrid(element, dotnet) {
     if (drag && event.key === 'Escape') {
       const done = drag;
       drag = null;
-      done.handle.releasePointerCapture?.(done.pointer);
+      release(done, done.pointer);
       if (done.moved) call('CancelDrag', done.id);
       return;
     }
@@ -181,6 +195,14 @@ export function detachGrid(element) {
   if (!detach) return;
   grids.delete(element);
   detach();
+}
+
+function capture(holder, pointerId) {
+  try {
+    holder.setPointerCapture?.(pointerId);
+  } catch {
+    // The pointer is no longer active: the drag goes on with the events the grid still gets.
+  }
 }
 
 function swallow(event) {

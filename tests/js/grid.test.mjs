@@ -154,13 +154,34 @@ test('dragging the handle reports each new cell once, then the drop, and swallow
   element.dispatch('pointerdown', pointer(handle, x, y));
   assert.equal(handle.captured, 7);
   element.dispatch('pointermove', pointer(handle, x + 1, y + 1));
+  assert.equal(element.captured, null);
   element.dispatch('pointermove', pointer(handle, x + step.x, y + step.y));
+  // Once it is a drag, the grid holds the pointer: the block moves in the page as it crosses another, and a moved element loses it.
+  assert.equal(element.captured, 7);
   element.dispatch('pointermove', pointer(handle, x + step.x + 3, y + step.y + 2));
   element.dispatch('pointerup', pointer(handle, x + step.x, y + step.y));
   await settle();
 
   assert.deepEqual(net.calls, [['DragTo', 'sales', 3, 2], ['EndDrag', 'sales']]);
   assert.equal(handle.captured, null);
+  assert.equal(element.captured, null);
+  detachGrid(element);
+});
+
+test('a pointer that is no longer active ends the drag without an error', async () => {
+  const { element, handle, item } = grid();
+  const net = dotnet();
+  attachGrid(element, net);
+  const step = pitch(metrics());
+  const gone = () => { throw new Error('NotFoundError'); };
+  element.setPointerCapture = gone;
+  element.releasePointerCapture = gone;
+  handle.releasePointerCapture = gone;
+  element.dispatch('pointerdown', pointer(handle, item.rect.left + 10, item.rect.top + 10));
+  element.dispatch('pointermove', pointer(handle, item.rect.left + 10 + step.x, item.rect.top + 10));
+  element.dispatch('pointerup', pointer(handle, item.rect.left + 10 + step.x, item.rect.top + 10));
+  await settle();
+  assert.deepEqual(net.calls, [['DragTo', 'sales', 3, 1], ['EndDrag', 'sales']]);
   detachGrid(element);
 });
 
@@ -172,6 +193,7 @@ test('a press without a move leaves the click to pick the block up', async () =>
   element.dispatch('pointerup', pointer(handle, item.rect.left + 10, item.rect.top + 10));
   await settle();
   assert.deepEqual(net.calls, []);
+  assert.equal(element.captured, null);
   assert.equal(element.listeners.get('click:true')?.size ?? 0, 0);
   detachGrid(element);
 });
