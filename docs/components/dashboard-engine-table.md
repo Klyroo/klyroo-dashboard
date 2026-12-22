@@ -74,6 +74,39 @@ Each DashboardListItem has a label, a description, a value formatted with Format
 }
 ```
 
+### Pages of rows
+
+PageSize draws 25 of the 60 rows, with the page buttons of KlyPagination under the table, named Pages of Stores. The pages split the rows after the sort, and a new sort goes back to page 1; Page and Sort are bound, so the line under the table follows them.
+
+```razor demo="DashboardTablePagedExample"
+<div class="flex w-full flex-col gap-3" data-testid="dashboard-table-paged">
+    <KlyDashboardGrid>
+        <KlyDashboardTable TRow="Store" Title="Stores" Subtitle="60 stores, 25 per page" Rows="_rows" Columns="_columns"
+                           PageSize="25" @bind-Page="_page" @bind-Sort="_sort" />
+    </KlyDashboardGrid>
+    <p class="m-0 text-sm text-(--klyroo-text-muted)" data-testid="dashboard-table-paged-state">
+        Page @_page · Sort: @(_sort is null ? "none" : $"{_sort.Key}{(_sort.Descending ? " descending" : " ascending")}")
+    </p>
+</div>
+
+@code {
+    private sealed record Store(string Name, int Number, double Revenue);
+
+    private int _page = 1;
+    private DashboardTableSort? _sort;
+
+    private static readonly IReadOnlyList<DashboardTableColumn<Store>> _columns =
+    [
+        DashboardTableColumn.For<Store, string>("name", "Store", r => r.Name),
+        DashboardTableColumn.For<Store, int>("number", "Number", r => r.Number, DashboardFormatPreset.Integer),
+        DashboardTableColumn.For<Store, double>("revenue", "Revenue", r => r.Revenue, DashboardFormatPreset.Compact),
+    ];
+
+    // Revenue goes down with the number, so a sort by revenue reverses the order of the stores.
+    private static readonly IReadOnlyList<Store> _rows = [.. Enumerable.Range(1, 60).Select(i => new Store($"Store {i:00}", i, 100_000 - i * 1_000))];
+}
+```
+
 ## API
 
 ### `KlyDashboardTable<TRow>`

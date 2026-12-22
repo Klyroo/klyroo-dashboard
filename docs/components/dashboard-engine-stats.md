@@ -58,6 +58,43 @@ The ring shows the value in the middle and the target as text under the gauge. T
 </KlyDashboardGrid>
 ```
 
+### RenderKey and compact numbers
+
+Both stats show the same value. Render the page again only re-renders the stat without a key, so its caption counts the renders while the stat with a key keeps the caption of its last render. New data changes the value and the key, and both render. Compact follows the culture of the page: 12.5K in English, 12,5 k with a no-break space in French.
+
+```razor demo="DashboardRenderKeyExample"
+<div class="flex w-full flex-col gap-3" data-testid="dashboard-render-key">
+    <div class="flex flex-wrap gap-2">
+        <KlyButton Size="KlySize.Sm" Variant="ButtonVariant.Outline" Color="KlyColor.Neutral" OnClick="RenderAgain" data-testid="dashboard-render-key-render">Render the page again</KlyButton>
+        <KlyButton Size="KlySize.Sm" OnClick="NewData" data-testid="dashboard-render-key-data">New data</KlyButton>
+    </div>
+    <KlyDashboardGrid>
+        @* Same parameters, one with a key: a render of the page reaches the second card only. *@
+        <KlyDashboardStat Label="Orders, with a key" Span="6" Value="_orders" Format="DashboardFormatPreset.Compact" RenderKey="_version" Caption="@Caption" />
+        <KlyDashboardStat Label="Orders, without a key" Span="6" Value="_orders" Format="DashboardFormatPreset.Compact" Caption="@Caption" />
+    </KlyDashboardGrid>
+</div>
+
+@code {
+    private double _orders = 12_500;
+    private int _version = 1;
+    private int _renders = 1;
+
+    private string Caption => $"Page render {_renders}";
+
+    // Nothing in the data changed: the keyed stat is skipped and keeps the caption of its last render.
+    private void RenderAgain() => _renders++;
+
+    // The data changed, and so did the key: both stats render.
+    private void NewData()
+    {
+        _orders += 1_000;
+        _version++;
+        _renders++;
+    }
+}
+```
+
 ## API
 
 ### `KlyDashboardStat`
