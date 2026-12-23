@@ -4,7 +4,7 @@
 
 ## Klyroo.Dashboard.Core
 
-Static classes and extensions (4) · Classes (5) · Records (16) · Interfaces (2) · Enums (19)
+Static classes and extensions (4) · Classes (5) · Records (21) · Interfaces (2) · Enums (19)
 
 ### Static classes and extensions
 
@@ -66,6 +66,7 @@ Picks the points of a long series that keep its shape, with the Largest-Triangle
 | :--- | :--- | :--- |
 | `static Categories(IReadOnlyList<IReadOnlyList<double>> series, int count, int maxPoints)` | `IReadOnlyList<int>` | The categories to draw for several series over the same categories: the union of the points `DashboardSampling.LargestTriangleThreeBuckets` keeps in each series, each series getting an equal share of `maxPoints` (at least 3), so the result stays near `maxPoints`. Every category when there are at most `maxPoints`. |
 | `static LargestTriangleThreeBuckets(IReadOnlyList<double> values, int maxPoints)` | `IReadOnlyList<int>` | The indexes of the points of `values` to draw, in ascending order: every index when there are at most `maxPoints` values; otherwise `maxPoints` of the finite values chosen by LTTB (all of them when there are fewer), plus the first index of each run of `NaN` or infinite values, so a gap in the line stays a gap. |
+| `static Spread(IReadOnlyList<double>? xs, IReadOnlyList<IReadOnlyList<double>> series, int count, int maxPoints)` | `IReadOnlyList<int>` | The points of a scatter chart to draw, when there are more than `maxPoints`: LTTB keeps the shape of a line, which a cloud of points does not have, so this keeps every k-th point (an even sample, which keeps the density of the cloud) plus, in each measure, the point with the smallest and the one with the largest value, so the extent of the cloud stays. Every index when there are at most `maxPoints`. |
 
 #### `DashboardTableColumn`
 
@@ -284,6 +285,40 @@ One horizontal bar entry in `KlyDashboardBars`.
 | `Tag` (init) | `string?` | A small monospaced tag next to the label. |
 | `Value` (init) | `double` | The value that sets the bar length. |
 
+#### `DashboardChartIndexReference`
+
+`Klyroo.Dashboard` · record
+
+A line across the categories of a `KlyDashboardChart` (a release, today), or a band between two of them (a weekend, a campaign). Give the position the chart's axis uses: `DashboardChartIndexReference.Time` with `Times`, `DashboardChartIndexReference.X` with `XValues`, `DashboardChartIndexReference.Category` otherwise (the line sits at the middle of that category). A reference whose position the axis does not have (a category that is not there, a time on a chart without `Times`) is left out.
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Category` (init) | `string?` | The category of the line, or the first category of the band, on a chart placed by category. |
+| `Color` (init) | `string?` | The Klyroo color of the line or band (`"warning"`, `"chart-3"`). `null` (the default) is neutral. |
+| `Label` (init) | `string?` | The text drawn at the line and read with it, `"Release"`. `null` reads as Reference. |
+| `Time` (init) | `DateTime?` | The time of the line, or the start of the band, on a chart with `Times`. |
+| `ToCategory` (init) | `string?` | The last category of a band on a chart placed by category. |
+| `ToTime` (init) | `DateTime?` | The end of a band on a chart with `Times`. |
+| `ToX` (init) | `double?` | The end of a band on a chart with `XValues`. |
+| `X` (init) | `double?` | The number of the line, or the start of the band, on a chart with `XValues`. |
+
+#### `DashboardChartReference`
+
+`Klyroo.Dashboard` · record
+
+A line at a value of the value axis of a `KlyDashboardChart` (a target, a limit), or a band between two values (a normal range) when `DashboardChartReference.To` is set. The value axis stretches to include it, a band lies behind the series and a dashed line over them, its label is drawn at the end, and the description of the chart names it with its value for a screen reader. The compact drawing (bars with a line series, or with `ShowLabels`) and a donut have no value axis and leave it out.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DashboardChartReference(double Value, string? Label = null)` | A line at a value of the value axis of a `KlyDashboardChart` (a target, a limit), or a band between two values (a normal range) when `DashboardChartReference.To` is set. The value axis stretches to include it, a band lies behind the series and a dashed line over them, its label is drawn at the end, and the description of the chart names it with its value for a screen reader. The compact drawing (bars with a line series, or with `ShowLabels`) and a donut have no value axis and leave it out. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Color` (init) | `string?` | The Klyroo color of the line or band (`"success"`, `"error"`, `"chart-2"`). `null` (the default) is neutral. |
+| `Label` (init) | `string?` | The text drawn at the line and read with it, `"Target"`. `null` reads as Reference. |
+| `To` (init) | `double?` | The other end of a band. `null` (the default) is a line at `DashboardChartReference.Value`. |
+| `Value` (init) | `double` | The value of the line, or one end of the band. |
+
 #### `DashboardChartSelection`
 
 `Klyroo.Dashboard` · record
@@ -315,6 +350,7 @@ One series definition for `KlyDashboardChart`.
 | `IsComparison` (init) | `bool` | Marks a comparison series: drawn in a muted color (dashed when it is a line), dashed in the legend, and left out of the totals and of a donut. |
 | `Key` (init) | `string` | Identifier of the series, used as the column key in the table view and in the CSV export. |
 | `Label` (init) | `string` | The name in the legend. |
+| `Sizes` (init) | `IReadOnlyList<double>?` | Opt-in, for a `DashboardChartType.Scatter` chart: one size per category, which turns the marks of the series into bubbles whose area grows with the size (the largest is about three times as wide as the smallest). A missing, `NaN`, infinite or negative size draws the plain mark. The sizes are in the tooltip, the table view and the CSV export (a `{Key}.size` column). Other chart types ignore it. |
 | `Type` (init) | `DashboardChartSeriesType` | How the series is drawn. In a chart whose type is `DashboardChartType.Bar`, a `DashboardChartSeriesType.Line` series is drawn as a line over the bars. A `DashboardChartType.Line` chart draws every series as a line and a `DashboardChartType.Donut` chart draws the first series that is not a comparison, so this value only matters in bar charts. |
 | `Values` (init) | `IReadOnlyList<double>` | One value per category. |
 
@@ -403,6 +439,75 @@ A preset value in a `DashboardFilterControl`.
 | `Icon` (init) | `string?` | The name of a Klyroo.UI icon shown before the label of the preset button in the toolbar. |
 | `Label` (init) | `string` | The text of the preset button. |
 | `Values` (init) | `IReadOnlyList<string>` | The values selected when the preset is applied, normalized as by `DashboardFilterControl.SetValues`. |
+
+#### `DashboardGridBreakpoint`
+
+`Klyroo.Dashboard` · record
+
+A breakpoint of a `KlyDashboardGrid` with a `DashboardLayout`: from `MinWidth` pixels of grid width, the layout is shown on `Columns` columns.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DashboardGridBreakpoint(int MinWidth, int Columns)` | A breakpoint of a `KlyDashboardGrid` with a `DashboardLayout`: from `MinWidth` pixels of grid width, the layout is shown on `Columns` columns. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Columns` (init) | `int` | The number of columns the layout is reflowed to (see `DashboardLayout.Reflow`). |
+| `MinWidth` (init) | `int` | The narrowest width of the grid, in CSS pixels, at which the breakpoint applies. |
+
+#### `DashboardLayout`
+
+`Klyroo.Dashboard` · record
+
+The arrangement of the blocks of a `KlyDashboardGrid` that the user can move and resize: a list of `DashboardLayoutItem` on a grid of `DashboardLayout.Columns` columns and as many rows as they need. It is a value: every change returns a new layout, with the blocks it pushed out of the way moved down and every block moved up as far as it can go (vertical compaction), so a layout never has an overlap or an empty row above a block. Save it with `DashboardLayout.ToJson` and read it back with `DashboardLayout.FromJson`; both are trimming and NativeAOT safe.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DashboardLayout(IReadOnlyList<DashboardLayoutItem> Items, int Columns = 12)` | The arrangement of the blocks of a `KlyDashboardGrid` that the user can move and resize: a list of `DashboardLayoutItem` on a grid of `DashboardLayout.Columns` columns and as many rows as they need. It is a value: every change returns a new layout, with the blocks it pushed out of the way moved down and every block moved up as far as it can go (vertical compaction), so a layout never has an overlap or an empty row above a block. Save it with `DashboardLayout.ToJson` and read it back with `DashboardLayout.FromJson`; both are trimming and NativeAOT safe. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Columns` (init) | `int` | The number of columns, at least 1. Defaults to 12, the columns of `KlyDashboardGrid`. |
+| `Items` (init) | `IReadOnlyList<DashboardLayoutItem>` | The blocks. Their order does not matter: the layout reads them by row, then column. |
+| `Rows` | `int` | The number of rows the blocks take, from the top to the bottom of the lowest one. |
+
+| Method | Returns | Description |
+| :--- | :--- | :--- |
+| `Find(string id)` | `DashboardLayoutItem?` | The block with the identifier `id`, or `null`. |
+| `static FromJson(string json)` | `DashboardLayout` | Reads a layout written by `DashboardLayout.ToJson`. It is not normalized: the grid does that when it shows it, or call `DashboardLayout.Normalize`. |
+| `Move(string id, int x, int y)` | `DashboardLayout` | The layout with the block `id` moved so that its first cell is at column `x` and row `y` (clamped to the grid). A block in the way moves above the moved one when there is room there (so moving a block down past another swaps them), else below it; then every block moves up as far as it goes. A static block does not move, and a move onto one is refused: the layout is returned unchanged. |
+| `Normalize()` | `DashboardLayout` | The layout with every block inside the columns and within its limits, the overlaps resolved (a later block, by row then column, moves down below an earlier one) and the blocks moved up as far as they go. A layout read from storage, or written by hand, is normalized this way before it is shown. |
+| `Reflow(int columns)` | `DashboardLayout` | This layout laid out on `columns` columns, as a narrower screen shows it: each block keeps its share of the width (at least its `DashboardLayoutItem.MinW`, at most the new columns), its column is scaled the same way, and the blocks are placed again by row then column, so on one column they stack in their reading order. A layout of as many columns or more is returned as it is. |
+| `Resize(string id, int w, int h)` | `DashboardLayout` | The layout with the block `id` resized to `w` columns and `h` rows, within its limits and the columns left from its first column. The blocks in the way move down, then every block moves up as far as it goes. A static block is not resized, and a size that would cover one is refused. |
+| `SameAs(DashboardLayout? other)` | `bool` | Whether this layout places the same blocks at the same cells with the same sizes and limits as `other`, in any order. |
+| `ToJson()` | `string` | The layout as JSON: `{"items":[{"id":"sales","x":0,"y":0,"w":6,"h":4,...}],"columns":12}`. |
+
+#### `DashboardLayoutItem`
+
+`Klyroo.Dashboard` · record
+
+Where one block sits in a `DashboardLayout`: its column and row (from 0), and its width and height in columns and rows. A user who moves or resizes the block changes `DashboardLayoutItem.X`, `DashboardLayoutItem.Y`, `DashboardLayoutItem.W` and `DashboardLayoutItem.H`; the limits stay as given.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DashboardLayoutItem(string Id, int X, int Y, int W, int H)` | Where one block sits in a `DashboardLayout`: its column and row (from 0), and its width and height in columns and rows. A user who moves or resizes the block changes `DashboardLayoutItem.X`, `DashboardLayoutItem.Y`, `DashboardLayoutItem.W` and `DashboardLayoutItem.H`; the limits stay as given. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `H` (init) | `int` | The height in rows, at least 1. |
+| `Id` (init) | `string` | The identifier of the block, the `Id` of its `KlyDashboardGridItem`. Unique in a layout. |
+| `MaxH` (init) | `int?` | The highest the block can be resized to, in rows. `null` (the default) has no limit. |
+| `MaxW` (init) | `int?` | The widest the block can be resized to, in columns. `null` (the default) is the whole grid. |
+| `MinH` (init) | `int` | The lowest the block can be resized to, in rows. Defaults to 1. |
+| `MinW` (init) | `int` | The narrowest the block can be resized to, in columns. Defaults to 1. |
+| `Static` (init) | `bool` | A block that is neither moved nor resized, by the user or by another block: the others flow around it. Defaults to `false`. |
+| `W` (init) | `int` | The width in columns, at least 1. |
+| `X` (init) | `int` | The first column of the block, from 0 at the start of the line (the left in a left-to-right page, the right in a right-to-left one). |
+| `Y` (init) | `int` | The first row of the block, from 0 at the top. |
+
+| Method | Returns | Description |
+| :--- | :--- | :--- |
+| `Overlaps(DashboardLayoutItem other)` | `bool` | Whether this block and `other` share a cell. |
 
 #### `DashboardListItem`
 
@@ -524,6 +629,11 @@ The built-in texts of the dashboard components: toolbar and card buttons, access
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
+| `BlockDropped` (init) | `Func<string, string, string, string>` | Announced when a block is dropped, given the label, the column and the row, counted from 1 (`"Revenue dropped at column 3, row 2."`). |
+| `BlockGrabbed` (init) | `Func<string, string>` | Announced when a block is picked up, given its label (`"Revenue picked up."`). |
+| `BlockMoveCanceled` (init) | `Func<string, string>` | Announced when a move is canceled with Escape, given the label (`"Move of Revenue canceled."`). |
+| `BlockMoved` (init) | `Func<string, string, string, string>` | Announced after a move, given the label, the column and the row, counted from 1 (`"Revenue moved to column 3, row 2."`). |
+| `BlockResized` (init) | `Func<string, string, string, string>` | Announced after a resize, given the label, the width in columns and the height in rows (`"Revenue resized to 6 columns by 4 rows."`). |
 | `ClearFilter` (init) | `Func<string, string>` | The accessible name of the button that clears a filter, given its label (`"Clear Region"`). |
 | `Collapse` (init) | `string` | The button that closes the enlarged block (`"Collapse"`). |
 | `ColumnAlert` (init) | `string` | The alert column of Alerts (`"Alert"`). |
@@ -540,12 +650,14 @@ The built-in texts of the dashboard components: toolbar and card buttons, access
 | `ColumnPercent` (init) | `string` | The percent column of a List (`"Percent (%)"`). |
 | `ColumnPrevious` (init) | `string` | The previous value column of a Stat (`"Previous"`). |
 | `ColumnSeverity` (init) | `string` | The severity column of Alerts (`"Severity"`). |
+| `ColumnSizeOf` (init) | `Func<string, string>` | The column of the bubble sizes of a series of a scatter Chart, given the label of the series (`"Size of Revenue"`). |
 | `ColumnTarget` (init) | `string` | The target column of a Gauge (`"Target"`). |
-| `ColumnTime` (init) | `string` | The time column of a Feed (`"Time"`). |
+| `ColumnTime` (init) | `string` | The time column of a Feed, and of a Chart placed by its `Times` without an `XLabel` (`"Time"`). |
 | `ColumnValue` (init) | `string` | The value column (`"Value"`). |
 | `CompactSuffixes` (init) | `IReadOnlyList<string>` | The suffixes of the `Compact` format and of the large values of the `Number` format, for thousands, millions, billions and trillions (`K`, `M`, `B`, `T`: `12.5K`). A suffix is written right after the number, so give it the no-break space the language puts before it (`"\u00a0k"` in French gives `12,5 k`). Four suffixes; the number is always divided by 1,000 per step. |
 | `Copy` (init) | `string` | The tooltip of the copy button of a Details row (`"Copy"`). |
 | `CopyValue` (init) | `Func<string, string>` | The accessible name of the copy button of a Details row, given the row label (`"Copy Order id"`). |
+| `DoneMoving` (init) | `string` | The button that drops a picked-up block where it is (`"Done"`). |
 | `DownloadCsv` (init) | `string` | The button that saves the block as a CSV file (`"Download CSV"`). |
 | `ErrorMessage` (init) | `string` | The text of the failed-load message when the resource gives no message of its own. |
 | `ErrorTitle` (init) | `string` | The title of the message shown when a resource failed to load (`"This data could not be loaded"`). |
@@ -558,6 +670,13 @@ The built-in texts of the dashboard components: toolbar and card buttons, access
 | `Gauge` (init) | `string` | The accessible name of a Gauge without a title, and its label in the table view (`"Gauge"`). |
 | `Goal` (init) | `Func<string, string>` | The goal line of a Stat, given the formatted goal (`"Goal 1,000"`). |
 | `HideTable` (init) | `string` | The button that returns from the table view to the block (`"Hide table"`). The native card of `Klyroo.Dashboard.Maui` shows it; the Blazor card keeps `DashboardTexts.ViewAsTable` on its toggle button. |
+| `LayoutInstructions` (init) | `string` | How to move and resize a block with the keyboard, read with the handle. |
+| `MoveBlock` (init) | `Func<string, string>` | The accessible name of the handle that picks up a block, given its label (`"Move Revenue"`). |
+| `MoveDown` (init) | `string` | The button that moves a picked-up block one row down (`"Move down"`). |
+| `MoveLeft` (init) | `string` | The button that moves a picked-up block one column to the left (`"Move left"`). |
+| `MoveRight` (init) | `string` | The button that moves a picked-up block one column to the right (`"Move right"`). |
+| `MoveUp` (init) | `string` | The button that moves a picked-up block one row up (`"Move up"`). |
+| `Narrower` (init) | `string` | The button that makes a picked-up block one column narrower (`"Narrower"`). |
 | `NoData` (init) | `string` | The title of an empty block (`"No data for this period"`). |
 | `NothingNeedsAttention` (init) | `string` | The title of an empty Alerts block (`"Nothing needs attention"`). |
 | `Refresh` (init) | `string` | The refresh button of the page (`"Refresh"`), also its accessible name. |
@@ -578,7 +697,9 @@ The built-in texts of the dashboard components: toolbar and card buttons, access
 | `SeverityInfo` (init) | `string` | The badge of an informational alert (`"Info"`). |
 | `SeverityResolved` (init) | `string` | The badge of a resolved alert (`"Resolved"`). |
 | `SeverityWarning` (init) | `string` | The badge of a warning alert (`"Warning"`). |
+| `Shorter` (init) | `string` | The button that makes a picked-up block one row shorter (`"Shorter"`). |
 | `TablePages` (init) | `Func<string, string>` | The accessible name of the page buttons of a Table with `PageSize`, given the title of the table (`"Pages of Regions"`). A table without a title uses the name of the pagination of Klyroo.UI. |
+| `Taller` (init) | `string` | The button that makes a picked-up block one row taller (`"Taller"`). |
 | `Target` (init) | `Func<string, string>` | The target line of a Gauge, given the formatted target (`"Target: 80%"`). |
 | `Today` (init) | `string` | The day heading of a Feed for the current day (`"Today"`). |
 | `Trend` (init) | `Func<string, string, string, string>` | The text alternative of the sparkline of a Stat, given its first, last and highest points, formatted (`"Trend from 10 to 14, highest 16"`). |
@@ -586,6 +707,7 @@ The built-in texts of the dashboard components: toolbar and card buttons, access
 | `VersusPrevious` (init) | `Func<string, string>` | The caption of a Stat compared with a previous value, given the formatted value (`"vs 900 previous period"`). |
 | `ViewAsTable` (init) | `string` | The toggle button that shows the block as a table (`"View as table"`). It keeps this name while the table is shown; `aria-pressed` tells the state. |
 | `Views` (init) | `string` | The accessible name of the view tabs (`"Views"`). |
+| `Wider` (init) | `string` | The button that makes a picked-up block one column wider (`"Wider"`). |
 | `Yesterday` (init) | `string` | The day heading of a Feed for the previous day (`"Yesterday"`). |
 
 ### Interfaces
@@ -724,6 +846,7 @@ The drawing of a `KlyDashboardChart`.
 | `Line` | Every series as a line. |
 | `Area` | Every series as a line with the area under it filled. |
 | `Donut` | The first series that is not a comparison as a ring of slices, one per category, with the total in the middle. |
+| `Scatter` | One mark per value, placed by the number (`XValues`) or the date (`Times`) of its category across and by its value up: the relation between two measures. A series with `DashboardChartSeries.Sizes` is drawn as bubbles whose area grows with the size. |
 
 #### `DashboardCompareMode`
 
@@ -883,7 +1006,7 @@ How a `DashboardTableColumn` shows and sorts its values.
 
 ## Klyroo.Dashboard
 
-Components (14) · Static classes and extensions (1) · Classes (2)
+Components (15) · Static classes and extensions (1) · Classes (2)
 
 ### Components
 
@@ -986,21 +1109,23 @@ Also accepts the parameters of `KlyDashboardBlockBase`.
 
 `Klyroo.Dashboard` · component · inherits `KlyDashboardBlockBase`
 
-A chart over categories without a charting dependency: grouped bars, lines, bars with line series over them, or a donut of the first series, with a legend and optional totals.
+A chart over categories, times or numbers without a charting dependency: grouped bars, lines, areas, bars with line series over them, a donut of the first series, or a scatter of dots and bubbles, with reference lines and bands, a legend and optional totals.
 
 | Parameter | Type | Description |
 | :--- | :--- | :--- |
 | `Card` | `bool` | Whether the block draws its own surface (border, background and shadow; only the background in a `panels` grid). Defaults to `true`. |
-| `Categories` | `IReadOnlyList<string>?` | The labels of the horizontal axis, one per category, or the slices of a donut. |
+| `Categories` | `IReadOnlyList<string>?` | The labels of the horizontal axis, one per category, or the slices of a donut. With `KlyDashboardChart.Times` or `KlyDashboardChart.XValues` they are optional: they then name the rows in the table view and in the pick of `KlyDashboardChart.OnSelect`, and a row without a label is named by its time or number. |
 | `Currency` | `string?` | The ISO 4217 code of the currency (`EUR`, `USD`) when `KlyDashboardChart.Format` is `DashboardFormatPreset.Currency`. The currency of the page culture when `null`. |
 | `Format` | `DashboardFormatPreset` | How the values of labels, tooltips, totals and the table view are formatted. |
 | `Formatter` | `Func<double, string>?` | Writes the values instead of `KlyDashboardChart.Format`, as a chart's `valueFormatter` does, `v => v.ToString("0.00 kg")`. It is not called for a missing, `NaN` or infinite value, which shows the placeholder. |
 | `Freshness` | `bool?` | Shows an `Updated` footer built from `Source.UpdatedAt`. When `null`, the value of the enclosing `KlyDashboardGrid.Freshness` applies, or `false` outside a grid. |
 | `Height` | `int` | The height of the drawing in pixels at its natural width of 640. The drawing keeps its proportions and shrinks with the card, so it is shorter in a narrow one. Defaults to 220. |
 | `Horizontal` | `bool` | Draws the bars of a `bar` chart along the horizontal axis, with the categories on the vertical one. |
+| `IndexReferences` | `IReadOnlyList<DashboardChartIndexReference>?` | Opt-in: lines and bands across the categories (a release date, a weekend), at a `Time` with `KlyDashboardChart.Times`, an `X` with `KlyDashboardChart.XValues`, a `Category` otherwise. The chart names them for a screen reader. The compact drawing and a donut leave them out. |
 | `MaxPoints` | `int?` | Opt-in: the number of categories drawn at most, about (at least 3; 500 suits most charts). Above it, the bars, lines and areas are drawn for the categories the Largest-Triangle-Three-Buckets algorithm keeps in each series (`DashboardSampling.Categories`): the first and the last, the peaks and the troughs, and a gap where a series has one. A series of 10,000 points then draws about 500 instead of 10,000 elements, tooltips and points to pick. View as table, Download CSV and `KlyDashboardChart.Totals` still use every category, and a donut is never sampled. `null` (the default) draws every category; a chart with fewer categories than the limit is drawn exactly as without it. |
 | `Menu` | `bool?` | Shows the View as table, Download CSV and Expand buttons in the header once the content is displayed. Download CSV saves the block's table as a CSV file named after the title. When `null`, the value of the enclosing `KlyDashboardGrid.Menu` applies, or `false` outside a grid. |
 | `OnSelect` | `EventCallback<DashboardChartSelection>` | Called with the category, the series key and the value when the user picks a data point. In the drawing of `KlyChart` (every chart except the compact one described at `KlyDashboardChart.Type`) the bars, points and slices themselves are the choice: a click on one, or Enter or Space on the one the arrow keys are on, with a pointer cursor and the same keyboard hint as `KlyChart.OnSelect`. A pick is reported for the series it landed on, a comparison series included (its own key and value); from the keyboard, or for a series with no value in that category, it is the first series that is not a comparison and has a value, and a category with nothing to pick is ignored. The compact drawing, which `KlyChart` cannot draw (a bar chart with a line series, or with `KlyDashboardChart.ShowLabels`), has no selectable marks, so it shows a group of buttons under the drawing instead, one per category and series (one per slice for a donut, comparison series left out), which works with the keyboard and with a screen reader too. Use it to drill down, for example by setting a filter of the `DashboardController`. |
+| `References` | `IReadOnlyList<DashboardChartReference>?` | Opt-in: lines at a value (a target, a limit) and bands between two values (a normal range) on the value axis, which stretches to include them. The chart names them for a screen reader. The compact drawing and a donut leave them out. |
 | `Series` | `IReadOnlyList<DashboardChartSeries>?` | The data series, all drawn (a donut draws the first one that is not a comparison) and all in the table view. Each series takes the next chart color of Klyroo.UI (`--klyroo-chart-1` to `--klyroo-chart-6`, then neutral); comparison series are muted. |
 | `ShowLabels` | `bool` | Shows the formatted value above each bar (below a negative one). Lines, areas and donuts show their values in tooltips. It switches the chart to the compact drawing described at `KlyDashboardChart.Type`. |
 | `ShowLegend` | `bool` | Shows the legend: the series, or the slices with their value for a donut. Defaults to `true`. |
@@ -1008,9 +1133,14 @@ A chart over categories without a charting dependency: grouped bars, lines, bars
 | `Span` | `int` | Width of the block in columns of the grid, clamped between 1 and the `Columns` of the enclosing `KlyDashboardGrid` (12 outside a grid). Defaults to 8. |
 | `Stacked` | `bool` | Stacks the series of a `bar` or `area` chart instead of drawing them side by side or over one another. Comparison series are stacked too, so leave them out of a stacked chart. |
 | `Subtitle` | `string?` | A secondary line under the title. |
+| `TimeGap` | `TimeSpan?` | With `KlyDashboardChart.Times`, the longest time between two neighboring categories that a line or an area still joins: farther apart, it breaks. `null` (the default) joins every neighbor. |
+| `Times` | `IReadOnlyList<DateTime>?` | Opt-in: the time of each category, which places the bars, lines, areas or scatter marks at their date and time instead of in even slots, so a missing day leaves a wider gap. The axis gets ticks on whole minutes, hours, days, weeks, months or years labeled in the patterns of the culture (`Mar 2`, `Oct 2025`), and the rows are joined in the order of their times. There is one category per time; `KlyDashboardChart.Categories` may name them, else they are named by their time. The table view and the CSV export write the time in ISO 8601 (`2026-03-02`, with `T09:30:00` when a time has a time of day). The compact drawing described at `KlyDashboardChart.Type` and a donut keep even slots. Takes precedence over `KlyDashboardChart.XValues`. `null` (the default) keeps the even slots of the categories. |
 | `Title` | `string?` | The heading of the block. |
 | `Totals` | `DashboardChartTotals` | The totals row: `DashboardChartTotals.Average` shows the average of each series, `DashboardChartTotals.Sum` the sum. Comparison series are left out. `DashboardChartTotals.None`, the default, shows nothing. |
-| `Type` | `DashboardChartType` | The chart type: `DashboardChartType.Bar` (the default) draws one bar per series in each category, side by side; `DashboardChartType.Line` draws every series as a line; `DashboardChartType.Area` draws every series as a line with the area under it filled; `DashboardChartType.Donut` draws the first series that is not a comparison as a ring of slices, one per category, with the total in the middle. The drawing is `KlyChart` of Klyroo.UI: value and category axes, gridlines, a tooltip that follows the pointer and the arrow keys, a bar or a line that starts at zero (a zero value has no bar, a negative value goes below the axis), and a data table for screen readers. In a bar chart, a series whose `Type` is `DashboardChartSeriesType.Line` is drawn as a line over the bars, but `KlyChart` cannot mix the two, so such a chart (and a chart with `KlyDashboardChart.ShowLabels`) uses a compact drawing of its own: bars and lines from a zero baseline, without axes or gridlines, and `KlyDashboardChart.Stacked` and `KlyDashboardChart.Horizontal` do not apply. The type also picks the loading skeleton. |
+| `Type` | `DashboardChartType` | The chart type: `DashboardChartType.Bar` (the default) draws one bar per series in each category, side by side; `DashboardChartType.Line` draws every series as a line; `DashboardChartType.Area` draws every series as a line with the area under it filled; `DashboardChartType.Donut` draws the first series that is not a comparison as a ring of slices, one per category, with the total in the middle; `DashboardChartType.Scatter` draws one mark per value, placed by the `KlyDashboardChart.XValues` or `KlyDashboardChart.Times` of its category across and its value up (bubbles for a series with `Sizes`). The drawing is `KlyChart` of Klyroo.UI: value and category axes, gridlines, a tooltip that follows the pointer and the arrow keys, a bar or a line that starts at zero (a zero value has no bar, a negative value goes below the axis), and a data table for screen readers. In a bar chart, a series whose `Type` is `DashboardChartSeriesType.Line` is drawn as a line over the bars, but `KlyChart` cannot mix the two, so such a chart (and a chart with `KlyDashboardChart.ShowLabels`) uses a compact drawing of its own: bars and lines from a zero baseline, without axes or gridlines, and `KlyDashboardChart.Stacked` and `KlyDashboardChart.Horizontal` do not apply. The type also picks the loading skeleton. |
+| `XLabel` | `string?` | The title of the horizontal axis, and the header of the time or `x` column of the table view. The tooltip of a scatter mark names its number with it. |
+| `XValues` | `IReadOnlyList<double>?` | Opt-in: the number of each category, which places it along the horizontal axis by value on nice ticks: the x of a `DashboardChartType.Scatter` chart, or a numeric axis for a line, area or bar chart. A `NaN` or infinite number leaves its category out of the drawing. The table view and the CSV export get an `x` column. `null` (the default) keeps the even slots of the categories. |
+| `YLabel` | `string?` | The title of the value axis. |
 
 Also accepts the parameters of `KlyDashboardBlockBase`.
 
@@ -1090,15 +1220,49 @@ Also accepts the parameters of `KlyDashboardBlockBase`.
 
 `Klyroo.Dashboard` · component · inherits `KlyComponentBase`
 
-A grid of equal columns (12 by default, see `Columns`) that places blocks by their `Span`, and gives them its `Menu` and `Freshness` defaults.
+A grid of equal columns (12 by default, see `Columns`) that places blocks by their `Span`, and gives them its `Menu` and `Freshness` defaults. With a `Layout`, or `Editable`, it places each `KlyDashboardGridItem` at its cells instead, and lets the user move and resize the blocks with a pointer, the keyboard or single taps.
 
 | Parameter | Type | Description |
 | :--- | :--- | :--- |
-| `ChildContent` | `RenderFragment?` | The blocks of the grid. Each one sets its width with `Span`. |
+| `Breakpoints` | `IReadOnlyList<DashboardGridBreakpoint>?` | The breakpoints of the `KlyDashboardGrid.Layout`: from each `MinWidth` of the grid (not of the window), the layout is reflowed to that many columns (see `DashboardLayout.Reflow`). `null` (the default) shows one column below 640 pixels and `KlyDashboardGrid.Columns` above. The width is measured in the browser, so a static render shows the full layout, with one block per row on a narrow window. |
+| `ChildContent` | `RenderFragment?` | The blocks of the grid. Each one sets its width with `Span`; with a `KlyDashboardGrid.Layout` or `KlyDashboardGrid.Editable`, wrap each block in a `KlyDashboardGridItem` instead. |
 | `Columns` | `int` | The number of equal columns of the grid, at least 1. Defaults to 12. A block's `Span` is clamped to it, so with `Columns="3"` a block of the default span 12 fills one row and `Span="1"` takes a third. |
+| `Editable` | `bool` | Opt-in: the user can move and resize the blocks. Each `KlyDashboardGridItem` gets a handle: drag it to move the block, drag the corner to resize it, or press it (a click, Enter or Space) to pick the block up, then use the arrow keys (Shift and the arrow keys to resize), or the buttons that appear, and press it again or Done to drop the block; Escape puts it back. Every step is announced to a screen reader. The blocks in the way move aside, and every block moves up as far as it can. Editing applies to the layout at the full `KlyDashboardGrid.Columns`: at a narrower `KlyDashboardGrid.Breakpoints` the reflowed layout is shown without handles. Defaults to `false`. |
 | `Freshness` | `bool` | The default of `Freshness` for the blocks inside the grid. Defaults to `false`. |
+| `Layout` | `DashboardLayout?` | Opt-in: where each `KlyDashboardGridItem` sits, by its `Id`: column, row, width and height in cells of `KlyDashboardGrid.Columns` columns and rows of `KlyDashboardGrid.RowHeight` pixels, instead of the flow of the spans. A block the layout does not name is added at the first place, by row then column, where the `W` and `H` of its item fit, a block of the layout that is not rendered is left out, and the layout is normalized (no overlap, no empty row above a block). Bind it with `@bind-Layout` to keep what the user changes with `KlyDashboardGrid.Editable`. `null` (the default) with `KlyDashboardGrid.Editable` off keeps the flow of the spans, as before. |
+| `LayoutChanged` | `EventCallback<DashboardLayout>` | Raised with the new layout when the user drops a block they moved or resized (not at every step of the move). The layout has the `KlyDashboardGrid.Columns` of the grid; save it with `DashboardLayout.ToJson`. |
 | `Menu` | `bool` | The default of `Menu` for the blocks inside the grid. Defaults to `false`. |
+| `RowHeight` | `int` | The height of a row of the `KlyDashboardGrid.Layout`, in pixels. Defaults to 80; a block of `H="4"` is then 4 rows and 3 gaps high. |
 | `Variant` | `DashboardGridVariant` | `DashboardGridVariant.Cards` (the default) draws separate cards with a gap. `DashboardGridVariant.Panels` joins the cards into one bordered panel with thin dividers. |
+
+Also accepts the parameters of `KlyComponentBase`.
+
+| Method | Returns | Description |
+| :--- | :--- | :--- |
+| `CancelDrag(string id)` | `void` | Called by the browser when a drag is canceled (Escape, or the pointer lost). |
+| `DragTo(string id, int x, int y)` | `void` | Called by the browser while a block is dragged: the cell under the pointer. |
+| `EndDrag(string id)` | `Task` | Called by the browser when the pointer that dragged or resized a block is released. |
+| `ResizeTo(string id, int w, int h)` | `void` | Called by the browser while a block is resized by its corner: the size under the pointer. |
+| `SetWidth(double width)` | `void` | Called by the browser with the width of the grid when it changes. |
+
+#### `KlyDashboardGridItem`
+
+`Klyroo.Dashboard` · component · inherits `KlyComponentBase`
+
+A block of a `KlyDashboardGrid` with a `Layout`: it takes the cells the layout gives its `Id`, comes in the page in the order of the layout, and, in an editable grid, carries the handle that moves and resizes it. In a grid without a layout it renders its block as it is.
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `ChildContent` | `RenderFragment?` | The block, usually one of the Klyroo.Dashboard blocks; it fills the cells of the item (its `Span` is ignored). |
+| `H` | `int` | The height in rows of a block the layout does not name yet. Defaults to 3. |
+| `Id` | `string` | The identifier of the block in the `Layout` of the enclosing `KlyDashboardGrid`. Required, and unique in the grid. |
+| `Label` | `string?` | The name of the block in the accessible name of its handle and in the announcements (`Move Revenue`). Defaults to `KlyDashboardGridItem.Id`; give the title of the block. |
+| `MaxH` | `int?` | The highest the user can make the block, in rows. `null` (the default) has no limit. |
+| `MaxW` | `int?` | The widest the user can make the block, in columns. `null` (the default) is the whole grid. |
+| `MinH` | `int` | The lowest the user can make the block, in rows. Defaults to 1. |
+| `MinW` | `int` | The narrowest the user can make the block, in columns. Defaults to 1. |
+| `Static` | `bool` | A block the user cannot move or resize, and that the others flow around. Defaults to `false`. |
+| `W` | `int` | The width in columns of a block the layout does not name yet. Defaults to 4. |
 
 Also accepts the parameters of `KlyComponentBase`.
 
