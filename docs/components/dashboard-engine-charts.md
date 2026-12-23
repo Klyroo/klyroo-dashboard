@@ -67,6 +67,83 @@ Type is Bar (the default), Line, Area or Donut. Stacked stacks the series of a b
 }
 ```
 
+### Values over time, with a target and a release
+
+Times gives each category its date, so the line, bars or areas are placed in time with ticks on whole days, weeks or months in the patterns of the culture, and the three missing days leave a gap of their width; TimeGap breaks the line between two days farther apart than it. Categories become optional: each point is then named by its date. References draws lines and bands on the value axis (a target, a normal range) and IndexReferences on the time axis (a release, a sale weekend as a band, with Time and ToTime); the value axis stretches to include them and the chart names them for a screen reader. The table view and Download CSV write the days in ISO 8601.
+
+```razor demo="DashboardChartTimeExample"
+@* The response time of a checkout, one value per day at its date (Times): the days without data (March 12 to 14) leave a gap of their width, and TimeGap breaks the
+   line there. References draws the target as a dashed line and the normal range as a band; IndexReferences marks the day of a release and a sale weekend as a band.
+   The value axis stretches to the target, and the table view and Download CSV write each day in ISO 8601. *@
+<div class="w-full" data-testid="dashboard-chart-time">
+    <KlyDashboardGrid>
+        <KlyDashboardChart Title="Checkout response time" Subtitle="Median per day, in ms" Span="12" Type="DashboardChartType.Line"
+                           Times="_days" TimeGap="TimeSpan.FromDays(2)" Series="_series" References="_targets" IndexReferences="_events"
+                           YLabel="Milliseconds" Menu="true" />
+    </KlyDashboardGrid>
+</div>
+
+@code {
+    private static readonly DateTime First = new(2026, 3, 1);
+
+    // 21 days of March, without the 12th to the 14th: the collector was down.
+    private static readonly int[] Days = [.. Enumerable.Range(0, 21).Where(d => d is < 11 or > 13)];
+
+    private static readonly IReadOnlyList<DateTime> _days = [.. Days.Select(d => First.AddDays(d))];
+
+    private static readonly IReadOnlyList<DashboardChartSeries> _series =
+        [new("median", "Median", [.. Days.Select(d => Math.Round(140 + 30 * Math.Sin(d / 3.0) + (d is 6 or 7 ? 120 : 0)))])];
+
+    private static readonly IReadOnlyList<DashboardChartReference> _targets =
+    [
+        new(300, "Target") { Color = "error" },
+        new(100, "Normal") { To = 200, Color = "success" },
+    ];
+
+    private static readonly IReadOnlyList<DashboardChartIndexReference> _events =
+    [
+        new() { Time = First.AddDays(6), Label = "Release" },
+        new() { Time = First.AddDays(17), ToTime = First.AddDays(18), Label = "Sale weekend" },
+    ];
+}
+```
+
+### Scatter and bubbles
+
+Type Scatter draws one dot per value: XValues places it across (a number, here the price; Times would place it at a date), the series gives its height, and Sizes on the series turns the dots into bubbles whose area grows with the size. XLabel and YLabel title the axes. The tooltip, the arrow keys and OnSelect work as on the other charts, and the table view and the CSV add an x column and a Size of column. Above MaxPoints a scatter chart draws an even sample plus the extremes of each measure.
+
+```razor demo="DashboardChartScatterExample"
+@* One dot per coffee (Type Scatter): its price across (XValues), the bags sold up, and its stock as the size of a bubble (Sizes on the series). The dots are named by
+   Categories in the tooltip, the table view and OnSelect; the table view and the CSV add an x column and a Size of column. Above MaxPoints a scatter chart draws an
+   even sample plus the extremes of each measure. *@
+<div class="w-full" data-testid="dashboard-chart-scatter">
+    <KlyDashboardGrid>
+        <KlyDashboardChart Title="Price and sales" Subtitle="Bubble size: bags in stock" Span="12" Type="DashboardChartType.Scatter"
+                           Categories="_names" XValues="_prices" XLabel="Price per bag" YLabel="Bags sold" Series="_series" MaxPoints="1000" Menu="true" />
+    </KlyDashboardGrid>
+</div>
+
+@code {
+    private sealed record Coffee(string Name, double Price, double Sold, double Stock);
+
+    private static readonly Coffee[] Coffees =
+    [
+        new("Ethiopia Yirgacheffe", 12.5, 410, 140),
+        new("Colombia Huila", 10.9, 520, 86),
+        new("Kenya Nyeri", 14.2, 190, 30),
+        new("Brazil Cerrado", 8.4, 760, 220),
+        new("Guatemala Antigua", 11.8, 330, 12),
+        new("Sumatra Mandheling", 11.4, 280, 64),
+        new("Costa Rica Tarrazú", 13.1, 240, 48),
+    ];
+
+    private static readonly IReadOnlyList<string> _names = [.. Coffees.Select(c => c.Name)];
+    private static readonly IReadOnlyList<double> _prices = [.. Coffees.Select(c => c.Price)];
+    private static readonly IReadOnlyList<DashboardChartSeries> _series =
+        [new("sold", "Bags sold", [.. Coffees.Select(c => c.Sold)]) { Sizes = [.. Coffees.Select(c => c.Stock)] }];
+}
+```
+
 ### Bars, top N and funnel
 
 A bar can carry a Tag, a Meta text that replaces its formatted value and Selected. With OnSelect every bar is a button (aria-pressed follows Selected), but the block does not keep the selection: the page rebuilds the items. Limit keeps the first bars, Emphasis First colors only the first, and the scale always includes zero. The funnel variant scales every bar to the first one and shows its share of the previous step.
