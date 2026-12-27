@@ -1,4 +1,4 @@
-// The pointer and size helpers of the editable KlyDashboardGrid: node --test tests/js
+// The pointer and size helpers of the editable KlyDashboardGrid: node --test tests/js/*.test.mjs
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { attachGrid, detachGrid, cellAt, sizeAt, pitch, localPoint, isLayoutKey } from '../../src/Klyroo.Dashboard/wwwroot/klyroo-dashboard.js';
