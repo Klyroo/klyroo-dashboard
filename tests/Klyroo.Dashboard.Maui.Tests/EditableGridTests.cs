@@ -171,8 +171,31 @@ public class EditableGridTests
         Assert.Equal("A dropped at column 9, row 1.", grid.Announcement);
     }
 
+    // Android cancels a touch when its view leaves the tree, and MAUI applies a new ZIndex, or a new place among the children, by removing the view and adding it back.
     [Fact]
-    public void A_block_dragged_onto_another_pushes_it_aside_as_the_core_layout_does()
+    public void A_drag_keeps_the_block_where_it_is_in_the_tree_of_views()
+    {
+        var a = Item("a");
+        var b = Item("b");
+        var c = Item("c", 12);
+        var grid = NewGrid(a, b, c);
+        var changes = Listen(grid);
+        var order = grid.Children.ToArray();
+        var moved = new List<string?>();
+        a.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(View.ZIndex) or nameof(View.Parent)) moved.Add(e.PropertyName); };
+        c.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(View.ZIndex) or nameof(View.Parent)) moved.Add(e.PropertyName); };
+
+        Drag(a.Grip, 6 * Column, 0);
+        Drag(c.Grip, 0, -2 * Row);
+
+        Assert.Equal(2, changes.Count);
+        Assert.Equal((0, 0, 12, 2), At(c));
+        Assert.Empty(moved);
+        Assert.Equal(order, grid.Children);
+    }
+
+    [Fact]
+    public void A_block_dragged_onto_another_takes_its_place_whatever_cells_it_crossed()
     {
         var a = Item("a");
         var b = Item("b");
@@ -182,9 +205,9 @@ public class EditableGridTests
         Drag(a.Grip, 6 * Column, 0);
 
         Assert.Equal((6, 0, 6, 2), At(a));
-        // Halfway, the block already covered the other one, which moved down.
-        Assert.Equal((6, 2, 6, 2), At(b));
-        Assert.True(grid.Layout!.SameAs(before.Move("a", 3, 0).Move("a", 6, 0)));
+        // Halfway, the block covered the other one, which moved down; at the end the two have swapped.
+        Assert.Equal((0, 0, 6, 2), At(b));
+        Assert.True(grid.Layout!.SameAs(before.Move("a", 6, 0)));
     }
 
     [Fact]

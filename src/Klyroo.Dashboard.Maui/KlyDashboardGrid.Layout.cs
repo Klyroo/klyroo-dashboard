@@ -24,7 +24,7 @@ public partial class KlyDashboardGrid
     private DashboardGridSteps? _steps;
 
     // A drag in progress: the block as it was when it began, and the cell or the size it was last given.
-    private sealed record Drag(DashboardLayoutItem Start, bool Resize, (int, int) Last);
+    private sealed record Drag(DashboardLayout Before, DashboardLayoutItem Start, bool Resize, (int, int) Last);
 
     /// <summary>
     /// Raised with the new layout when the user drops a block they moved or resized (not at every step of the move), after <see cref="Layout"/> took it. The layout has the
@@ -309,7 +309,7 @@ public partial class KlyDashboardGrid
         {
             case GestureStatus.Started:
                 if (!Grab(item) || BaseLayout.Find(_grabbed!) is not { } start) return;
-                _drag = new Drag(start, resize, resize ? (start.W, start.H) : (start.X, start.Y));
+                _drag = new Drag(BaseLayout, start, resize, resize ? (start.W, start.H) : (start.X, start.Y));
                 Place();
                 break;
             case GestureStatus.Running when _drag is { } drag && _grabbed == item.ItemId:
@@ -319,7 +319,10 @@ public partial class KlyDashboardGrid
                 var target = drag.Resize ? (drag.Start.W + across, drag.Start.H + down) : (drag.Start.X + across, drag.Start.Y + down);
                 if (target == drag.Last) return;
                 _drag = drag with { Last = target };
-                Apply(drag.Resize ? BaseLayout.Resize(drag.Start.Id, target.Item1, target.Item2) : BaseLayout.Move(drag.Start.Id, target.Item1, target.Item2));
+                // From the layout before the drag, so the result depends on where the block is, not on the cells it crossed.
+                Apply(drag.Resize
+                    ? BaseLayout.DragSizeTo(drag.Before, drag.Start.Id, target.Item1, target.Item2)
+                    : BaseLayout.DragTo(drag.Before, drag.Start.Id, target.Item1, target.Item2));
                 break;
             // A drag that the grid ended itself (a new layout, a narrower grid) has nothing left to drop.
             case GestureStatus.Completed when _drag is not null && _grabbed == item.ItemId:

@@ -78,6 +78,8 @@
     private string? _grabbed;
     private bool _pointer;
     private DashboardLayout? _beforeGrab;
+    // The layout when the pointer took the block. Every step of the drag starts from it, so the result depends on where the block is, not on the cells it crossed.
+    private DashboardLayout? _beforePointer;
     private string? _announcement;
     private IJSObjectReference? _module;
     private DotNetObjectReference<KlyDashboardGrid>? _reference;
@@ -404,6 +406,7 @@
         _grabbed = null;
         _pointer = false;
         _beforeGrab = null;
+        _beforePointer = null;
     }
 
     // Moving and resizing
@@ -501,7 +504,7 @@
     public void DragTo(string id, int x, int y)
     {
         if (!StartPointer(id)) return;
-        Apply(BaseLayout.Move(id, x, y));
+        Apply(BaseLayout.DragTo(_beforePointer!, id, x, y));
         StateHasChanged();
     }
 
@@ -513,7 +516,7 @@
     public void ResizeTo(string id, int w, int h)
     {
         if (!StartPointer(id)) return;
-        Apply(BaseLayout.Resize(id, w, h));
+        Apply(BaseLayout.DragSizeTo(_beforePointer!, id, w, h));
         StateHasChanged();
     }
 
@@ -545,6 +548,7 @@
             _grabbed = id;
             _beforeGrab = BaseLayout;
         }
+        if (!_pointer) _beforePointer = BaseLayout;
         _pointer = true;
         return true;
     }

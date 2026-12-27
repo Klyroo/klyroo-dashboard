@@ -273,6 +273,42 @@ public sealed class GridLayoutTests : BunitContext
     }
 
     [Fact]
+    public void A_drag_depends_on_where_the_block_is_and_not_on_the_cells_it_crossed()
+    {
+        var cut = Host(p => p.Add(x => x.Editable, true));
+        var grid = cut.FindComponent<KlyDashboardGrid>().Instance;
+
+        // Halfway the block covers its neighbor, which makes room below.
+        cut.InvokeAsync(() => grid.DragTo("revenue", 3, 0));
+        Assert.NotEqual(0, Cell(cut, "orders").Item2);
+        cut.InvokeAsync(() => grid.DragTo("revenue", 6, 0));
+        Assert.Equal((0, 0, 6, 2), Cell(cut, "orders"));
+
+        // Back where it was, everything is as before, and nothing is reported.
+        cut.InvokeAsync(() => grid.DragTo("revenue", 0, 0));
+        Assert.Equal((6, 0, 6, 2), Cell(cut, "orders"));
+        cut.InvokeAsync(() => grid.ResizeTo("revenue", 12, 4));
+        cut.InvokeAsync(() => grid.ResizeTo("revenue", 6, 2));
+        Assert.Equal((6, 0, 6, 2), Cell(cut, "orders"));
+        Assert.Equal((0, 2, 12, 1), Cell(cut, "notes"));
+        cut.InvokeAsync(() => grid.EndDrag("revenue"));
+        Assert.Empty(cut.Instance.Changes);
+    }
+
+    [Fact]
+    public void A_drag_over_a_static_block_stays_at_the_last_place_it_could_take()
+    {
+        var cut = Host(p => p.Add(x => x.Editable, true).Add(x => x.NotesStatic, true));
+        var grid = cut.FindComponent<KlyDashboardGrid>().Instance;
+
+        cut.InvokeAsync(() => grid.DragTo("revenue", 6, 0));
+        cut.InvokeAsync(() => grid.DragTo("revenue", 6, 1));
+
+        Assert.Equal((6, 0, 6, 2), Cell(cut, "revenue"));
+        Assert.Equal((0, 0, 6, 2), Cell(cut, "orders"));
+    }
+
+    [Fact]
     public void A_static_block_is_neither_dragged_nor_pushed()
     {
         var cut = Host(p => p.Add(x => x.Editable, true).Add(x => x.NotesStatic, true));

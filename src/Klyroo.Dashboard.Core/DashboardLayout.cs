@@ -106,6 +106,24 @@ public sealed record DashboardLayout(IReadOnlyList<DashboardLayoutItem> Items, i
     }
 
     /// <summary>
+    /// The layout a drag shows with the block at a cell, computed from the layout <paramref name="before"/> the drag: the result depends on where the block is, not on the
+    /// cells it crossed, and a block dragged back leaves everything as it was. Over a static block, this layout (the last one shown) stays.
+    /// </summary>
+    internal DashboardLayout DragTo(DashboardLayout before, string id, int x, int y) =>
+        before.Find(id) is not { } item ? this
+        : before.Blocks(item with { X = Math.Clamp(x, 0, Math.Max(0, Math.Max(1, before.Columns) - item.W)), Y = Math.Max(0, y) }) ? this
+        : before.Move(id, x, y);
+
+    /// <summary>The layout the drag of a corner shows with the block at a size, as <see cref="DragTo"/> does for its place.</summary>
+    internal DashboardLayout DragSizeTo(DashboardLayout before, string id, int w, int h) =>
+        before.Find(id) is not { } item ? this
+        : before.Blocks(item with { W = ClampWidth(item, w, Math.Max(1, before.Columns) - item.X), H = ClampHeight(item, h) }) ? this
+        : before.Resize(id, w, h);
+
+    // Whether a static block is where this block would go.
+    private bool Blocks(DashboardLayoutItem after) => Items.Any(o => o.Static && o.Id != after.Id && o.Overlaps(after));
+
+    /// <summary>
     /// This layout laid out on <paramref name="columns"/> columns, as a narrower screen shows it: each block keeps its share of the width (at least its <see cref="DashboardLayoutItem.MinW"/>,
     /// at most the new columns), its column is scaled the same way, and the blocks are placed again by row then column, so on one column they stack in their reading order.
     /// A layout of as many columns or more is returned as it is.
