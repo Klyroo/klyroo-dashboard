@@ -61,6 +61,8 @@ public static partial class DashboardLocales
         Taller = "加高",
         Shorter = "变矮",
         DoneMoving = "完成",
+        CancelMoving = "取消",
+        LayoutButtonHint = "显示用于移动区块和调整其大小的按钮。",
         // The suffixes of thousands stay K, M, B, T: the language groups digits by ten thousand (万, 億), which a step of 1,000 cannot write.
         CompactSuffixes = ["K", "M", "B", "T"],
         RelativeJustNow = "刚刚",

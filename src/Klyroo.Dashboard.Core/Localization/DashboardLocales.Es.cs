@@ -61,6 +61,8 @@ public static partial class DashboardLocales
         Taller = "Más alto",
         Shorter = "Más bajo",
         DoneMoving = "Listo",
+        CancelMoving = "Cancelar",
+        LayoutButtonHint = "Muestra los botones para mover el bloque y cambiar su tamaño.",
         CompactSuffixes = ["\u00a0mil", "\u00a0M", "\u00a0mil\u00a0M", "\u00a0B"],
         RelativeJustNow = "ahora mismo",
         RelativeMinutes = n => $"hace {n} min",

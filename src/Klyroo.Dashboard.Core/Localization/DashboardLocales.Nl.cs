@@ -61,6 +61,8 @@ public static partial class DashboardLocales
         Taller = "Hoger",
         Shorter = "Lager",
         DoneMoving = "Klaar",
+        CancelMoving = "Annuleren",
+        LayoutButtonHint = "Toont de knoppen om het blok te verplaatsen en het formaat te wijzigen.",
         CompactSuffixes = ["\u00a0K", "\u00a0mln.", "\u00a0mld.", "\u00a0bln."],
         RelativeJustNow = "zojuist",
         RelativeMinutes = n => $"{n} min geleden",

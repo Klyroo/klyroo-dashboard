@@ -61,6 +61,8 @@ public static partial class DashboardLocales
         Taller = "高くする",
         Shorter = "低くする",
         DoneMoving = "完了",
+        CancelMoving = "キャンセル",
+        LayoutButtonHint = "ブロックの移動とサイズ変更のボタンを表示します。",
         // The suffixes of thousands stay K, M, B, T: the language groups digits by ten thousand (万, 億), which a step of 1,000 cannot write.
         CompactSuffixes = ["K", "M", "B", "T"],
         RelativeJustNow = "たった今",

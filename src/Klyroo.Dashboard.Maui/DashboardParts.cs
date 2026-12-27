@@ -136,6 +136,36 @@ internal static class DashboardParts
         else action();
     }
 
+    /// <summary>Tells a screen reader a message. Does nothing where there is no screen reader service (the plain framework target).</summary>
+    public static void Announce(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        try
+        {
+            SemanticScreenReader.Default.Announce(text);
+        }
+        catch (NotImplementedException)
+        {
+            // The plain net11.0 target has no screen reader.
+        }
+        catch (FeatureNotSupportedException)
+        {
+            // The platform has no announcement service.
+        }
+    }
+
+    /// <summary>Moves the keyboard focus and the one of the screen reader to a view, once the pending layout has shown it.</summary>
+    public static void FocusOn(VisualElement view)
+    {
+        if (view.Handler is null) return;
+        Post(view, () =>
+        {
+            if (view.Handler is null) return;
+            view.Focus();
+            view.SetSemanticFocus();
+        });
+    }
+
     /// <summary>The culture that formats numbers and dates.</summary>
     public static CultureInfo FormatCulture => CultureInfo.CurrentCulture;
 

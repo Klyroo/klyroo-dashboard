@@ -61,6 +61,8 @@ public static partial class DashboardLocales
         Taller = "Выше",
         Shorter = "Ниже",
         DoneMoving = "Готово",
+        CancelMoving = "Отмена",
+        LayoutButtonHint = "Показывает кнопки для перемещения блока и изменения его размера.",
         CompactSuffixes = ["\u00a0тыс.", "\u00a0млн", "\u00a0млрд", "\u00a0трлн"],
         RelativeJustNow = "только что",
         RelativeMinutes = n => $"{n} мин назад",

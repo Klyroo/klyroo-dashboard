@@ -61,6 +61,8 @@ public static partial class DashboardLocales
         Taller = "أطول",
         Shorter = "أقصر",
         DoneMoving = "تم",
+        CancelMoving = "إلغاء",
+        LayoutButtonHint = "يعرض أزرار نقل الكتلة وتغيير حجمها.",
         CompactSuffixes = ["\u00a0ألف", "\u00a0مليون", "\u00a0مليار", "\u00a0ترليون"],
         RelativeJustNow = "الآن",
         RelativeMinutes = n => $"منذ {n} {ArabicPlural(n, "دقيقة", "دقائق")}",

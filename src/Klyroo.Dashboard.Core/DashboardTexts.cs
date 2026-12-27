@@ -207,6 +207,12 @@ public sealed record DashboardTexts
     /// <summary>The button that drops a picked-up block where it is (<c>"Done"</c>).</summary>
     public string DoneMoving { get; init; } = "Done";
 
+    /// <summary>The button that puts a picked-up block back where it was (<c>"Cancel"</c>). The native grid of <c>Klyroo.Dashboard.Maui</c> shows it; in the Blazor grid the Escape key does it.</summary>
+    public string CancelMoving { get; init; } = "Cancel";
+
+    /// <summary>What the button that picks up a block does, read after its name in the native grid of <c>Klyroo.Dashboard.Maui</c>. The Blazor grid reads <see cref="LayoutInstructions"/>.</summary>
+    public string LayoutButtonHint { get; init; } = "Shows the buttons that move and resize the block.";
+
     // Relative times (the freshness lines and the times of a Feed)
 
     /// <summary>A moment under 45 seconds ago (<c>"just now"</c>).</summary>
