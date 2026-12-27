@@ -49,7 +49,7 @@ public static partial class DashboardLocales
         LayoutInstructions = "اضغط على Enter لالتقاط الكتلة. ثم استخدم مفاتيح الأسهم لنقلها، وShift مع الأسهم لتغيير حجمها، وEnter لإفلاتها، وEscape للإلغاء.",
         BlockGrabbed = l => $"تم التقاط {l}.",
         BlockMoved = (l, c, r) => $"تم نقل {l} إلى العمود {c}، الصف {r}.",
-        BlockResized = (l, w, h) => $"تم تغيير حجم {l} إلى {w} أعمدة في {h} صفوف.",
+        BlockResized = (l, w, h) => $"تم تغيير حجم {l}: الأعمدة {w}، الصفوف {h}.",
         BlockDropped = (l, c, r) => $"تم إفلات {l} في العمود {c}، الصف {r}.",
         BlockMoveCanceled = l => $"تم إلغاء نقل {l}.",
         MoveLeft = "إلى اليسار",

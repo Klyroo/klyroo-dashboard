@@ -172,7 +172,7 @@ public sealed record DashboardTexts
     public Func<string, string, string, string> BlockMoved { get; init; } = (label, column, row) => $"{label} moved to column {column}, row {row}.";
 
     /// <summary>Announced after a resize, given the label, the width in columns and the height in rows (<c>"Revenue resized to 6 columns by 4 rows."</c>).</summary>
-    public Func<string, string, string, string> BlockResized { get; init; } = (label, width, height) => $"{label} resized to {width} columns by {height} rows.";
+    public Func<string, string, string, string> BlockResized { get; init; } = (label, width, height) => $"{label} resized to {width} {(width == "1" ? "column" : "columns")} by {height} {(height == "1" ? "row" : "rows")}.";
 
     /// <summary>Announced when a block is dropped, given the label, the column and the row, counted from 1 (<c>"Revenue dropped at column 3, row 2."</c>).</summary>
     public Func<string, string, string, string> BlockDropped { get; init; } = (label, column, row) => $"{label} dropped at column {column}, row {row}.";

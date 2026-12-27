@@ -49,7 +49,7 @@ public static partial class DashboardLocales
         LayoutInstructions = "Drücken Sie die Eingabetaste, um den Block aufzunehmen. Verschieben Sie ihn dann mit den Pfeiltasten, ändern Sie seine Größe mit Umschalt und den Pfeiltasten, legen Sie ihn mit der Eingabetaste ab und brechen Sie mit Escape ab.",
         BlockGrabbed = l => $"{l} aufgenommen.",
         BlockMoved = (l, c, r) => $"{l} verschoben nach Spalte {c}, Zeile {r}.",
-        BlockResized = (l, w, h) => $"{l} auf {w} Spalten mal {h} Zeilen geändert.",
+        BlockResized = (l, w, h) => $"{l} auf {w} {(w == "1" ? "Spalte" : "Spalten")} mal {h} {(h == "1" ? "Zeile" : "Zeilen")} geändert.",
         BlockDropped = (l, c, r) => $"{l} abgelegt in Spalte {c}, Zeile {r}.",
         BlockMoveCanceled = l => $"Verschieben von {l} abgebrochen.",
         MoveLeft = "Nach links",

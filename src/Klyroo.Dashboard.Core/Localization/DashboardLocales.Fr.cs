@@ -48,7 +48,7 @@ public static partial class DashboardLocales
         LayoutInstructions = "Appuyez sur Entrée pour saisir le bloc. Utilisez ensuite les flèches pour le déplacer, Maj et les flèches pour le redimensionner, Entrée pour le déposer et Échap pour annuler.",
         BlockGrabbed = l => $"{l} saisi.",
         BlockMoved = (l, c, r) => $"{l} déplacé en colonne {c}, ligne {r}.",
-        BlockResized = (l, w, h) => $"{l} redimensionné à {w} colonnes sur {h} lignes.",
+        BlockResized = (l, w, h) => $"{l} redimensionné à {w} {(w == "1" ? "colonne" : "colonnes")} sur {h} {(h == "1" ? "ligne" : "lignes")}.",
         BlockDropped = (l, c, r) => $"{l} déposé en colonne {c}, ligne {r}.",
         BlockMoveCanceled = l => $"Déplacement de {l} annulé.",
         MoveLeft = "Vers la gauche",

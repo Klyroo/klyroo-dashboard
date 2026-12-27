@@ -49,7 +49,7 @@ public static partial class DashboardLocales
         LayoutInstructions = "Druk op Enter om het blok op te pakken. Gebruik daarna de pijltoetsen om het te verplaatsen, Shift en de pijltoetsen om het formaat te wijzigen, Enter om het neer te zetten en Escape om te annuleren.",
         BlockGrabbed = l => $"{l} opgepakt.",
         BlockMoved = (l, c, r) => $"{l} verplaatst naar kolom {c}, rij {r}.",
-        BlockResized = (l, w, h) => $"{l} gewijzigd naar {w} kolommen bij {h} rijen.",
+        BlockResized = (l, w, h) => $"{l} gewijzigd naar {w} {(w == "1" ? "kolom" : "kolommen")} bij {h} {(h == "1" ? "rij" : "rijen")}.",
         BlockDropped = (l, c, r) => $"{l} neergezet in kolom {c}, rij {r}.",
         BlockMoveCanceled = l => $"Verplaatsen van {l} geannuleerd.",
         MoveLeft = "Naar links",

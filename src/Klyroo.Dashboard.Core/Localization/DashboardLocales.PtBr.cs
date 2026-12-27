@@ -49,7 +49,7 @@ public static partial class DashboardLocales
         LayoutInstructions = "Pressione Enter para pegar o bloco. Depois use as setas para movê-lo, Shift e as setas para redimensioná-lo, Enter para soltá-lo e Esc para cancelar.",
         BlockGrabbed = l => $"{l} selecionado.",
         BlockMoved = (l, c, r) => $"{l} movido para a coluna {c}, linha {r}.",
-        BlockResized = (l, w, h) => $"{l} redimensionado para {w} colunas por {h} linhas.",
+        BlockResized = (l, w, h) => $"{l} redimensionado para {w} {(w == "1" ? "coluna" : "colunas")} por {h} {(h == "1" ? "linha" : "linhas")}.",
         BlockDropped = (l, c, r) => $"{l} solto na coluna {c}, linha {r}.",
         BlockMoveCanceled = l => $"Movimento de {l} cancelado.",
         MoveLeft = "Mover para a esquerda",

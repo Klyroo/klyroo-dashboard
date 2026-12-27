@@ -73,7 +73,7 @@ public static partial class DashboardLocales
         ColumnValue = "值",
         ColumnChangePercent = "变化 (%)",
         ColumnChange = "变化",
-        ColumnChangePoints = "变化 (点)",
+        ColumnChangePoints = "变化 (百分点)",
         ColumnPrevious = "上期",
         ColumnGoal = "目标",
         ColumnMinimum = "最小值",

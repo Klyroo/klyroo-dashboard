@@ -49,7 +49,7 @@ public static partial class DashboardLocales
         LayoutInstructions = "Premi Invio per prendere il blocco. Poi usa le frecce per spostarlo, Maiusc e le frecce per ridimensionarlo, Invio per rilasciarlo ed Esc per annullare.",
         BlockGrabbed = l => $"{l} preso.",
         BlockMoved = (l, c, r) => $"{l} spostato alla colonna {c}, riga {r}.",
-        BlockResized = (l, w, h) => $"{l} ridimensionato a {w} colonne per {h} righe.",
+        BlockResized = (l, w, h) => $"{l} ridimensionato a {w} {(w == "1" ? "colonna" : "colonne")} per {h} {(h == "1" ? "riga" : "righe")}.",
         BlockDropped = (l, c, r) => $"{l} rilasciato alla colonna {c}, riga {r}.",
         BlockMoveCanceled = l => $"Spostamento di {l} annullato.",
         MoveLeft = "Sposta a sinistra",
