@@ -91,7 +91,7 @@
     internal bool IsLayout => Layout is not null || Editable;
 
     /// <summary>The columns the layout is shown on: those of the breakpoint the measured width falls in, else <see cref="EffectiveColumns"/>.</summary>
-    internal int ShownColumns => IsLayout && _width is { } width ? ColumnsFor(width) : EffectiveColumns;
+    internal int ShownColumns => IsLayout && _width is { } width ? DashboardGridLayout.ColumnsFor(width, Breakpoints, EffectiveColumns) : EffectiveColumns;
 
     /// <summary>Whether the width has been measured in the browser.</summary>
     internal bool Measured => _width is not null;
@@ -250,32 +250,10 @@
     // where the size of the item fits.
     private DashboardLayout Merge()
     {
-        var source = _source;
-        var columns = EffectiveColumns;
-        var items = _items.Where(i => !string.IsNullOrEmpty(i.Id)).DistinctBy(i => i.Id).ToList();
-        DashboardLayoutItem Limits(KlyDashboardGridItem item, DashboardLayoutItem entry) =>
-            entry with { MinW = Math.Max(1, item.MinW), MinH = Math.Max(1, item.MinH), MaxW = item.MaxW, MaxH = item.MaxH, Static = item.Static };
-        var placed = items.Select(i => source?.Find(i.Id) is { } known ? Limits(i, known) : null).ToList();
-        var taken = placed.OfType<DashboardLayoutItem>().ToList();
-        for (var n = 0; n < items.Count; n++)
-        {
-            if (placed[n] is not null) continue;
-            var item = items[n];
-            var w = Math.Clamp(item.W, 1, columns);
-            var h = Math.Max(1, item.H);
-            DashboardLayoutItem? spot = null;
-            for (var y = 0; spot is null; y++)
-            {
-                for (var x = 0; x + w <= columns && spot is null; x++)
-                {
-                    var candidate = new DashboardLayoutItem(item.Id, x, y, w, h);
-                    if (!taken.Any(t => t.Overlaps(candidate))) spot = candidate;
-                }
-            }
-            placed[n] = Limits(item, spot);
-            taken.Add(placed[n]!);
-        }
-        return new DashboardLayout(placed.OfType<DashboardLayoutItem>().ToList(), columns).Normalize();
+        var blocks = _items.Where(i => !string.IsNullOrEmpty(i.Id)).DistinctBy(i => i.Id)
+            .Select(i => new DashboardLayoutItem(i.Id, 0, 0, i.W, i.H) { MinW = i.MinW, MinH = i.MinH, MaxW = i.MaxW, MaxH = i.MaxH, Static = i.Static })
+            .ToList();
+        return DashboardGridLayout.Compose(_source, blocks, EffectiveColumns);
     }
 
     // The blocks, in the order of the layout as shown: by row, then by column from the start of the line (the columns of a right-to-left page start on the right,
@@ -376,13 +354,6 @@
         if (_itemsStale) _view?.Refresh();
     }
 
-    private int ColumnsFor(double width)
-    {
-        var breakpoints = Breakpoints ?? [new DashboardGridBreakpoint(0, 1), new DashboardGridBreakpoint(640, EffectiveColumns)];
-        var match = breakpoints.Where(b => b.MinWidth <= width).OrderByDescending(b => b.MinWidth).FirstOrDefault();
-        return Math.Clamp(match?.Columns ?? EffectiveColumns, 1, EffectiveColumns);
-    }
-
     private string Name(string id) => _items.FirstOrDefault(i => i.Id == id)?.Name ?? id;
 
     private static string Number(int value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -440,15 +411,8 @@
     /// <summary>Moves the picked-up block by columns and rows (a column to the start is -1; in a right-to-left page the caller has already turned the arrows).</summary>
     internal void Nudge(KlyDashboardGridItem item, int columns, int rows)
     {
-        if (_grabbed != item.Id || BaseLayout.Find(item.Id) is not { } current) return;
-        var layout = BaseLayout.Move(item.Id, current.X + columns, current.Y + rows);
-        // Every block floats up, so a block stepped one row down onto the block below floats back where it was: the step goes on until the block
-        // passes it (a drag gets there as the pointer goes further).
-        for (var dy = rows + Math.Sign(rows); rows != 0 && layout.Find(item.Id)?.Y == current.Y && current.Y + dy >= 0 && current.Y + dy <= BaseLayout.Rows; dy += Math.Sign(rows))
-        {
-            layout = BaseLayout.Move(item.Id, current.X + columns, current.Y + dy);
-        }
-        Apply(layout);
+        if (_grabbed != item.Id) return;
+        Apply(DashboardGridLayout.Step(BaseLayout, item.Id, columns, rows));
         if (BaseLayout.Find(item.Id) is { } moved) _announcement = Texts.BlockMoved(Name(item.Id), Number(moved.X + 1), Number(moved.Y + 1));
         // The handlers of an item render the item; the other blocks move too, so the whole grid renders.
         StateHasChanged();
