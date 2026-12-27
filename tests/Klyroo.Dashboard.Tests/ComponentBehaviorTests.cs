@@ -1,4 +1,5 @@
 using Bunit;
+using Klyroo.UI;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -305,7 +306,7 @@ public sealed class ComponentBehaviorTests : BunitContext
         cut.WaitForAssertion(() => Assert.Equal("7", cut.Find("[data-slot=dashboard-view-badge]").TextContent));
 
         region.Items = [new DashboardOption("emea", "EMEA", Description: "Europe", Icon: "globe")];
-        cut.Find("[data-slot=dashboard-filter-pill]").Click();
+        cut.Find("[data-slot=dashboard-filter-popover]").TriggerEvent("onklytoggle", new KlyToggleEventArgs { Open = true, Sequence = 1 });
         var option = cut.Find("[data-slot=dashboard-filter-option]");
         Assert.Equal("Europe", option.QuerySelector("[data-slot=dashboard-filter-option-description]")!.TextContent);
         Assert.NotNull(option.QuerySelector("svg[data-icon=globe]"));
@@ -352,7 +353,7 @@ public sealed class ComponentBehaviorTests : BunitContext
         preset.Click();
         Assert.Equal(["2026-01-01", "2026-03-31"], period.Values);
 
-        Filter(cut, "active").QuerySelector("[data-slot=dashboard-filter-pill]")!.Click();
+        Filter(cut, "active").QuerySelector("[data-slot=dashboard-filter-popover]")!.TriggerEvent("onklytoggle", new KlyToggleEventArgs { Open = true, Sequence = 1 });
         Assert.Equal(["true", "false"], cut.FindAll("[data-key=active] [data-slot=dashboard-filter-option]").Select(o => o.GetAttribute("data-value")));
         cut.Find("[data-key=active] [data-slot=dashboard-filter-option][data-value=false]").Click();
         Assert.Equal("No", Filter(cut, "active").QuerySelector("[data-slot=dashboard-filter-display]")!.TextContent);

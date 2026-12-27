@@ -348,7 +348,8 @@ public class DashboardChartTests
         var chart = Chart(series: [new("a", "A", [10, 20, double.NaN]), new("prev", "Previous", [100, 100, 100], IsComparison: true), new("b", "B", [double.NaN, double.NaN, double.NaN])]);
 
         chart.Totals = DashboardChartTotals.Sum;
-        Assert.Equal(["A:", "30", "B:", "0"], Texts(PhaseOf(chart)).SkipWhile(t => t != "A:").ToList());
+        // A series without a number has no sum, as it has no average: the placeholder, not a zero.
+        Assert.Equal(["A:", "30", "B:", DashboardFormat.MissingValue], Texts(PhaseOf(chart)).SkipWhile(t => t != "A:").ToList());
 
         chart.Totals = DashboardChartTotals.Average;
         Assert.Equal(["A:", "15", "B:", DashboardFormat.MissingValue], Texts(PhaseOf(chart)).SkipWhile(t => t != "A:").ToList());

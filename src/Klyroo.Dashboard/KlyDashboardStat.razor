@@ -1,8 +1,8 @@
 @namespace Klyroo.Dashboard
 @using System.Globalization
-@inherits KlyComponentBase
+@inherits KlyDashboardBlockBase
 
-<KlyDashboardCard Source="@Source" Title="@Label" Span="@Span" Card="@Card" Skeleton="DashboardSkeletonKind.Stat"
+<KlyDashboardCard Source="@Source" RenderKey="@CardRenderKey" Title="@Label" Span="@Span" Card="@Card" Skeleton="DashboardSkeletonKind.Stat"
                  Menu="@Menu" Freshness="@Freshness" Expandable="false" Tabulate="BuildDataTable" Class="@Class">
     <HeaderRight>
         @if (Status is not null)
@@ -14,10 +14,10 @@
         <div class="flex flex-col gap-2" data-slot="dashboard-stat">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
                 <span class="text-2xl font-bold tabular-nums text-(--klyroo-text-highlighted)" data-slot="dashboard-stat-value">
-                    @(TextValue ?? DashboardFormat.Format(Value, Format, FormatCulture))
+                    @(TextValue ?? FormatValue(Value))
                 </span>
 
-                @if (EffectiveDelta is { } delta && !double.IsNaN(delta))
+                @if (EffectiveDelta is { } delta && double.IsFinite(delta))
                 {
                     var isPositive = delta > 0;
                     var isGood = InvertDelta ? delta < 0 : delta > 0;
@@ -36,20 +36,20 @@
 
             @if (Trend is { Count: >= 2 })
             {
-                @RenderSparkline(Trend)
+                @RenderSparkline(Trend, SparklineSummary(Trend))
             }
 
-            @if (Goal is > 0 && Value is { } currentVal)
+            @if (Goal is { } goal && goal > 0 && double.IsFinite(goal) && Value is { } currentVal && double.IsFinite(currentVal))
             {
                 var pct = Math.Clamp(currentVal / Goal.Value * 100.0, 0, 100);
                 <div class="flex flex-col gap-1 pt-1" data-slot="dashboard-stat-goal">
                     <div class="flex items-center justify-between text-xs text-(--klyroo-text-muted)">
-                        <span>@Texts.Goal(DashboardFormat.Format(Goal, Format, FormatCulture))</span>
+                        <span>@Texts.Goal(FormatValue(Goal))</span>
                         <span class="font-semibold tabular-nums">@($"{Math.Round(pct)}%")</span>
                     </div>
                     <div class="h-1.5 w-full overflow-hidden rounded-full bg-(--klyroo-bg-muted)"
                          role="progressbar"
-                         aria-label="@Texts.Goal(DashboardFormat.Format(Goal, Format, FormatCulture))"
+                         aria-label="@Texts.Goal(FormatValue(Goal))"
                          aria-valuenow="@Math.Round(pct)"
                          aria-valuemin="0"
                          aria-valuemax="100"
@@ -69,6 +69,8 @@
 </KlyDashboardCard>
 
 @code {
+    private protected override IDashboardSource? RenderSource => Source;
+
     private DashboardTexts Texts => Options.Extension<KlyrooDashboardOptions>().ResolveTexts(CurrentLocale.Code);
 
     /// <summary>The resource whose state drives the block: a skeleton while it loads, an error message with a retry button, then the content. The block does not read <c>Data</c> from it, so pass the data through the other parameters. Without a source the content renders immediately.</summary>
@@ -81,6 +83,10 @@
     [Parameter] public string? TextValue { get; set; }
     /// <summary>How <see cref="Value"/>, <see cref="Compare"/> and <see cref="Goal"/> are formatted.</summary>
     [Parameter] public DashboardFormatPreset Format { get; set; } = DashboardFormatPreset.Number;
+    /// <summary>Writes the values instead of <see cref="Format"/>, as a chart's <c>valueFormatter</c> does, <c>v =&gt; v.ToString("0.00 kg")</c>. It is not called for a missing, <c>NaN</c> or infinite value, which shows the placeholder.</summary>
+    [Parameter] public Func<double, string>? Formatter { get; set; }
+    /// <summary>The ISO 4217 code of the currency (<c>EUR</c>, <c>USD</c>) when <see cref="Format"/> is <see cref="DashboardFormatPreset.Currency"/>. The currency of the page culture when <see langword="null"/>.</summary>
+    [Parameter] public string? Currency { get; set; }
     /// <summary>The change to display, in percent. It takes precedence over <see cref="Compare"/>.</summary>
     [Parameter] public double? Delta { get; set; }
     /// <summary>How the delta is formatted. Defaults to <c>Delta</c>, or to <c>Points</c> or <c>Signed</c> when <see cref="CompareMode"/> is <see cref="DashboardCompareMode.Difference"/>.</summary>
@@ -93,9 +99,9 @@
     [Parameter] public DashboardCompareMode CompareMode { get; set; } = DashboardCompareMode.Change;
     /// <summary>A line of text under the value. Replaces the default <c>vs ... previous period</c> caption.</summary>
     [Parameter] public string? Caption { get; set; }
-    /// <summary>Points of a sparkline. It needs at least two values.</summary>
+    /// <summary>Points of a sparkline. It needs at least two values. A NaN or infinite value is a gap in the line. Screen readers read its first, last and highest values (<see cref="DashboardTexts.Trend"/>), written like <see cref="Value"/>.</summary>
     [Parameter] public IReadOnlyList<double>? Trend { get; set; }
-    /// <summary>A target that adds a progress bar and a percentage. It must be greater than 0.</summary>
+    /// <summary>A target that adds a progress bar and a percentage. It must be greater than 0, and the bar is shown only while <see cref="Value"/> is a finite number.</summary>
     [Parameter] public double? Goal { get; set; }
     /// <summary>A status pill in the header.</summary>
     [Parameter] public DashboardStatus? Status { get; set; }
@@ -136,7 +142,7 @@
 
     private string? EffectiveCaption =>
         !string.IsNullOrEmpty(Caption) ? Caption
-        : Compare.HasValue ? Texts.VersusPrevious(DashboardFormat.Format(Compare, Format, FormatCulture))
+        : Compare.HasValue ? Texts.VersusPrevious(FormatValue(Compare))
         : null;
 
     private string ChangeLabel => EffectiveDeltaFormat switch
@@ -163,7 +169,7 @@
             cols.Add(new("previous", Texts.ColumnPrevious, Numeric: true));
             row["previous"] = DashboardFormat.FormatInvariant(Compare);
         }
-        if (EffectiveDelta is { } delta && !double.IsNaN(delta))
+        if (EffectiveDelta is { } delta && double.IsFinite(delta))
         {
             cols.Add(new("change", ChangeLabel, Numeric: true));
             row["change"] = DashboardFormat.FormatInvariant(delta);
@@ -176,21 +182,49 @@
         return new DashboardDataTable(cols, [row]);
     }
 
-    private static RenderFragment RenderSparkline(IReadOnlyList<double> points)
+    // A NaN or infinite point is a gap, as in KlyDashboardChart: it is left out of the scale and breaks the line, so that no "NaN" reaches the
+    // points of the polyline, which would make the browser drop the whole line.
+    private static RenderFragment RenderSparkline(IReadOnlyList<double> points, string? summary)
     {
-        var min = points.Min();
-        var max = points.Max();
-        var range = max - min <= 0 ? 1.0 : max - min;
+        double min = double.PositiveInfinity, max = double.NegativeInfinity;
+        foreach (var point in points)
+        {
+            if (!double.IsFinite(point)) continue;
+            min = Math.Min(min, point);
+            max = Math.Max(max, point);
+        }
+        var range = max - min > 0 ? max - min : 1.0;
+        var lines = new List<string>();
         var coords = new List<string>(points.Count);
         for (var i = 0; i < points.Count; i++)
         {
+            if (!double.IsFinite(points[i]))
+            {
+                if (coords.Count > 0) lines.Add(string.Join(' ', coords));
+                coords.Clear();
+                continue;
+            }
             var x = (i * 100.0 / (points.Count - 1)).ToString("0.#", CultureInfo.InvariantCulture);
             var y = (28.0 - ((points[i] - min) / range * 24.0)).ToString("0.#", CultureInfo.InvariantCulture);
             coords.Add($"{x},{y}");
         }
-        var line = string.Join(' ', coords);
-        return @<svg viewBox="0 0 100 30" class="h-8 w-full overflow-visible text-(--klyroo-primary-text)" data-slot="dashboard-stat-sparkline" aria-hidden="true">
-            <polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="@line" />
+        if (coords.Count > 0) lines.Add(string.Join(' ', coords));
+        return @<svg viewBox="0 0 100 30" class="h-8 w-full overflow-visible text-(--klyroo-primary-text)" data-slot="dashboard-stat-sparkline"
+                    role="@(summary is null ? null : "img")" aria-label="@summary" aria-hidden="@(summary is null ? "true" : null)">
+            @foreach (var line in lines)
+            {
+                <polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="@line" />
+            }
         </svg>;
     }
+
+    // The text alternative of the sparkline: its first, last and highest numbers, written like the value. None without a number.
+    private string? SparklineSummary(IReadOnlyList<double> points)
+    {
+        var finite = points.Where(double.IsFinite).ToList();
+        return finite.Count == 0 ? null : Texts.Trend(FormatValue(finite[0]), FormatValue(finite[^1]), FormatValue(finite.Max()));
+    }
+
+    // A value of the block, written by Formatter when there is one, else by Format.
+    private string FormatValue(double? value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency, Texts.CompactSuffixes);
 }

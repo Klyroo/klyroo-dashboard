@@ -1,6 +1,6 @@
 @namespace Klyroo.Dashboard
 @using Microsoft.JSInterop
-@inherits KlyComponentBase
+@inherits KlyDashboardBlockBase
 @inject IJSRuntime JS
 
 @if (Phase != DashboardBlockPhase.Idle || Source?.State != DashboardResourceState.Disabled)
@@ -41,12 +41,13 @@
                     {
                         @if (ViewAsTable && Tabulate is not null)
                         {
+                            @* A toggle button keeps its name: aria-pressed tells the state, so the name does not also change. *@
                             <button type="button"
-                                    class="inline-flex h-7 items-center rounded-(--klyroo-radius) px-2 text-xs font-medium text-(--klyroo-text-muted) hover:bg-(--klyroo-bg-muted) hover:text-(--klyroo-text)"
+                                    class="inline-flex h-7 items-center rounded-(--klyroo-radius) px-2 text-xs font-medium hover:bg-(--klyroo-bg-muted) hover:text-(--klyroo-text) @(_showingTable ? "bg-(--klyroo-bg-muted) text-(--klyroo-text)" : "text-(--klyroo-text-muted)")"
                                     aria-pressed="@(_showingTable ? "true" : "false")"
                                     data-slot="dashboard-card-table-toggle"
                                     @onclick="@(() => _showingTable = !_showingTable)">
-                                @(_showingTable ? Texts.HideTable : Texts.ViewAsTable)
+                                @Texts.ViewAsTable
                             </button>
                         }
                         @if (Tabulate is not null)
@@ -141,12 +142,20 @@
 }
 
 @code {
+    private protected override IDashboardSource? RenderSource => Source;
+
+    // A render of the grid reaches the card through the cascading grid; with a RenderKey, it renders the card again only when the layout it reads changed.
+    private protected override object? RenderContext =>
+        ParentGrid is { } grid ? (grid, grid.EffectiveColumns, grid.Variant, grid.Menu, grid.Freshness) : null;
+
     private DashboardTexts Texts => Options.Extension<KlyrooDashboardOptions>().ResolveTexts(CurrentLocale.Code);
 
     private bool _showingTable;
     private bool _expanded;
 
     [CascadingParameter] private KlyDashboardGrid? ParentGrid { get; set; }
+    // Inside a KlyDashboardGridItem the item takes the cells of the layout and the card fills it.
+    [CascadingParameter] private KlyDashboardGridItem? ParentItem { get; set; }
 
     /// <summary>The resource whose state drives the block: a skeleton while it loads, an error message with a retry button, then the content. The block does not read <c>Data</c> from it, so pass the data through the other parameters. Without a source the content renders immediately. The card activates a Deferred source on its first render, and on every render calls <see cref="IDashboardSource.ActivateAsync"/> on a disabled source, which loads it once its <c>enabled</c> predicate returns <see langword="true"/>.</summary>
     [Parameter] public IDashboardSource? Source { get; set; }
@@ -344,10 +353,11 @@
         }
     }
 
-    private string SpanStyle
+    private string? SpanStyle
     {
         get
         {
+            if (ParentItem is not null) return null;
             var span = Math.Clamp(Span, 1, ParentGrid?.EffectiveColumns ?? 12);
             return $"grid-column: span {span} / span {span}";
         }

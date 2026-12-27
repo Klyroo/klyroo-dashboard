@@ -44,6 +44,7 @@ nav:
   - group: All components
     pages:
       - components/dashboard-engine-page
+      - components/dashboard-engine-layout
       - components/dashboard-engine-card
       - components/dashboard-engine-stats
       - components/dashboard-engine-charts

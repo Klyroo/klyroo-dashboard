@@ -1,11 +1,15 @@
 @namespace Klyroo.Dashboard
 @using System.Globalization
 @typeparam TRow
-@inherits KlyComponentBase
+@inherits KlyDashboardBlockBase
 
-<KlyDashboardCard Source="@Source" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
+<KlyDashboardCard Source="@Source" RenderKey="@CardRenderKey" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
                  IsEmpty="@(Rows is not { Count: > 0 })" Skeleton="DashboardSkeletonKind.Table"
                  Menu="@Menu" Freshness="@Freshness" ViewAsTable="false" Tabulate="BuildDataTable" Class="@Class">
+    @{
+        var shownRows = SortedAndLimitedRows;
+        var pageCount = PageCount(shownRows.Count);
+    }
     @* A table wider than its block scrolls inside it. The two edges fade where more columns wait (scroll shadows: a gradient fixed to the box under a cover that scrolls with the content), and the box takes the keyboard so the columns past the edge can be reached. *@
     <div class="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--klyroo-primary-text) [background:linear-gradient(to_right,var(--klyroo-bg)_30%,transparent)_0_0/2rem_100%_no-repeat_local,linear-gradient(to_left,var(--klyroo-bg)_30%,transparent)_100%_0/2rem_100%_no-repeat_local,linear-gradient(to_right,color-mix(in_srgb,var(--klyroo-text)_18%,transparent),transparent)_0_0/0.75rem_100%_no-repeat_scroll,linear-gradient(to_left,color-mix(in_srgb,var(--klyroo-text)_18%,transparent),transparent)_100%_0/0.75rem_100%_no-repeat_scroll]"
          tabindex="0" role="@(string.IsNullOrEmpty(Title) ? null : "region")" aria-label="@Title" data-slot="dashboard-table">
@@ -48,7 +52,7 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-(--klyroo-border)">
-                @foreach (var row in SortedAndLimitedRows)
+                @foreach (var row in PageRows(shownRows, pageCount))
                 {
                     var current = row;
                     var clickable = OnRowClick.HasDelegate;
@@ -85,9 +89,20 @@
             </tbody>
         </table>
     </div>
+    @if (pageCount > 1)
+    {
+        <div class="flex justify-end px-3 pt-2" data-slot="dashboard-table-pagination">
+            <KlyPagination Total="@shownRows.Count" PageSize="@PageSize!.Value" Page="@CurrentPage(pageCount)" PageChanged="OnPageChangedAsync"
+                           Size="KlySize.Sm" AriaLabel="@(string.IsNullOrEmpty(Title) ? null : Texts.TablePages(Title))" />
+        </div>
+    }
 </KlyDashboardCard>
 
 @code {
+    private protected override IDashboardSource? RenderSource => Source;
+
+    private DashboardTexts Texts => Options.Extension<KlyrooDashboardOptions>().ResolveTexts(CurrentLocale.Code);
+
     /// <summary>The resource whose state drives the block: a skeleton while it loads, an error message with a retry button, then the content. The block does not read <c>Data</c> from it, so pass the data through the other parameters. Without a source the content renders immediately.</summary>
     [Parameter] public IDashboardSource? Source { get; set; }
     /// <summary>The heading of the block.</summary>
@@ -106,6 +121,16 @@
     [Parameter] public EventCallback<TRow> OnRowClick { get; set; }
     /// <summary>The maximum number of rows shown, applied after sorting. The CSV export holds the same rows.</summary>
     [Parameter] public int? Limit { get; set; }
+    /// <summary>
+    /// Opt-in: the number of rows on a page. The rows (sorted, then cut at <see cref="Limit"/>) are split into pages of this size, with the page buttons of <c>KlyPagination</c>
+    /// under the table once there is more than one page, so a table of thousands of rows draws one page of them. <see langword="null"/> (the default) or 0 shows every row.
+    /// The bar scale and the CSV export still cover every row, not only the page.
+    /// </summary>
+    [Parameter] public int? PageSize { get; set; }
+    /// <summary>The page shown, from 1, when <see cref="PageSize"/> is set. The table updates it itself when a page button is clicked, and goes back to page 1 when the sort changes; <see cref="PageChanged"/> reports both. A page past the last one shows the last page.</summary>
+    [Parameter] public int Page { get; set; } = 1;
+    /// <summary>Raised with the new page number when the user picks a page or the sort sends the table back to page 1. Use <c>@bind-Page</c> to keep the page in your component.</summary>
+    [Parameter] public EventCallback<int> PageChanged { get; set; }
     /// <summary>Width of the block in columns of the grid, clamped between 1 and the <c>Columns</c> of the enclosing <c>KlyDashboardGrid</c> (12 outside a grid). Defaults to 12.</summary>
     [Parameter] public int Span { get; set; } = 12;
     /// <summary>Whether the block draws its own surface (border, background and shadow; only the background in a <c>panels</c> grid). Defaults to <see langword="true"/>.</summary>
@@ -139,6 +164,28 @@
     private IReadOnlyList<TRow> SortedAndLimitedRows =>
         Limit is > 0 ? SortedRows.Take(Limit.Value).ToList() : SortedRows;
 
+    private int PageCount(int rows) => PageSize is > 0 && rows > 0 ? (rows + PageSize.Value - 1) / PageSize.Value : 1;
+
+    private int CurrentPage(int pageCount) => Math.Clamp(Page, 1, pageCount);
+
+    private IReadOnlyList<TRow> PageRows(IReadOnlyList<TRow> rows, int pageCount)
+    {
+        if (PageSize is not > 0 || pageCount <= 1) return rows;
+        var size = PageSize.Value;
+        var start = (CurrentPage(pageCount) - 1) * size;
+        var count = Math.Min(size, rows.Count - start);
+        var page = new TRow[count];
+        for (var i = 0; i < count; i++) page[i] = rows[start + i];
+        return page;
+    }
+
+    private async Task OnPageChangedAsync(int page)
+    {
+        if (page == Page) return;
+        Page = page;
+        await PageChanged.InvokeAsync(page);
+    }
+
     private async Task CycleSortAsync(DashboardTableColumn<TRow> col)
     {
         var naturalDesc = col.IsNumeric;
@@ -155,6 +202,12 @@
             Sort = null;
         }
         await SortChanged.InvokeAsync(Sort);
+        // The first rows of the new order are on the first page: staying on page 4 would show rows the user never asked for.
+        if (PageSize is > 0 && Page != 1)
+        {
+            Page = 1;
+            await PageChanged.InvokeAsync(1);
+        }
     }
 
     private RenderFragment RenderCell(DashboardTableColumn<TRow> col, TRow row)
@@ -180,7 +233,7 @@
                 var (lo, hi) = ColumnScale(col.Key);
                 var (left, width) = DashboardBarGeometry.Segment(num, lo, hi);
                 return @<div class="inline-flex items-center justify-end gap-2">
-                    <span>@DashboardFormat.Format(num, col.Format, FormatCulture)</span>
+                    <span>@DashboardFormat.FormatWith(num, col.Formatter, col.Format, FormatCulture, col.Currency, Texts.CompactSuffixes)</span>
                     <span class="relative inline-block h-1.5 w-16 overflow-hidden rounded-full bg-(--klyroo-bg-muted)">
                         <span class="absolute inset-y-0 rounded-full bg-(--klyroo-primary)" style="@($"left:{DashboardBarGeometry.Percent(left)}%;width:{DashboardBarGeometry.Percent(width)}%")"></span>
                         @if (lo < 0)
@@ -192,21 +245,35 @@
             }
             if (col.Kind == DashboardTableColumnKind.Number)
             {
-                return @<span>@DashboardFormat.Format(num, col.Format, FormatCulture)</span>;
+                return @<span>@DashboardFormat.FormatWith(num, col.Formatter, col.Format, FormatCulture, col.Currency, Texts.CompactSuffixes)</span>;
             }
         }
         return @<span>@col.Display(row, FormatCulture)</span>;
     }
 
+    // The scale of each bar column, computed once for all its cells instead of once per cell (which read every row for every row).
+    // New parameters may bring other rows, so the scales are computed again after each parameter update.
+    private readonly Dictionary<string, (double Lo, double Hi)> _scales = new(StringComparer.Ordinal);
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        _scales.Clear();
+    }
+
     private (double Lo, double Hi) ColumnScale(string key)
     {
+        if (_scales.TryGetValue(key, out var scale)) return scale;
         var values = new List<double>();
         var col = Columns?.FirstOrDefault(c => c.Key == key);
         foreach (var r in Rows ?? [])
         {
             if (col?.Number(r) is { } d) values.Add(d);
         }
-        return DashboardBarGeometry.Domain(values);
+        scale = DashboardBarGeometry.Domain(values);
+        _scales[key] = scale;
+        return scale;
     }
 
     private static string KindName(DashboardTableColumnKind kind) => kind switch

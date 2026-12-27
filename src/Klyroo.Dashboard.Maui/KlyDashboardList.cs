@@ -7,6 +7,10 @@ public class KlyDashboardList : KlyDashboardCard
     public static readonly BindableProperty ItemsProperty = Prop<IReadOnlyList<DashboardListItem>?>(nameof(Items), null);
     /// <summary>Identifies <see cref="Format"/>.</summary>
     public static readonly BindableProperty FormatProperty = Prop(nameof(Format), DashboardFormatPreset.Number);
+    /// <summary>Identifies <see cref="Formatter"/>.</summary>
+    public static readonly BindableProperty FormatterProperty = Prop<Func<double, string>?>(nameof(Formatter), null);
+    /// <summary>Identifies <see cref="Currency"/>.</summary>
+    public static readonly BindableProperty CurrencyProperty = Prop<string?>(nameof(Currency), null);
     /// <summary>Identifies <see cref="Limit"/>.</summary>
     public static readonly BindableProperty LimitProperty = Prop<int?>(nameof(Limit), null);
 
@@ -44,6 +48,12 @@ public class KlyDashboardList : KlyDashboardCard
     /// <summary>How the row values are formatted.</summary>
     public DashboardFormatPreset Format { get => (DashboardFormatPreset)GetValue(FormatProperty); set => SetValue(FormatProperty, value); }
 
+    /// <summary>Writes the values instead of <see cref="Format"/>, as a chart's <c>valueFormatter</c> does, <c>v =&gt; v.ToString("0.00 kg")</c>. It is not called for a missing, <c>NaN</c> or infinite value, which shows the placeholder.</summary>
+    public Func<double, string>? Formatter { get => (Func<double, string>?)GetValue(FormatterProperty); set => SetValue(FormatterProperty, value); }
+
+    /// <summary>The ISO 4217 code of the currency (<c>EUR</c>, <c>USD</c>) when <see cref="Format"/> is <see cref="DashboardFormatPreset.Currency"/>. The currency of the culture when <see langword="null"/>.</summary>
+    public string? Currency { get => (string?)GetValue(CurrencyProperty); set => SetValue(CurrencyProperty, value); }
+
     /// <summary>The maximum number of rows shown. The table view and the CSV export hold the same rows.</summary>
     public int? Limit { get => (int?)GetValue(LimitProperty); set => SetValue(LimitProperty, value); }
 
@@ -72,7 +82,9 @@ public class KlyDashboardList : KlyDashboardCard
 
     private View BuildRow(DashboardListItem item, bool first, bool last)
     {
-        var clickable = _rowClicked is not null && string.IsNullOrEmpty(item.Href);
+        // An address that would run script (javascript:, vbscript:) or open a document of its own (data:) is no link: the row behaves as one without an address.
+        var href = DashboardLinks.Safe(item.Href);
+        var clickable = _rowClicked is not null && href is null;
         var row = new Grid { ColumnSpacing = 12, Padding = new Thickness(0, first ? 0 : 8, 0, last ? 0 : 8) };
         row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
@@ -93,16 +105,16 @@ public class KlyDashboardList : KlyDashboardCard
         var texts = new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center };
         var label = DashboardParts.NewLabel(12, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.TailTruncation);
         label.Text = item.Label;
-        if (!string.IsNullOrEmpty(item.Href))
+        if (href is not null)
         {
             // A link keeps its own tap: the label opens the address.
             label.TextDecorations = TextDecorations.Underline;
             label.MinimumHeightRequest = 40;
             label.VerticalTextAlignment = TextAlignment.Center;
             var tap = new TapGestureRecognizer();
-            tap.Tapped += (_, _) => DashboardLaunch.Open(item.Href);
+            tap.Tapped += (_, _) => DashboardLaunch.Open(href);
             label.GestureRecognizers.Add(tap);
-            SemanticProperties.SetHint(label, item.Href);
+            SemanticProperties.SetHint(label, href);
         }
         texts.Add(label);
         if (!string.IsNullOrEmpty(item.Description))
@@ -121,7 +133,7 @@ public class KlyDashboardList : KlyDashboardCard
             text.Text = DashboardFormat.Format(percent, DashboardFormatPreset.Percent, FormatCulture);
             right.Add(text);
         }
-        if (item.Delta is { } delta)
+        if (item.Delta is { } delta && double.IsFinite(delta))
         {
             var text = DashboardParts.NewLabel(12, DashboardParts.DeltaText(delta, delta > 0), FontAttributes.Bold, LineBreakMode.NoWrap);
             text.Text = DashboardFormat.Format(delta, DashboardFormatPreset.Delta, FormatCulture);
@@ -130,7 +142,7 @@ public class KlyDashboardList : KlyDashboardCard
         if (item.Value.HasValue)
         {
             var text = DashboardParts.NewLabel(12, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
-            text.Text = DashboardFormat.Format(item.Value, Format, FormatCulture);
+            text.Text = FormatValue(item.Value);
             right.Add(text);
         }
         row.Add(right, 1);
@@ -149,10 +161,13 @@ public class KlyDashboardList : KlyDashboardCard
         var parts = new List<string> { item.Label };
         if (!string.IsNullOrEmpty(item.Description)) parts.Add(item.Description);
         if (item.Percent is { } percent) parts.Add(DashboardFormat.Format(percent, DashboardFormatPreset.Percent, FormatCulture));
-        if (item.Delta is { } delta) parts.Add(DashboardFormat.Format(delta, DashboardFormatPreset.Delta, FormatCulture));
-        if (item.Value.HasValue) parts.Add(DashboardFormat.Format(item.Value, Format, FormatCulture));
+        if (item.Delta is { } delta && double.IsFinite(delta)) parts.Add(DashboardFormat.Format(delta, DashboardFormatPreset.Delta, FormatCulture));
+        if (item.Value.HasValue) parts.Add(FormatValue(item.Value));
         return string.Join(", ", parts);
     }
+
+    // A value of the block, written by Formatter when there is one, else by Format.
+    private string FormatValue(double? value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency, Texts.CompactSuffixes);
 
     private DashboardDataTable BuildDataTable()
     {

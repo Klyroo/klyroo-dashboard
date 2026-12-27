@@ -128,9 +128,9 @@ public class KlyDashboardAlerts : KlyDashboardCard
         }
         if (!string.IsNullOrEmpty(item.ActionLabel))
         {
-            if (!string.IsNullOrEmpty(item.ActionHref))
+            // An address that would run script (javascript:, vbscript:) or open a document of its own (data:) is no link: the action then behaves as one without an address.
+            if (DashboardLinks.Safe(item.ActionHref) is { } href)
             {
-                var href = item.ActionHref;
                 right.Add(DashboardParts.TextButton(item.ActionLabel, DashboardParts.PrimaryText, 12, () => DashboardLaunch.Open(href), FontAttributes.Bold));
             }
             else if (_action is not null)

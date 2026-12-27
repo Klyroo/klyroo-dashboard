@@ -1,11 +1,13 @@
 # Components
 
-6 pages, each with the live examples above their code, then the parameters, events and slots of its components. The [API reference](api-reference.md) lists every public type.
+7 pages, each with the live examples above their code, then the parameters, events and slots of its components. The [API reference](api-reference.md) lists every public type.
 
 ## All components
 
 - [DashboardPage](components/dashboard-engine-page.md)\
   The page and the grid of an analytical dashboard.
+- [DashboardLayout](components/dashboard-engine-layout.md)\
+  A layout the user arranges: KlyDashboardGrid with a Layout, LayoutChanged and Editable places each block, wrapped in a KlyDashboardGridItem, on cells of the grid, and lets the user move and resize it with a pointer, the keyboard or step buttons.
 - [DashboardCard](components/dashboard-engine-card.md)\
   The base of every block (KlyDashboardCard): a card with a title, an optional menu (View as table, Download CSV, Expand), a footer and a phase drawn from the state of its Source.
 - [DashboardStats](components/dashboard-engine-stats.md)\

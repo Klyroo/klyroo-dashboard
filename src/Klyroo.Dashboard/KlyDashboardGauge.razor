@@ -1,8 +1,8 @@
 @namespace Klyroo.Dashboard
 @using System.Globalization
-@inherits KlyComponentBase
+@inherits KlyDashboardBlockBase
 
-<KlyDashboardCard Source="@Source" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
+<KlyDashboardCard Source="@Source" RenderKey="@CardRenderKey" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
                  Skeleton="DashboardSkeletonKind.Gauge" Menu="@Menu" Freshness="@Freshness" Tabulate="BuildDataTable" Class="@Class">
     <div class="@(IsBar ? "flex w-full flex-col gap-2 py-2" : "flex flex-col items-center justify-center gap-2 py-2")"
          role="meter"
@@ -34,8 +34,8 @@
                 }
             </div>
             <div class="flex items-center justify-between text-[11px] tabular-nums text-(--klyroo-text-muted)" data-slot="gauge-scale">
-                <span>@DashboardFormat.Format(Min, Format, FormatCulture)</span>
-                <span>@DashboardFormat.Format(Max, Format, FormatCulture)</span>
+                <span>@FormatValue(Min)</span>
+                <span>@FormatValue(Max)</span>
             </div>
         }
         else
@@ -66,13 +66,15 @@
         @if (Target.HasValue)
         {
             <span class="text-xs text-(--klyroo-text-muted)" data-slot="gauge-target">
-                @Texts.Target(DashboardFormat.Format(Target, Format, FormatCulture))
+                @Texts.Target(FormatValue(Target))
             </span>
         }
     </div>
 </KlyDashboardCard>
 
 @code {
+    private protected override IDashboardSource? RenderSource => Source;
+
     private DashboardTexts Texts => Options.Extension<KlyrooDashboardOptions>().ResolveTexts(CurrentLocale.Code);
 
     /// <summary>The resource whose state drives the block: a skeleton while it loads, an error message with a retry button, then the content. The block does not read <c>Data</c> from it, so pass the data through the other parameters. Without a source the content renders immediately.</summary>
@@ -91,6 +93,10 @@
     [Parameter] public double? Target { get; set; }
     /// <summary>How the value and the target are formatted.</summary>
     [Parameter] public DashboardFormatPreset Format { get; set; } = DashboardFormatPreset.Number;
+    /// <summary>Writes the values instead of <see cref="Format"/>, as a chart's <c>valueFormatter</c> does, <c>v =&gt; v.ToString("0.00 kg")</c>. It is not called for a missing, <c>NaN</c> or infinite value, which shows the placeholder.</summary>
+    [Parameter] public Func<double, string>? Formatter { get; set; }
+    /// <summary>The ISO 4217 code of the currency (<c>EUR</c>, <c>USD</c>) when <see cref="Format"/> is <see cref="DashboardFormatPreset.Currency"/>. The currency of the page culture when <see langword="null"/>.</summary>
+    [Parameter] public string? Currency { get; set; }
     /// <summary>A line of text under the value inside the ring, or next to the value in the <c>bar</c> variant.</summary>
     [Parameter] public string? Caption { get; set; }
     /// <summary><see cref="DashboardGaugeVariant.Ring"/> (the default) draws a circular gauge with the value in the middle. <see cref="DashboardGaugeVariant.Bar"/> draws a horizontal meter with the value above it, the minimum and maximum under it and a marker at <see cref="Target"/>. The variant drawn is exposed as <c>data-variant</c>.</summary>
@@ -131,7 +137,7 @@
     // NaN or infinity reads as no value, so nothing renders "NaN".
     private double? FiniteValue => Value is { } v && double.IsFinite(v) ? v : null;
 
-    private string FormattedValue => DashboardFormat.Format(FiniteValue, Format, FormatCulture);
+    private string FormattedValue => FormatValue(FiniteValue);
 
     private DashboardDataTable BuildDataTable()
     {
@@ -156,4 +162,7 @@
         }
         return new DashboardDataTable(cols, [row]);
     }
+
+    // A value of the block, written by Formatter when there is one, else by Format.
+    private string FormatValue(double? value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency, Texts.CompactSuffixes);
 }

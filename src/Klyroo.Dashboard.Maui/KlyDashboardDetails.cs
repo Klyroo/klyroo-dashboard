@@ -82,19 +82,21 @@ public class KlyDashboardDetails : KlyDashboardCard
 
         var definition = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
         var empty = string.IsNullOrWhiteSpace(item.Value);
-        var value = DashboardParts.NewLabel(14, empty ? KlyTheme.TextDimmed : !string.IsNullOrEmpty(item.Href) ? DashboardParts.PrimaryText : KlyTheme.TextHighlighted, item.Mono ? FontAttributes.None : FontAttributes.Bold);
+        // An address that would run script (javascript:, vbscript:) or open a document of its own (data:) is no link.
+        var href = DashboardLinks.Safe(item.Href);
+        var value = DashboardParts.NewLabel(14, empty ? KlyTheme.TextDimmed : href is not null ? DashboardParts.PrimaryText : KlyTheme.TextHighlighted, item.Mono ? FontAttributes.None : FontAttributes.Bold);
         value.Text = empty ? DashboardFormat.MissingValue : item.Value;
         value.VerticalOptions = LayoutOptions.Center;
         if (item.Mono) value.FontFamily = DashboardParts.MonoFont();
-        if (!empty && !string.IsNullOrEmpty(item.Href))
+        if (!empty && href is not null)
         {
             value.TextDecorations = TextDecorations.Underline;
             value.MinimumHeightRequest = 40;
             value.VerticalTextAlignment = TextAlignment.Center;
             var tap = new TapGestureRecognizer();
-            tap.Tapped += (_, _) => DashboardLaunch.Open(item.Href);
+            tap.Tapped += (_, _) => DashboardLaunch.Open(href);
             value.GestureRecognizers.Add(tap);
-            SemanticProperties.SetHint(value, item.Href);
+            SemanticProperties.SetHint(value, href);
         }
         definition.Add(value);
         if (item.Copy && !empty)

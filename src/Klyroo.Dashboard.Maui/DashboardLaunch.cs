@@ -3,9 +3,15 @@ namespace Klyroo.Dashboard.Maui;
 /// <summary>Opens an address, and copies a text: the link and the copy button of a row.</summary>
 internal static class DashboardLaunch
 {
-    /// <summary>Reads an address a device can open. A path such as <c>/docs</c> is not one: it reads as a <c>file:</c> address on Linux and macOS.</summary>
-    public static bool TryParse(string? href, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Uri? uri) =>
-        Uri.TryCreate(href, UriKind.Absolute, out uri) && uri.Scheme != Uri.UriSchemeFile;
+    /// <summary>
+    /// Reads an address a device can open. A path such as <c>/docs</c> is not one: it reads as a <c>file:</c> address on Linux and macOS. Neither is a <c>javascript:</c>,
+    /// <c>vbscript:</c> or <c>data:</c> address (<see cref="DashboardLinks.Safe"/>): it would run script or open a document of its own in the browser.
+    /// </summary>
+    public static bool TryParse(string? href, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Uri? uri)
+    {
+        uri = null;
+        return DashboardLinks.Safe(href) is not null && Uri.TryCreate(href, UriKind.Absolute, out uri) && uri.Scheme != Uri.UriSchemeFile;
+    }
 
     /// <summary>Opens <paramref name="href"/>: the browser for http and https, the app registered for the scheme otherwise. An address that cannot be opened does nothing.</summary>
     /// <param name="href">The address.</param>

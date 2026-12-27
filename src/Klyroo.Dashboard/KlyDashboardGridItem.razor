@@ -1,0 +1,64 @@
+@namespace Klyroo.Dashboard
+@inherits KlyComponentBase
+@implements IDisposable
+
+@* With a layout, the grid renders the block in the order of the layout (see KlyDashboardGrid), so the reading and Tab order follow what the user sees. *@
+@if (Grid is not { IsLayout: true })
+{
+    @ChildContent
+}
+
+@code {
+    /// <summary>The identifier of the block in the <c>Layout</c> of the enclosing <see cref="KlyDashboardGrid"/>. Required, and unique in the grid.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
+    /// <summary>The name of the block in the accessible name of its handle and in the announcements (<c>Move Revenue</c>). Defaults to <see cref="Id"/>; give the title of the block.</summary>
+    [Parameter] public string? Label { get; set; }
+    /// <summary>The width in columns of a block the layout does not name yet. Defaults to 4.</summary>
+    [Parameter] public int W { get; set; } = 4;
+    /// <summary>The height in rows of a block the layout does not name yet. Defaults to 3.</summary>
+    [Parameter] public int H { get; set; } = 3;
+    /// <summary>The narrowest the user can make the block, in columns. Defaults to 1.</summary>
+    [Parameter] public int MinW { get; set; } = 1;
+    /// <summary>The lowest the user can make the block, in rows. Defaults to 1.</summary>
+    [Parameter] public int MinH { get; set; } = 1;
+    /// <summary>The widest the user can make the block, in columns. <see langword="null"/> (the default) is the whole grid.</summary>
+    [Parameter] public int? MaxW { get; set; }
+    /// <summary>The highest the user can make the block, in rows. <see langword="null"/> (the default) has no limit.</summary>
+    [Parameter] public int? MaxH { get; set; }
+    /// <summary>A block the user cannot move or resize, and that the others flow around. Defaults to <see langword="false"/>.</summary>
+    [Parameter] public bool Static { get; set; }
+    /// <summary>The block, usually one of the Klyroo.Dashboard blocks; it fills the cells of the item (its <c>Span</c> is ignored).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [CascadingParameter] private KlyDashboardGrid? Grid { get; set; }
+
+    private (string Id, int W, int H, int MinW, int MinH, int? MaxW, int? MaxH, bool Static)? _seen;
+
+    /// <summary>The name read in the handle and the announcements.</summary>
+    internal string Name => string.IsNullOrWhiteSpace(Label) ? Id : Label;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (string.IsNullOrWhiteSpace(Id)) throw new InvalidOperationException($"{nameof(KlyDashboardGridItem)} needs an {nameof(Id)}: the layout of the grid places the block by it.");
+        var seen = (Id, W, H, MinW, MinH, MaxW, MaxH, Static);
+        if (_seen is { } previous && previous != seen)
+        {
+            if (previous.Id != Id) Grid?.Unregister(this);
+            Grid?.ItemChanged();
+        }
+        _seen = seen;
+        Grid?.Register(this);
+        Grid?.ItemRendered();
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => Grid?.Unregister(this);
+
+    /// <inheritdoc />
+    protected override void OnAfterRender(bool firstRender)
+    {
+        // The block changed without the grid rendering (its parent rendered alone): the grid renders the blocks again.
+        if (Grid is { IsLayout: true } grid) grid.RefreshItems();
+    }
+}

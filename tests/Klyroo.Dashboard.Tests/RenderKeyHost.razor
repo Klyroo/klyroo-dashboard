@@ -1,0 +1,25 @@
+@* A page with a grid of blocks, for the RenderKey tests: every render of the host renders the grid again, as a dashboard page does when one of its sources changes. *@
+<KlyDashboardGrid Columns="@Columns" Menu="@Menu">
+    <KlyDashboardStat Label="Revenue" Value="@Revenue" RenderKey="@RevenueKey" Source="@Source" Freshness="false" />
+    <KlyDashboardStat Label="Orders" Value="@Orders" />
+    <KlyDashboardTable TRow="RegionRow" Title="Regions" Columns="@TableColumns" Rows="@Rows" RenderKey="@RowsKey" />
+</KlyDashboardGrid>
+<p data-slot="host-note">@Note</p>
+
+@code {
+    private static readonly IReadOnlyList<DashboardTableColumn<RegionRow>> TableColumns =
+    [
+        DashboardTableColumn.For<RegionRow, string>("name", "Name", r => r.Name),
+        DashboardTableColumn.For<RegionRow, double>("revenue", "Revenue", r => r.Revenue, sortable: true),
+    ];
+
+    [Parameter] public int Columns { get; set; } = 12;
+    [Parameter] public bool Menu { get; set; }
+    [Parameter] public double Revenue { get; set; }
+    [Parameter] public object? RevenueKey { get; set; }
+    [Parameter] public IDashboardSource? Source { get; set; }
+    [Parameter] public double Orders { get; set; }
+    [Parameter] public IReadOnlyList<RegionRow>? Rows { get; set; }
+    [Parameter] public object? RowsKey { get; set; }
+    [Parameter] public string? Note { get; set; }
+}

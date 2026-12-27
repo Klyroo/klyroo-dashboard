@@ -4,9 +4,10 @@ namespace Klyroo.Dashboard.Maui;
 /// A grid of equal columns (12 by default, see <see cref="Columns"/>) that places blocks by their <see cref="KlyDashboardCard.Span"/> and gives them its <see cref="Menu"/> and <see cref="Freshness"/> defaults.
 /// It lays out by width: below 640 units wide every block takes the full row, so three statistics of a span of 4 stack on a phone and sit side by side on a tablet.
 /// Blocks go in <see cref="Children"/>; a child that is not a block takes one column, as an element of a CSS grid does (a full row below 640).
+/// With a <see cref="Layout"/>, or <see cref="Editable"/>, it places each <see cref="KlyDashboardGridItem"/> at its cells instead, and lets the user move and resize the blocks by dragging or with buttons.
 /// </summary>
 [ContentProperty(nameof(Children))]
-public class KlyDashboardGrid : Border
+public partial class KlyDashboardGrid : Border
 {
     /// <summary>Identifies <see cref="Columns"/>.</summary>
     public static readonly BindableProperty ColumnsProperty = BindableProperty.Create(nameof(Columns), typeof(int), typeof(KlyDashboardGrid), 12, propertyChanged: (b, _, _) => ((KlyDashboardGrid)b).Place());
@@ -29,11 +30,16 @@ public class KlyDashboardGrid : Border
         _grid.ChildAdded += (_, e) =>
         {
             if (e.Element is VisualElement added) added.PropertyChanged += OnChildChanged;
+            InvalidateLayout();
             Place();
+            // The block of an item takes the defaults of the grid, which it could not see before.
+            if (e.Element is KlyDashboardGridItem { Body: KlyDashboardCard card }) card.Refresh();
         };
         _grid.ChildRemoved += (_, e) =>
         {
             if (e.Element is VisualElement removed) removed.PropertyChanged -= OnChildChanged;
+            if (e.Element is KlyDashboardGridItem item) Forget(item);
+            InvalidateLayout();
             Place();
         };
         SizeChanged += (_, _) => Place();
@@ -53,7 +59,7 @@ public class KlyDashboardGrid : Border
     /// <summary>The default of <see cref="KlyDashboardCard.Freshness"/> for the blocks inside the grid. Defaults to <see langword="false"/>.</summary>
     public bool Freshness { get => (bool)GetValue(FreshnessProperty); set => SetValue(FreshnessProperty, value); }
 
-    /// <summary>The blocks of the grid. Each one sets its width with <see cref="KlyDashboardCard.Span"/>.</summary>
+    /// <summary>The blocks of the grid. Each one sets its width with <see cref="KlyDashboardCard.Span"/>; with a <see cref="Layout"/> or <see cref="Editable"/>, put each block in a <see cref="KlyDashboardGridItem"/> instead.</summary>
     public IList<IView> Children => _grid.Children;
 
     /// <summary>The column count the grid lays out: <see cref="Columns"/>, at least 1.</summary>
@@ -73,17 +79,29 @@ public class KlyDashboardGrid : Border
     internal void Place(double viewportWidth)
     {
         _lastWidth = viewportWidth;
+        if (IsLayout)
+        {
+            PlaceLayout();
+            return;
+        }
         var columns = EffectiveColumns;
         var stacked = DashboardBreakpoints.Of(viewportWidth) == DashboardBreakpoint.Base;
 
-        while (_grid.ColumnDefinitions.Count < columns) _grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-        while (_grid.ColumnDefinitions.Count > columns) _grid.ColumnDefinitions.RemoveAt(_grid.ColumnDefinitions.Count - 1);
+        SyncColumns(columns);
+        foreach (var item in _grid.Children.OfType<KlyDashboardGridItem>()) item.ShowInFlow();
+        SyncRows(Flow(_grid.Children.OfType<View>(), 0, columns, stacked), 0);
+        _steps?.Hide();
+    }
 
-        int row = 0, column = 0, lastRow = -1;
-        foreach (var child in _grid.Children.OfType<View>())
+    // Places the visible views left to right from a row, and returns the number of rows of the grid after them.
+    private static int Flow(IEnumerable<View> views, int firstRow, int columns, bool stacked)
+    {
+        int row = firstRow, column = 0, lastRow = firstRow - 1;
+        foreach (var child in views)
         {
-            if (!child.IsVisible) continue;
-            var span = stacked ? columns : child is KlyDashboardCard card ? Math.Clamp(card.Span, 1, columns) : 1;
+            if (!child.IsVisible || child is KlyDashboardGridItem { IsBodyHidden: true, InLayout: false }) continue;
+            var card = child as KlyDashboardCard ?? (child as KlyDashboardGridItem)?.Body as KlyDashboardCard;
+            var span = stacked ? columns : card is not null ? Math.Clamp(card.Span, 1, columns) : 1;
             if (column + span > columns)
             {
                 row++;
@@ -92,6 +110,7 @@ public class KlyDashboardGrid : Border
             Microsoft.Maui.Controls.Grid.SetRow(child, row);
             Microsoft.Maui.Controls.Grid.SetColumn(child, column);
             Microsoft.Maui.Controls.Grid.SetColumnSpan(child, span);
+            if (child is KlyDashboardGridItem) Microsoft.Maui.Controls.Grid.SetRowSpan(child, 1);
             lastRow = row;
             column += span;
             if (column >= columns)
@@ -100,10 +119,25 @@ public class KlyDashboardGrid : Border
                 column = 0;
             }
         }
+        return lastRow + 1;
+    }
 
-        var rows = Math.Max(lastRow + 1, 0);
-        while (_grid.RowDefinitions.Count < rows) _grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+    private void SyncColumns(int columns)
+    {
+        while (_grid.ColumnDefinitions.Count < columns) _grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+        while (_grid.ColumnDefinitions.Count > columns) _grid.ColumnDefinitions.RemoveAt(_grid.ColumnDefinitions.Count - 1);
+    }
+
+    // The first rows are those of the layout, of a fixed height; the others are as high as their blocks.
+    private void SyncRows(int rows, int layoutRows)
+    {
         while (_grid.RowDefinitions.Count > rows) _grid.RowDefinitions.RemoveAt(_grid.RowDefinitions.Count - 1);
+        for (var i = 0; i < rows; i++)
+        {
+            var height = i < layoutRows ? new GridLength(EffectiveRowHeight) : GridLength.Auto;
+            if (i >= _grid.RowDefinitions.Count) _grid.RowDefinitions.Add(new RowDefinition(height));
+            else if (_grid.RowDefinitions[i].Height != height) _grid.RowDefinitions[i].Height = height;
+        }
 
         // An empty grid draws nothing, not even the frame of the panels variant.
         IsVisible = rows > 0;
@@ -115,7 +149,10 @@ public class KlyDashboardGrid : Border
     // A block that hides or shows itself leaves no gap, as an element that is not rendered does on the web.
     private void OnChildChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(VisualElement.IsVisible)) Place();
+        if (e.PropertyName != nameof(VisualElement.IsVisible)) return;
+        if (sender is KlyDashboardGridItem { IsVisible: false } item) Forget(item);
+        InvalidateLayout();
+        Place();
     }
 
     private void ApplyVariant()
@@ -144,6 +181,9 @@ public class KlyDashboardGrid : Border
 
     private void RefreshCards()
     {
-        foreach (var card in _grid.Children.OfType<KlyDashboardCard>()) card.Refresh();
+        foreach (var child in _grid.Children)
+        {
+            if ((child as KlyDashboardCard ?? (child as KlyDashboardGridItem)?.Body as KlyDashboardCard) is { } card) card.Refresh();
+        }
     }
 }

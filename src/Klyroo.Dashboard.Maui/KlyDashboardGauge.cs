@@ -15,6 +15,10 @@ public class KlyDashboardGauge : KlyDashboardCard
     public static readonly BindableProperty TargetProperty = Prop<double?>(nameof(Target), null);
     /// <summary>Identifies <see cref="Format"/>.</summary>
     public static readonly BindableProperty FormatProperty = Prop(nameof(Format), DashboardFormatPreset.Number);
+    /// <summary>Identifies <see cref="Formatter"/>.</summary>
+    public static readonly BindableProperty FormatterProperty = Prop<Func<double, string>?>(nameof(Formatter), null);
+    /// <summary>Identifies <see cref="Currency"/>.</summary>
+    public static readonly BindableProperty CurrencyProperty = Prop<string?>(nameof(Currency), null);
     /// <summary>Identifies <see cref="Caption"/>.</summary>
     public static readonly BindableProperty CaptionProperty = Prop<string?>(nameof(Caption), null);
     /// <summary>Identifies <see cref="Variant"/>.</summary>
@@ -42,6 +46,12 @@ public class KlyDashboardGauge : KlyDashboardCard
 
     /// <summary>How the value and the target are formatted.</summary>
     public DashboardFormatPreset Format { get => (DashboardFormatPreset)GetValue(FormatProperty); set => SetValue(FormatProperty, value); }
+
+    /// <summary>Writes the values instead of <see cref="Format"/>, as a chart's <c>valueFormatter</c> does, <c>v =&gt; v.ToString("0.00 kg")</c>. It is not called for a missing, <c>NaN</c> or infinite value, which shows the placeholder.</summary>
+    public Func<double, string>? Formatter { get => (Func<double, string>?)GetValue(FormatterProperty); set => SetValue(FormatterProperty, value); }
+
+    /// <summary>The ISO 4217 code of the currency (<c>EUR</c>, <c>USD</c>) when <see cref="Format"/> is <see cref="DashboardFormatPreset.Currency"/>. The currency of the culture when <see langword="null"/>.</summary>
+    public string? Currency { get => (string?)GetValue(CurrencyProperty); set => SetValue(CurrencyProperty, value); }
 
     /// <summary>A line of text under the value inside the ring, or next to the value in the <see cref="DashboardGaugeVariant.Bar"/> variant.</summary>
     public string? Caption { get => (string?)GetValue(CaptionProperty); set => SetValue(CaptionProperty, value); }
@@ -75,7 +85,7 @@ public class KlyDashboardGauge : KlyDashboardCard
     private double? FiniteValue => Value is { } v && double.IsFinite(v) ? v : null;
 
     /// <summary>The value as shown.</summary>
-    internal string FormattedValue => DashboardFormat.Format(FiniteValue, Format, FormatCulture);
+    internal string FormattedValue => FormatValue(FiniteValue);
 
     private bool IsBar => Variant == DashboardGaugeVariant.Bar;
 
@@ -89,7 +99,7 @@ public class KlyDashboardGauge : KlyDashboardCard
         if (Target.HasValue)
         {
             var target = DashboardParts.NewLabel(12, KlyTheme.TextMuted);
-            target.Text = texts.Target(DashboardFormat.Format(Target, Format, FormatCulture));
+            target.Text = texts.Target(FormatValue(Target));
             target.HorizontalTextAlignment = IsBar ? TextAlignment.Start : TextAlignment.Center;
             stack.Add(target);
         }
@@ -143,15 +153,18 @@ public class KlyDashboardGauge : KlyDashboardCard
         scale.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         scale.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         var min = DashboardParts.NewLabel(11, KlyTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
-        min.Text = DashboardFormat.Format(Min, Format, FormatCulture);
+        min.Text = FormatValue(Min);
         var max = DashboardParts.NewLabel(11, KlyTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
-        max.Text = DashboardFormat.Format(Max, Format, FormatCulture);
+        max.Text = FormatValue(Max);
         max.HorizontalTextAlignment = TextAlignment.End;
         scale.Add(min, 0);
         scale.Add(max, 1);
         stack.Add(scale);
         return stack;
     }
+
+    // A value of the block, written by Formatter when there is one, else by Format.
+    private string FormatValue(double? value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency, Texts.CompactSuffixes);
 
     private DashboardDataTable BuildDataTable()
     {

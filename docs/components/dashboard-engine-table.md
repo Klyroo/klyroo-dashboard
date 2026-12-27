@@ -74,6 +74,39 @@ Each DashboardListItem has a label, a description, a value formatted with Format
 }
 ```
 
+### Pages of rows
+
+PageSize draws 25 of the 60 rows, with the page buttons of KlyPagination under the table, named Pages of Stores. The pages split the rows after the sort, and a new sort goes back to page 1; Page and Sort are bound, so the line under the table follows them.
+
+```razor demo="DashboardTablePagedExample"
+<div class="flex w-full flex-col gap-3" data-testid="dashboard-table-paged">
+    <KlyDashboardGrid>
+        <KlyDashboardTable TRow="Store" Title="Stores" Subtitle="60 stores, 25 per page" Rows="_rows" Columns="_columns"
+                           PageSize="25" @bind-Page="_page" @bind-Sort="_sort" />
+    </KlyDashboardGrid>
+    <p class="m-0 text-sm text-(--klyroo-text-muted)" data-testid="dashboard-table-paged-state">
+        Page @_page · Sort: @(_sort is null ? "none" : $"{_sort.Key}{(_sort.Descending ? " descending" : " ascending")}")
+    </p>
+</div>
+
+@code {
+    private sealed record Store(string Name, int Number, double Revenue);
+
+    private int _page = 1;
+    private DashboardTableSort? _sort;
+
+    private static readonly IReadOnlyList<DashboardTableColumn<Store>> _columns =
+    [
+        DashboardTableColumn.For<Store, string>("name", "Store", r => r.Name),
+        DashboardTableColumn.For<Store, int>("number", "Number", r => r.Number, DashboardFormatPreset.Integer),
+        DashboardTableColumn.For<Store, double>("revenue", "Revenue", r => r.Revenue, DashboardFormatPreset.Compact),
+    ];
+
+    // Revenue goes down with the number, so a sort by revenue reverses the order of the stores.
+    private static readonly IReadOnlyList<Store> _rows = [.. Enumerable.Range(1, 60).Select(i => new Store($"Store {i:00}", i, 100_000 - i * 1_000))];
+}
+```
+
 ## API
 
 ### `KlyDashboardTable<TRow>`
@@ -90,6 +123,9 @@ A table over rows of your own type, with typed columns (text, number, delta, per
 | `Freshness` | `bool?` |  | Shows an Updated footer built from Source.UpdatedAt . When null , the value of the enclosing KlyDashboardGrid.Freshness applies, or false outside a grid. |
 | `Limit` | `int?` |  | The maximum number of rows shown, applied after sorting. The CSV export holds the same rows. |
 | `Menu` | `bool?` |  | Shows the View as table, Download CSV and Expand buttons in the header once the content is displayed. Download CSV saves the block's table as a CSV file named after the title. When null , the value of the enclosing KlyDashboardGrid.Menu applies, or false outside a grid. |
+| `Page` (`@bind-Page`) | `int` | `1` | The page shown, from 1, when PageSize is set. The table updates it itself when a page button is clicked, and goes back to page 1 when the sort changes; PageChanged reports both. A page past the last one shows the last page. |
+| `PageSize` | `int?` |  | Opt-in: the number of rows on a page. The rows (sorted, then cut at Limit ) are split into pages of this size, with the page buttons of KlyPagination under the table once there is more than one page, so a table of thousands of rows draws one page of them. null (the default) or 0 shows every row. The bar scale and the CSV export still cover every row, not only the page. |
+| `RenderKey` | `object` |  | Opt-in: a value that changes whenever the data of the block changes, such as a version number your page increments, the UpdatedAt of the source the data comes from, or a record of the values shown. While it is set, a render of the parent (the page that re-renders when any of its sources changes, a timer, an unrelated field) renders the block again only when the key is not equal to the one of the last render ( Object) ), or when its Source changed state, its locale, its culture or its Class changed. The rest of the parameters (the values, the items, the formatter...) are not compared: change the key when they change, or the block keeps showing the previous values. The block always renders for its own events, such as a sort, the table view or the expand dialog. , the default, renders the block on every render of its parent, as Blazor does. A key of a mutable collection compares by reference: pass a version, a date or a record, not the list you change in place. The Updated footer of a card is written when the card renders, so with a key it is refreshed when the source loads again, not by the other renders of the page. |
 | `Rows` | `IReadOnlyList<TRow>` |  | The rows. Each column reads its value from the row with its own delegate ( Boolean) ), and a null value shows the missing-value placeholder. Blazor infers TRow from this list or from Columns . |
 | `Sort` (`@bind-Sort`) | `DashboardTableSort` |  | The active sort. The table updates it itself when a header is clicked, and SortChanged reports the change. Numeric columns sort descending first, then ascending, then unsorted. Empty cells always come last. |
 | `Source` | `IDashboardSource` |  | The resource whose state drives the block: a skeleton while it loads, an error message with a retry button, then the content. The block does not read Data from it, so pass the data through the other parameters. Without a source the content renders immediately. |
@@ -113,11 +149,14 @@ A ranked list of rows with an optional value, percentage and delta.
 | :--- | :--- | :--- | :--- |
 | `Card` | `bool` | `true` | Whether the block draws its own surface (border, background and shadow; only the background in a panels grid). Defaults to true . |
 | `Class` | `string` |  | Classes added to the root element, merged last so they win over the theme. |
-| `Format` | `DashboardFormatPreset` | `DashboardFormatPreset.Number` | How the row values are formatted. Values: `Number`, `Integer`, `Decimal`, `Compact`, `Percent`, `Ratio`, `Delta`, `Points`, `Signed`. |
+| `Currency` | `string` |  | The ISO 4217 code of the currency ( EUR , USD ) when Format is Currency . The currency of the page culture when null . |
+| `Format` | `DashboardFormatPreset` | `DashboardFormatPreset.Number` | How the row values are formatted. Values: `Number`, `Integer`, `Decimal`, `Compact`, `Percent`, `Ratio`, `Delta`, `Points`, `Signed`, `Currency`. |
+| `Formatter` | `Func<Double, string>` |  | Writes the values instead of Format , as a chart's valueFormatter does, v => v.ToString("0.00 kg") . It is not called for a missing, NaN or infinite value, which shows the placeholder. |
 | `Freshness` | `bool?` |  | Shows an Updated footer built from Source.UpdatedAt . When null , the value of the enclosing KlyDashboardGrid.Freshness applies, or false outside a grid. |
 | `Items` | `IReadOnlyList<DashboardListItem>` |  | The rows, in display order. |
 | `Limit` | `int?` |  | The maximum number of rows shown. The table view and the CSV export hold the same rows. |
 | `Menu` | `bool?` |  | Shows the View as table, Download CSV and Expand buttons in the header once the content is displayed. Download CSV saves the block's table as a CSV file named after the title. When null , the value of the enclosing KlyDashboardGrid.Menu applies, or false outside a grid. |
+| `RenderKey` | `object` |  | Opt-in: a value that changes whenever the data of the block changes, such as a version number your page increments, the UpdatedAt of the source the data comes from, or a record of the values shown. While it is set, a render of the parent (the page that re-renders when any of its sources changes, a timer, an unrelated field) renders the block again only when the key is not equal to the one of the last render ( Object) ), or when its Source changed state, its locale, its culture or its Class changed. The rest of the parameters (the values, the items, the formatter...) are not compared: change the key when they change, or the block keeps showing the previous values. The block always renders for its own events, such as a sort, the table view or the expand dialog. , the default, renders the block on every render of its parent, as Blazor does. A key of a mutable collection compares by reference: pass a version, a date or a record, not the list you change in place. The Updated footer of a card is written when the card renders, so with a key it is refreshed when the source loads again, not by the other renders of the page. |
 | `Source` | `IDashboardSource` |  | The resource whose state drives the block: a skeleton while it loads, an error message with a retry button, then the content. The block does not read Data from it, so pass the data through the other parameters. Without a source the content renders immediately. |
 | `Span` | `int` | `6` | Width of the block in columns of the grid, clamped between 1 and the Columns of the enclosing KlyDashboardGrid (12 outside a grid). Defaults to 6. |
 | `Subtitle` | `string` |  | A secondary line under the title. |

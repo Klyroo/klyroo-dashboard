@@ -239,20 +239,24 @@ Page shell of a dashboard: a header with the title and a refresh button, a stick
 
 ### `KlyDashboardGrid`
 
-A grid of equal columns (12 by default, see Columns ) that places blocks by their Span , and gives them its Menu and Freshness defaults.
+A grid of equal columns (12 by default, see Columns ) that places blocks by their Span , and gives them its Menu and Freshness defaults. With a Layout , or Editable , it places each KlyDashboardGridItem at its cells instead, and lets the user move and resize the blocks with a pointer, the keyboard or single taps.
 
 #### Parameters
 
 | Name | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
+| `Breakpoints` | `IReadOnlyList<DashboardGridBreakpoint>` |  | The breakpoints of the Layout : from each MinWidth of the grid (not of the window), the layout is reflowed to that many columns (see Int32) ). null (the default) shows one column below 640 pixels and Columns above. The width is measured in the browser, so a static render shows the full layout, with one block per row on a narrow window. |
 | `Class` | `string` |  | Classes added to the root element, merged last so they win over the theme. |
 | `Columns` | `int` | `12` | The number of equal columns of the grid, at least 1. Defaults to 12. A block's Span is clamped to it, so with Columns="3" a block of the default span 12 fills one row and Span="1" takes a third. |
+| `Editable` | `bool` | `false` | Opt-in: the user can move and resize the blocks. Each KlyDashboardGridItem gets a handle: drag it to move the block, drag the corner to resize it, or press it (a click, Enter or Space) to pick the block up, then use the arrow keys (Shift and the arrow keys to resize), or the buttons that appear, and press it again or Done to drop the block; Escape puts it back. Every step is announced to a screen reader. The blocks in the way move aside, and every block moves up as far as it can. Editing applies to the layout at the full Columns : at a narrower Breakpoints the reflowed layout is shown without handles. Defaults to false . |
 | `Freshness` | `bool` | `false` | The default of Freshness for the blocks inside the grid. Defaults to false . |
+| `Layout` (`@bind-Layout`) | `DashboardLayout` |  | Opt-in: where each KlyDashboardGridItem sits, by its Id : column, row, width and height in cells of Columns columns and rows of RowHeight pixels, instead of the flow of the spans. A block the layout does not name is added at the first place, by row then column, where the W and H of its item fit, a block of the layout that is not rendered is left out, and the layout is normalized (no overlap, no empty row above a block). Bind it with @bind-Layout to keep what the user changes with Editable . null (the default) with Editable off keeps the flow of the spans, as before. |
 | `Menu` | `bool` | `false` | The default of Menu for the blocks inside the grid. Defaults to false . |
+| `RowHeight` | `int` | `80` | The height of a row of the Layout , in pixels. Defaults to 80; a block of H="4" is then 4 rows and 3 gaps high. |
 | `Variant` | `DashboardGridVariant` | `DashboardGridVariant.Cards` | Cards (the default) draws separate cards with a gap. Panels joins the cards into one bordered panel with thin dividers. Values: `Cards`, `Panels`. |
 
 #### Slots
 
 | Name | Type | Description |
 | :--- | :--- | :--- |
-| `ChildContent` | `RenderFragment` | The blocks of the grid. Each one sets its width with Span . |
+| `ChildContent` | `RenderFragment` | The blocks of the grid. Each one sets its width with Span ; with a Layout or Editable , wrap each block in a KlyDashboardGridItem instead. |

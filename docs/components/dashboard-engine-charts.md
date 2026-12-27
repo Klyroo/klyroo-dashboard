@@ -67,6 +67,83 @@ Type is Bar (the default), Line, Area or Donut. Stacked stacks the series of a b
 }
 ```
 
+### Values over time, with a target and a release
+
+Times gives each category its date, so the line, bars or areas are placed in time with ticks on whole days, weeks or months in the patterns of the culture, and the three missing days leave a gap of their width; TimeGap breaks the line between two days farther apart than it. Categories become optional: each point is then named by its date. References draws lines and bands on the value axis (a target, a normal range) and IndexReferences on the time axis (a release, a sale weekend as a band, with Time and ToTime); the value axis stretches to include them and the chart names them for a screen reader. The table view and Download CSV write the days in ISO 8601.
+
+```razor demo="DashboardChartTimeExample"
+@* The response time of a checkout, one value per day at its date (Times): the days without data (March 12 to 14) leave a gap of their width, and TimeGap breaks the
+   line there. References draws the target as a dashed line and the normal range as a band; IndexReferences marks the day of a release and a sale weekend as a band.
+   The value axis stretches to the target, and the table view and Download CSV write each day in ISO 8601. *@
+<div class="w-full" data-testid="dashboard-chart-time">
+    <KlyDashboardGrid>
+        <KlyDashboardChart Title="Checkout response time" Subtitle="Median per day, in ms" Span="12" Type="DashboardChartType.Line"
+                           Times="_days" TimeGap="TimeSpan.FromDays(2)" Series="_series" References="_targets" IndexReferences="_events"
+                           YLabel="Milliseconds" Menu="true" />
+    </KlyDashboardGrid>
+</div>
+
+@code {
+    private static readonly DateTime First = new(2026, 3, 1);
+
+    // 21 days of March, without the 12th to the 14th: the collector was down.
+    private static readonly int[] Days = [.. Enumerable.Range(0, 21).Where(d => d is < 11 or > 13)];
+
+    private static readonly IReadOnlyList<DateTime> _days = [.. Days.Select(d => First.AddDays(d))];
+
+    private static readonly IReadOnlyList<DashboardChartSeries> _series =
+        [new("median", "Median", [.. Days.Select(d => Math.Round(140 + 30 * Math.Sin(d / 3.0) + (d is 6 or 7 ? 120 : 0)))])];
+
+    private static readonly IReadOnlyList<DashboardChartReference> _targets =
+    [
+        new(300, "Target") { Color = "error" },
+        new(100, "Normal") { To = 200, Color = "success" },
+    ];
+
+    private static readonly IReadOnlyList<DashboardChartIndexReference> _events =
+    [
+        new() { Time = First.AddDays(6), Label = "Release" },
+        new() { Time = First.AddDays(17), ToTime = First.AddDays(18), Label = "Sale weekend" },
+    ];
+}
+```
+
+### Scatter and bubbles
+
+Type Scatter draws one dot per value: XValues places it across (a number, here the price; Times would place it at a date), the series gives its height, and Sizes on the series turns the dots into bubbles whose area grows with the size. XLabel and YLabel title the axes. The tooltip, the arrow keys and OnSelect work as on the other charts, and the table view and the CSV add an x column and a Size of column. Above MaxPoints a scatter chart draws an even sample plus the extremes of each measure.
+
+```razor demo="DashboardChartScatterExample"
+@* One dot per coffee (Type Scatter): its price across (XValues), the bags sold up, and its stock as the size of a bubble (Sizes on the series). The dots are named by
+   Categories in the tooltip, the table view and OnSelect; the table view and the CSV add an x column and a Size of column. Above MaxPoints a scatter chart draws an
+   even sample plus the extremes of each measure. *@
+<div class="w-full" data-testid="dashboard-chart-scatter">
+    <KlyDashboardGrid>
+        <KlyDashboardChart Title="Price and sales" Subtitle="Bubble size: bags in stock" Span="12" Type="DashboardChartType.Scatter"
+                           Categories="_names" XValues="_prices" XLabel="Price per bag" YLabel="Bags sold" Series="_series" MaxPoints="1000" Menu="true" />
+    </KlyDashboardGrid>
+</div>
+
+@code {
+    private sealed record Coffee(string Name, double Price, double Sold, double Stock);
+
+    private static readonly Coffee[] Coffees =
+    [
+        new("Ethiopia Yirgacheffe", 12.5, 410, 140),
+        new("Colombia Huila", 10.9, 520, 86),
+        new("Kenya Nyeri", 14.2, 190, 30),
+        new("Brazil Cerrado", 8.4, 760, 220),
+        new("Guatemala Antigua", 11.8, 330, 12),
+        new("Sumatra Mandheling", 11.4, 280, 64),
+        new("Costa Rica Tarrazú", 13.1, 240, 48),
+    ];
+
+    private static readonly IReadOnlyList<string> _names = [.. Coffees.Select(c => c.Name)];
+    private static readonly IReadOnlyList<double> _prices = [.. Coffees.Select(c => c.Price)];
+    private static readonly IReadOnlyList<DashboardChartSeries> _series =
+        [new("sold", "Bags sold", [.. Coffees.Select(c => c.Sold)]) { Sizes = [.. Coffees.Select(c => c.Stock)] }];
+}
+```
+
 ### Bars, top N and funnel
 
 A bar can carry a Tag, a Meta text that replaces its formatted value and Selected. With OnSelect every bar is a button (aria-pressed follows Selected), but the block does not keep the selection: the page rebuilds the items. Limit keeps the first bars, Emphasis First colors only the first, and the scale always includes zero. The funnel variant scales every bar to the first one and shows its share of the previous step.
@@ -106,20 +183,26 @@ A bar can carry a Tag, a Meta text that replaces its formatted value and Selecte
 
 ### `KlyDashboardChart`
 
-A chart over categories without a charting dependency: grouped bars, lines, bars with line series over them, or a donut of the first series, with a legend and optional totals.
+A chart over categories, times or numbers without a charting dependency: grouped bars, lines, areas, bars with line series over them, a donut of the first series, or a scatter of dots and bubbles, with reference lines and bands, a legend and optional totals.
 
 #### Parameters
 
 | Name | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `Card` | `bool` | `true` | Whether the block draws its own surface (border, background and shadow; only the background in a panels grid). Defaults to true . |
-| `Categories` | `IReadOnlyList<string>` |  | The labels of the horizontal axis, one per category, or the slices of a donut. |
+| `Categories` | `IReadOnlyList<string>` |  | The labels of the horizontal axis, one per category, or the slices of a donut. With Times or XValues they are optional: they then name the rows in the table view and in the pick of OnSelect , and a row without a label is named by its time or number. |
 | `Class` | `string` |  | Classes added to the root element, merged last so they win over the theme. |
-| `Format` | `DashboardFormatPreset` | `DashboardFormatPreset.Number` | How the values of labels, tooltips, totals and the table view are formatted. Values: `Number`, `Integer`, `Decimal`, `Compact`, `Percent`, `Ratio`, `Delta`, `Points`, `Signed`. |
+| `Currency` | `string` |  | The ISO 4217 code of the currency ( EUR , USD ) when Format is Currency . The currency of the page culture when null . |
+| `Format` | `DashboardFormatPreset` | `DashboardFormatPreset.Number` | How the values of labels, tooltips, totals and the table view are formatted. Values: `Number`, `Integer`, `Decimal`, `Compact`, `Percent`, `Ratio`, `Delta`, `Points`, `Signed`, `Currency`. |
+| `Formatter` | `Func<Double, string>` |  | Writes the values instead of Format , as a chart's valueFormatter does, v => v.ToString("0.00 kg") . It is not called for a missing, NaN or infinite value, which shows the placeholder. |
 | `Freshness` | `bool?` |  | Shows an Updated footer built from Source.UpdatedAt . When null , the value of the enclosing KlyDashboardGrid.Freshness applies, or false outside a grid. |
 | `Height` | `int` | `220` | The height of the drawing in pixels at its natural width of 640. The drawing keeps its proportions and shrinks with the card, so it is shorter in a narrow one. Defaults to 220. |
 | `Horizontal` | `bool` | `false` | Draws the bars of a bar chart along the horizontal axis, with the categories on the vertical one. |
+| `IndexReferences` | `IReadOnlyList<DashboardChartIndexReference>` |  | Opt-in: lines and bands across the categories (a release date, a weekend), at a Time with Times , an X with XValues , a Category otherwise. The chart names them for a screen reader. The compact drawing and a donut leave them out. |
+| `MaxPoints` | `int?` |  | Opt-in: the number of categories drawn at most, about (at least 3; 500 suits most charts). Above it, the bars, lines and areas are drawn for the categories the Largest-Triangle-Three-Buckets algorithm keeps in each series ( Int32) ): the first and the last, the peaks and the troughs, and a gap where a series has one. A series of 10,000 points then draws about 500 instead of 10,000 elements, tooltips and points to pick. View as table, Download CSV and Totals still use every category, and a donut is never sampled. null (the default) draws every category; a chart with fewer categories than the limit is drawn exactly as without it. |
 | `Menu` | `bool?` |  | Shows the View as table, Download CSV and Expand buttons in the header once the content is displayed. Download CSV saves the block's table as a CSV file named after the title. When null , the value of the enclosing KlyDashboardGrid.Menu applies, or false outside a grid. |
+| `References` | `IReadOnlyList<DashboardChartReference>` |  | Opt-in: lines at a value (a target, a limit) and bands between two values (a normal range) on the value axis, which stretches to include them. The chart names them for a screen reader. The compact drawing and a donut leave them out. |
+| `RenderKey` | `object` |  | Opt-in: a value that changes whenever the data of the block changes, such as a version number your page increments, the UpdatedAt of the source the data comes from, or a record of the values shown. While it is set, a render of the parent (the page that re-renders when any of its sources changes, a timer, an unrelated field) renders the block again only when the key is not equal to the one of the last render ( Object) ), or when its Source changed state, its locale, its culture or its Class changed. The rest of the parameters (the values, the items, the formatter...) are not compared: change the key when they change, or the block keeps showing the previous values. The block always renders for its own events, such as a sort, the table view or the expand dialog. , the default, renders the block on every render of its parent, as Blazor does. A key of a mutable collection compares by reference: pass a version, a date or a record, not the list you change in place. The Updated footer of a card is written when the card renders, so with a key it is refreshed when the source loads again, not by the other renders of the page. |
 | `Series` | `IReadOnlyList<DashboardChartSeries>` |  | The data series, all drawn (a donut draws the first one that is not a comparison) and all in the table view. Each series takes the next chart color of Klyroo.UI ( --klyroo-chart-1 to --klyroo-chart-6 , then neutral); comparison series are muted. |
 | `ShowLabels` | `bool` | `false` | Shows the formatted value above each bar (below a negative one). Lines, areas and donuts show their values in tooltips. It switches the chart to the compact drawing described at Type . |
 | `ShowLegend` | `bool` | `true` | Shows the legend: the series, or the slices with their value for a donut. Defaults to true . |
@@ -127,9 +210,14 @@ A chart over categories without a charting dependency: grouped bars, lines, bars
 | `Span` | `int` | `8` | Width of the block in columns of the grid, clamped between 1 and the Columns of the enclosing KlyDashboardGrid (12 outside a grid). Defaults to 8. |
 | `Stacked` | `bool` | `false` | Stacks the series of a bar or area chart instead of drawing them side by side or over one another. Comparison series are stacked too, so leave them out of a stacked chart. |
 | `Subtitle` | `string` |  | A secondary line under the title. |
+| `TimeGap` | `TimeSpan?` |  | With Times , the longest time between two neighboring categories that a line or an area still joins: farther apart, it breaks. null (the default) joins every neighbor. |
+| `Times` | `IReadOnlyList<DateTime>` |  | Opt-in: the time of each category, which places the bars, lines, areas or scatter marks at their date and time instead of in even slots, so a missing day leaves a wider gap. The axis gets ticks on whole minutes, hours, days, weeks, months or years labeled in the patterns of the culture ( Mar 2 , Oct 2025 ), and the rows are joined in the order of their times. There is one category per time; Categories may name them, else they are named by their time. The table view and the CSV export write the time in ISO 8601 ( 2026-03-02 , with T09:30:00 when a time has a time of day). The compact drawing described at Type and a donut keep even slots. Takes precedence over XValues . null (the default) keeps the even slots of the categories. |
 | `Title` | `string` |  | The heading of the block. |
 | `Totals` | `DashboardChartTotals` | `DashboardChartTotals.None` | The totals row: Average shows the average of each series, Sum the sum. Comparison series are left out. None , the default, shows nothing. Values: `None`, `Sum`, `Average`. |
-| `Type` | `DashboardChartType` | `DashboardChartType.Bar` | The chart type: Bar (the default) draws one bar per series in each category, side by side; Line draws every series as a line; Area draws every series as a line with the area under it filled; Donut draws the first series that is not a comparison as a ring of slices, one per category, with the total in the middle. The drawing is KlyChart of Klyroo.UI: value and category axes, gridlines, a tooltip that follows the pointer and the arrow keys, a bar or a line that starts at zero (a zero value has no bar, a negative value goes below the axis), and a data table for screen readers. In a bar chart, a series whose Type is Line is drawn as a line over the bars, but KlyChart cannot mix the two, so such a chart (and a chart with ShowLabels ) uses a compact drawing of its own: bars and lines from a zero baseline, without axes or gridlines, and Stacked and Horizontal do not apply. The type also picks the loading skeleton. Values: `Bar`, `Line`, `Area`, `Donut`. |
+| `Type` | `DashboardChartType` | `DashboardChartType.Bar` | The chart type: Bar (the default) draws one bar per series in each category, side by side; Line draws every series as a line; Area draws every series as a line with the area under it filled; Donut draws the first series that is not a comparison as a ring of slices, one per category, with the total in the middle; Scatter draws one mark per value, placed by the XValues or Times of its category across and its value up (bubbles for a series with Sizes ). The drawing is KlyChart of Klyroo.UI: value and category axes, gridlines, a tooltip that follows the pointer and the arrow keys, a bar or a line that starts at zero (a zero value has no bar, a negative value goes below the axis), and a data table for screen readers. In a bar chart, a series whose Type is Line is drawn as a line over the bars, but KlyChart cannot mix the two, so such a chart (and a chart with ShowLabels ) uses a compact drawing of its own: bars and lines from a zero baseline, without axes or gridlines, and Stacked and Horizontal do not apply. The type also picks the loading skeleton. Values: `Bar`, `Line`, `Area`, `Donut`, `Scatter`. |
+| `XLabel` | `string` |  | The title of the horizontal axis, and the header of the time or x column of the table view. The tooltip of a scatter mark names its number with it. |
+| `XValues` | `IReadOnlyList<Double>` |  | Opt-in: the number of each category, which places it along the horizontal axis by value on nice ticks: the x of a Scatter chart, or a numeric axis for a line, area or bar chart. A NaN or infinite number leaves its category out of the drawing. The table view and the CSV export get an x column. null (the default) keeps the even slots of the categories. |
+| `YLabel` | `string` |  | The title of the value axis. |
 
 #### Events
 
@@ -147,13 +235,16 @@ Horizontal bars for a ranking, or a funnel with the conversion rate between step
 | :--- | :--- | :--- | :--- |
 | `Card` | `bool` | `true` | Whether the block draws its own surface (border, background and shadow; only the background in a panels grid). Defaults to true . |
 | `Class` | `string` |  | Classes added to the root element, merged last so they win over the theme. |
+| `Currency` | `string` |  | The ISO 4217 code of the currency ( EUR , USD ) when Format is Currency . The currency of the page culture when null . |
 | `Emphasis` | `DashboardBarsEmphasis` | `DashboardBarsEmphasis.All` | All (the default) colors every bar. First colors the first bar and mutes the others. Values: `All`, `First`. |
-| `Format` | `DashboardFormatPreset` | `DashboardFormatPreset.Number` | How the values are formatted, unless an item supplies its own Meta text. Values: `Number`, `Integer`, `Decimal`, `Compact`, `Percent`, `Ratio`, `Delta`, `Points`, `Signed`. |
+| `Format` | `DashboardFormatPreset` | `DashboardFormatPreset.Number` | How the values are formatted, unless an item supplies its own Meta text. Values: `Number`, `Integer`, `Decimal`, `Compact`, `Percent`, `Ratio`, `Delta`, `Points`, `Signed`, `Currency`. |
+| `Formatter` | `Func<Double, string>` |  | Writes the values instead of Format , as a chart's valueFormatter does, v => v.ToString("0.00 kg") . It is not called for a missing, NaN or infinite value, which shows the placeholder. |
 | `Freshness` | `bool?` |  | Shows an Updated footer built from Source.UpdatedAt . When null , the value of the enclosing KlyDashboardGrid.Freshness applies, or false outside a grid. |
 | `Items` | `IReadOnlyList<DashboardBarItem>` |  | The bars, in display order. |
 | `Limit` | `int?` |  | The maximum number of bars shown. The table view and the CSV export hold the same bars. |
 | `Max` | `Double?` |  | The value that fills a whole bar. Defaults to the largest item. Ignored by the funnel variant. The scale always includes zero: a zero value has no bar and a negative value extends to the left of a zero line. |
 | `Menu` | `bool?` |  | Shows the View as table, Download CSV and Expand buttons in the header once the content is displayed. Download CSV saves the block's table as a CSV file named after the title. When null , the value of the enclosing KlyDashboardGrid.Menu applies, or false outside a grid. |
+| `RenderKey` | `object` |  | Opt-in: a value that changes whenever the data of the block changes, such as a version number your page increments, the UpdatedAt of the source the data comes from, or a record of the values shown. While it is set, a render of the parent (the page that re-renders when any of its sources changes, a timer, an unrelated field) renders the block again only when the key is not equal to the one of the last render ( Object) ), or when its Source changed state, its locale, its culture or its Class changed. The rest of the parameters (the values, the items, the formatter...) are not compared: change the key when they change, or the block keeps showing the previous values. The block always renders for its own events, such as a sort, the table view or the expand dialog. , the default, renders the block on every render of its parent, as Blazor does. A key of a mutable collection compares by reference: pass a version, a date or a record, not the list you change in place. The Updated footer of a card is written when the card renders, so with a key it is refreshed when the source loads again, not by the other renders of the page. |
 | `Source` | `IDashboardSource` |  | The resource whose state drives the block: a skeleton while it loads, an error message with a retry button, then the content. The block does not read Data from it, so pass the data through the other parameters. Without a source the content renders immediately. |
 | `Span` | `int` | `6` | Width of the block in columns of the grid, clamped between 1 and the Columns of the enclosing KlyDashboardGrid (12 outside a grid). Defaults to 6. |
 | `Subtitle` | `string` |  | A secondary line under the title. |

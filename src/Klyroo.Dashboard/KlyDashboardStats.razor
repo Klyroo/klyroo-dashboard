@@ -1,8 +1,8 @@
 @namespace Klyroo.Dashboard
 @using System.Globalization
-@inherits KlyComponentBase
+@inherits KlyDashboardBlockBase
 
-<KlyDashboardCard Source="@Source" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
+<KlyDashboardCard Source="@Source" RenderKey="@CardRenderKey" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
                  IsEmpty="@(Items is not { Count: > 0 })" Skeleton="DashboardSkeletonKind.Stats"
                  Menu="@Menu" Freshness="@Freshness" Tabulate="BuildDataTable" Class="@Class">
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" data-slot="dashboard-stats" data-variant="@Variant.ToString().ToLowerInvariant()">
@@ -21,9 +21,9 @@
                     </div>
                     <div class="flex items-baseline justify-between gap-2">
                         <span class="text-xl font-bold tabular-nums text-(--klyroo-text-highlighted)" data-slot="dashboard-stats-value">
-                            @DashboardFormat.Format(item.Value, item.Format, FormatCulture)
+                            @DashboardFormat.FormatWith(item.Value, item.Formatter, item.Format, FormatCulture, item.Currency, Texts.CompactSuffixes)
                         </span>
-                        @if (item.Delta is { } d)
+                        @if (item.Delta is { } d && double.IsFinite(d))
                         {
                             var good = item.InvertDelta ? d < 0 : d > 0;
                             <span class="text-xs font-semibold tabular-nums @(DashboardDelta.IsZero(d) ? "text-(--klyroo-text-muted)" : good ? "text-(--klyroo-success-text)" : "text-(--klyroo-error-text)")"
@@ -32,7 +32,7 @@
                             </span>
                         }
                     </div>
-                    @if (item.Progress is { } prog)
+                    @if (item.Progress is { } prog && !double.IsNaN(prog))
                     {
                         var pct = Math.Clamp(prog, 0, 100);
                         <div class="h-1.5 w-full overflow-hidden rounded-full bg-(--klyroo-bg-muted)"
@@ -52,6 +52,8 @@
 </KlyDashboardCard>
 
 @code {
+    private protected override IDashboardSource? RenderSource => Source;
+
     private DashboardTexts Texts => Options.Extension<KlyrooDashboardOptions>().ResolveTexts(CurrentLocale.Code);
 
     /// <summary>The resource whose state drives the block: a skeleton while it loads, an error message with a retry button, then the content. The block does not read <c>Data</c> from it, so pass the data through the other parameters. Without a source the content renders immediately.</summary>

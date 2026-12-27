@@ -9,8 +9,14 @@ Task-oriented recipes. They assume the setup from [Getting started](getting-star
 - [Handle failures and skip queries that cannot run](#handle-failures-and-skip-queries-that-cannot-run)
 - [Compare with the previous period](#compare-with-the-previous-period)
 - [Show a sortable table](#show-a-sortable-table)
+- [Draw a chart of thousands of points](#draw-a-chart-of-thousands-of-points)
+- [Plot values over time](#plot-values-over-time)
+- [Show the relation between two measures](#show-the-relation-between-two-measures)
+- [Mark a target, a range or a date on a chart](#mark-a-target-a-range-or-a-date-on-a-chart)
+- [Let users arrange the blocks](#let-users-arrange-the-blocks)
 - [Export a block to CSV](#export-a-block-to-csv)
 - [Refresh on a timer](#refresh-on-a-timer)
+- [Render only the blocks whose data changed](#render-only-the-blocks-whose-data-changed)
 - [Hand the prerendered data to the interactive render](#hand-the-prerendered-data-to-the-interactive-render)
 - [Keep the filters in the URL](#keep-the-filters-in-the-url)
 - [Drill down from a block](#drill-down-from-a-block)
@@ -281,6 +287,164 @@ The kind of a column is a `DashboardTableColumnKind`: `Text`, `Number`, `Delta`,
 
 Clicking a header cycles the sort, by the type of the value: numbers by value, strings ignoring case, dates and other comparable values by value, and the values of a column typed `object` that hold different types by their text. A `Text` column that shows a date or a number formats it with the culture of the page, and its table view and CSV export hold the invariant form (`2026-03-04`, `1234.5`), like the numbers. A text column goes ascending, descending, then unsorted. A numeric column goes descending first. Rows with a `null` value always come last. Sorting happens in the component on the rows you pass, so for a large result set sort and page on the server and leave the table to display one page.
 
+### Show the rows a page at a time
+
+A few hundred rows draw a few thousand cells. Set `PageSize` to draw one page of them, with the page buttons of `KlyPagination` under the table:
+
+```razor
+<KlyDashboardTable Title="Orders" Columns="_columns" Rows="_orders" PageSize="25" @bind-Page="_page" @bind-Sort="_sort" />
+
+@code {
+    private int _page = 1;
+}
+```
+
+The pages split the rows after the sort and `Limit`, and a new sort goes back to page 1 (`PageChanged` reports it). A `Page` past the last page shows the last one, and the buttons appear only once there is more than one page. Their accessible name is `DashboardTexts.TablePages` with the title of the table (`Pages of Orders`), so two paged tables on one page are two distinct landmarks. The bar scale of a `Bar` column and the CSV export still cover every row, not only the page. `PageSize` is opt-in: without it (or with 0) every row is drawn, as before. In the native views, `KlyDashboardTable<TRow>.PageSize`, `Page` (two-way bindable) and the `PageChanged` event do the same.
+
+The rows are still all in memory. For tens of thousands of rows, page on the server: load one page, show it without `PageSize`, and draw your own `KlyPagination` from the total the server returns.
+
+## Draw a chart of thousands of points
+
+Goal: a year of hourly measures in one chart without drawing 8,760 points.
+
+Every category of `KlyDashboardChart` is an element of the drawing, a tooltip, a row of the screen reader table and a point to pick. Set `MaxPoints` to draw at most about that many categories:
+
+```razor
+<KlyDashboardChart Title="Load" Type="DashboardChartType.Line" Categories="_hours" Series="_series" MaxPoints="500" />
+```
+
+Above the limit, the chart keeps the categories the Largest-Triangle-Three-Buckets algorithm picks in each series: the first and the last, then in each bucket of points the one that keeps the shape of the line, so peaks and troughs stay where an "every nth point" sampling would drop them. A run of `NaN` keeps its first point, so a gap stays a gap. With several series, each gets an equal share of the limit and the chart draws the union of their points. `DashboardSampling.LargestTriangleThreeBuckets` and `DashboardSampling.Categories` give you the same indexes for your own drawings.
+
+What is not sampled: the View as table and Download CSV buttons and `Totals` use every category, and a donut draws all its slices. A chart with fewer categories than `MaxPoints` is drawn exactly as without it, so 500 is a safe value for every chart of a page. Without `MaxPoints` (the default) every category is drawn, as before. The native `KlyDashboardChart` of Klyroo.Dashboard.Maui has the same `MaxPoints`.
+
+## Plot values over time
+
+Goal: daily sign-ups where a missing day leaves a gap of its own width, not an even slot.
+
+Give `KlyDashboardChart` the time of each category with `Times`. The bars, lines or areas are then placed at their date and time, with ticks on whole hours, days, weeks, months or years written in the patterns of the culture (`Mar 2`, `Oct 2025`):
+
+```razor
+<KlyDashboardChart Title="Sign-ups" Type="DashboardChartType.Line"
+                   Times="_days" Series="_series" TimeGap="TimeSpan.FromDays(2)" />
+
+@code {
+    private IReadOnlyList<DateTime> _days = [];
+    private IReadOnlyList<DashboardChartSeries> _series = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var rows = await Signups.DailyAsync();
+        _days = rows.Select(r => r.Day.ToDateTime(TimeOnly.MinValue)).ToList();
+        _series = [new("signups", "Sign-ups", rows.Select(r => (double)r.Count).ToList())];
+    }
+}
+```
+
+`Categories` become optional: give them to name the rows (in the table view and in `OnSelect`), or leave them out and each row is named by its time. `TimeGap` breaks a line or an area between two days farther apart than it, so a week without data shows as a hole rather than a straight line. The table view and Download CSV write each time in ISO 8601 (`2026-03-02`, or `2026-03-02T09:30:00` when a time has a time of day). `MaxPoints` samples a time chart as it does any other. The compact drawing (a bar chart with a line series, or with `ShowLabels`) and a donut keep their even slots.
+
+`XValues` does the same with a number per category, on nice ticks: a line of a measure against a temperature or a distance, for instance.
+
+## Show the relation between two measures
+
+Goal: one dot per product, its price across and its sales up, sized by its stock.
+
+Set `Type="DashboardChartType.Scatter"` and give the x of each point with `XValues` (or `Times`); each series gives the y. `Sizes` on a series turns its dots into bubbles whose area grows with the size:
+
+```razor
+<KlyDashboardChart Title="Price and sales" Type="DashboardChartType.Scatter"
+                   Categories="_names" XValues="_prices" XLabel="Price" YLabel="Units sold"
+                   Series="_series" MaxPoints="1000" />
+
+@code {
+    private IReadOnlyList<string> _names = [];
+    private IReadOnlyList<double> _prices = [];
+    private IReadOnlyList<DashboardChartSeries> _series = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var products = await Catalog.ProductsAsync();
+        _names = products.Select(p => p.Name).ToList();
+        _prices = products.Select(p => (double)p.Price).ToList();
+        _series = [new("sold", "Units sold", products.Select(p => (double)p.Sold).ToList()) { Sizes = products.Select(p => (double)p.Stock).ToList() }];
+    }
+}
+```
+
+The tooltip, the arrow keys, `OnSelect` (the dot nearest the pointer) and the screen reader table work as on the other charts; the table view and the CSV add an `x` column and a `Size of` column (`DashboardTexts.ColumnSizeOf`). A dot whose x or y is not a number is left out. Several series share the x of each category: give a series `NaN` where it has no point.
+
+Every dot is an element of the page. The Largest-Triangle-Three-Buckets sampling of a line does not fit a cloud, so above `MaxPoints` a scatter chart draws an even sample (every k-th point) plus the smallest and the largest point of each measure, so the extent of the cloud stays (`DashboardSampling.Spread`). Keep it near a thousand points; past that, aggregate the data (bins, a heat map) before you chart it.
+
+## Mark a target, a range or a date on a chart
+
+Goal: a target line, the normal range as a band, and the day of a release.
+
+`References` draws lines and bands on the value axis, `IndexReferences` across the categories. A band lies behind the series and a dashed line over them, with its label at the end. The value axis stretches to include every reference, so a target above the data is still shown, and the chart names them with their values after its description for a screen reader:
+
+```razor
+<KlyDashboardChart Title="Response time" Type="DashboardChartType.Line" Times="_days" Series="_series"
+                   References="_targets" IndexReferences="_events" />
+
+@code {
+    private readonly IReadOnlyList<DashboardChartReference> _targets =
+    [
+        new(300, "Target") { Color = "error" },
+        new(80, "Normal") { To = 200, Color = "success" },
+    ];
+
+    private readonly IReadOnlyList<DashboardChartIndexReference> _events =
+    [
+        new() { Time = new DateTime(2026, 3, 2), Label = "Release" },
+        new() { Time = new DateTime(2026, 3, 7), ToTime = new DateTime(2026, 3, 8), Label = "Weekend" },
+    ];
+}
+```
+
+Give an index reference the position the axis uses: `Time` on a chart with `Times`, `X` with `XValues`, `Category` otherwise (it sits in the middle of that category). One whose position is not on the axis is left out. `Color` takes a Klyroo color name (`success`, `warning`, `chart-3`); neutral by default. The compact drawing and a donut have no value axis and draw no references.
+
+The native `KlyDashboardChart` of Klyroo.Dashboard.Maui has the same `Times`, `XValues`, `TimeGap`, `Sizes`, `References` and `IndexReferences`.
+
+## Let users arrange the blocks
+
+Goal: each user drags and resizes the blocks of their dashboard, and finds them where they left them.
+
+Wrap each block in a `KlyDashboardGridItem` with an `Id`, and give the grid a `Layout` and `Editable`. Bind the layout to keep what the user does, and save it as JSON:
+
+```razor
+<KlyDashboardGrid @bind-Layout="_layout" @bind-Layout:after="SaveAsync" Editable="_editing">
+    <KlyDashboardGridItem Id="revenue" Label="Revenue" W="4" H="2" MinW="3">
+        <KlyDashboardStat Label="Revenue" Source="_summary" Value="_summary.Data?.Revenue" />
+    </KlyDashboardGridItem>
+    <KlyDashboardGridItem Id="trend" Label="Monthly revenue" W="8" H="4">
+        <KlyDashboardChart Title="Monthly revenue" Source="_monthly" Categories="_months" Series="_series" />
+    </KlyDashboardGridItem>
+    <KlyDashboardGridItem Id="regions" Label="Regions" W="12" H="4" Static="true">
+        <KlyDashboardTable TRow="RegionSales" Title="Regions" Columns="_columns" Rows="_regions.Data" />
+    </KlyDashboardGridItem>
+</KlyDashboardGrid>
+
+@code {
+    private DashboardLayout? _layout;
+    private bool _editing;
+
+    protected override async Task OnInitializedAsync() =>
+        _layout = await Preferences.GetAsync("layout") is { } json ? DashboardLayout.FromJson(json) : null;
+
+    private Task SaveAsync() => Preferences.SetAsync("layout", _layout!.ToJson());
+}
+```
+
+The layout counts in cells: `X` and `Y` from 0, `W` columns of the grid's `Columns` (12) and `H` rows of `RowHeight` pixels (80). A block the layout does not name yet takes the first place where the `W` and `H` of its item fit, so a new block appears without a migration of the saved layouts; a saved block that is no longer on the page is dropped. `MinW`, `MinH`, `MaxW` and `MaxH` bound the resize, and a `Static` block holds its place while the others flow around it.
+
+How the user moves a block:
+
+- **Pointer**: drag the handle at the top of the block to move it, drag its bottom corner to resize it. The other blocks move out of the way while you drag, and every block moves up as far as it can.
+- **Keyboard**: Tab to the handle (named Move Revenue, with the instructions as its description), press Enter or Space to pick the block up, then the arrow keys move it and Shift with the arrow keys resizes it. Enter or Space drops it; Escape puts it back. Each step is announced (`Revenue moved to column 3, row 1.`).
+- **Single taps**: picking a block up shows buttons to move it a cell left, right, up or down (a step down onto the block below goes past it, since a single row would float back up), to make it wider, narrower, taller or shorter, and Done. No drag is ever needed, as WCAG 2.5.7 asks.
+
+`LayoutChanged` is raised once, when the block is dropped, with the whole layout. In a right-to-left page the columns count from the right and the arrows follow what they show. The `Breakpoints` reflow the layout for a narrow grid (one column below 640 pixels by default, measured on the grid, not the window); a reflowed layout is shown without handles, since the user arranges the full one. The JavaScript is the `attachGrid` of `klyroo-dashboard.js`: it turns the pointer into cells and measures the grid, and the grid removes it when it is disposed. Without an interactive render mode the layout is shown and nothing moves.
+
+With a layout, the blocks come in the page in the order of the layout, by row and then by column from the start of the line, so a screen reader reads them and Tab reaches them in the order the screen shows (WCAG 1.3.2 and 2.4.3). When a block moves, the page moves its elements rather than building them again, and after an arrow key or a step button the focus stays on the button pressed, so the user can keep moving the block. A grid without `Layout` or `Editable` keeps the order of the markup. The native grid of Klyroo.Dashboard.Maui has the same layout, with a drag and step buttons: see [its README](https://github.com/klyroo/klyroo-dashboard/blob/main/src/Klyroo.Dashboard.Maui/README.md#let-users-arrange-the-blocks).
+
 ## Export a block to CSV
 
 Goal: let the user download the content of a block.
@@ -358,6 +522,43 @@ Goal: keep a wall display up to date.
 `AutoRefresh` is a number of seconds: a positive value starts a timer that calls `RefreshAsync`, and `0` stops it. A tick waits for its refresh to finish, so the timer never stacks refreshes, and it resumes on the synchronization context that set the value, so in Blazor the refresh runs on the renderer like a click would. Disposing the controller stops the timer and cancels the loads in progress, which is why the page implements `IDisposable`: without it the timer keeps the controller alive after the user leaves, and a prerendered page would leave one timer behind on the server.
 
 A refresh of data that is already loaded keeps the old data on screen, shows a thin progress bar on the card while it runs, and `Freshness="true"` adds an `Updated ... ago` footer. A resource that failed on the previous tick goes through `Loading` again. In tests, pass a fake `TimeProvider` to the `DashboardController` constructor to drive the timer.
+
+## Render only the blocks whose data changed
+
+Goal: a large page where one source refreshing does not draw every block again.
+
+`KlyDashboardPage` renders again whenever its controller raises `Changed`, which happens on every state change of every source (a load starts, a load ends, a filter moves). By default every block renders with it, as Blazor does for any child whose parameters are not all primitive. On a page of twenty blocks, a background source that refreshes every 30 seconds draws the twenty blocks, their charts and their tables each time.
+
+Give a block a `RenderKey` that changes whenever its data changes. A render of the page then skips the block while its key is equal to the one of its last render:
+
+```razor
+<KlyDashboardGrid>
+    <KlyDashboardStat Source="_summary" RenderKey="_summary.UpdatedAt"
+                      Label="Revenue" Value="_summary.Data?.Revenue" Format="DashboardFormatPreset.Currency" />
+    <KlyDashboardChart Source="_trend" RenderKey="_trend.UpdatedAt"
+                       Title="Trend" Categories="_trend.Data?.Months" Series="_trend.Data?.Series" />
+    <KlyDashboardTable TRow="RegionSales" RenderKey="_regionsVersion"
+                       Title="Regions" Columns="_columns" Rows="_regions" />
+</KlyDashboardGrid>
+
+@code {
+    private int _regionsVersion;
+
+    private void ReplaceRegions(IReadOnlyList<RegionSales> rows)
+    {
+        _regions = rows;
+        _regionsVersion++;
+    }
+}
+```
+
+- The key is compared with `Equals`: a number, a date, a string or a record of the values shown. A list you change in place compares by reference and never changes; use a version.
+- The block still renders when its `Source` changes state (loading, error, refreshing, loaded), when the locale, the culture or its `Class` changes, and for its own events: a sort, the table view, the expand dialog. Its card follows the layout of the grid (`Columns`, `Variant`, `Menu`, `Freshness`).
+- The other parameters are not compared. Change the key whenever the values, the items, the formatter or the title change, or the block keeps showing the previous ones. `UpdatedAt` of the source the data comes from is the usual key: it changes with every successful load.
+- The `Updated ... ago` footer of `Freshness` is written when the card renders; with a key it moves on with each load of the source, not with the other renders of the page.
+- Without `RenderKey` (the default) nothing changes. `KlyDashboardCard` takes a `RenderKey` too, for a card with your own content.
+
+The native views of Klyroo.Dashboard.Maui do not need it: a block rebuilds its content only when one of its own properties changes.
 
 ## Hand the prerendered data to the interactive render
 
@@ -521,6 +722,12 @@ builder.Services.AddKlyrooDashboard(o => o
 ```
 
 A text that holds a number or a name is a function (`RelativeMinutes`, `ClearFilter`, `Updated`), so a language chooses its own plural forms and word order. The sets become read-only the first time a component renders, and `Texts` then throws `InvalidOperationException`.
+
+The suffixes of the compact numbers are texts too: `CompactSuffixes` holds the ones of thousands, millions, billions and trillions, written right after the number (`12.5K` in English, `12,5 k` and `3,4 Md` in French, `12,5 Tsd.` in German, `4,2 млн` in Russian). Give a suffix its leading no-break space (`"\u00a0k"`) where the language sets one. Japanese and Chinese keep `K`, `M`, `B` and `T`: they group digits by ten thousand (万, 億), which a step of 1,000 cannot write. Outside a block, `DashboardFormat.FormatCompact(value, culture, DashboardLocales.Fr.CompactSuffixes)` and the `Format` overload that takes `compactSuffixes` write the same text.
+
+```csharp
+builder.Services.AddKlyrooDashboard(o => o.Texts("en", t => t with { CompactSuffixes = ["k", "M", "G", "T"] }));
+```
 
 Text you pass to the blocks (titles, labels, filter options) is never translated. `DashboardFormat.FormatRelativeTime` is English unless you pass the words: `DashboardFormat.FormatRelativeTime(at, now, DashboardLocales.Fr.RelativeTime)`. The options `DashboardFilterControl` creates for a `Boolean` or `Comparison` filter (`Yes`, `No`, `No comparison`, ...) are built in `Klyroo.Dashboard.Core`, which has no locale: pass your own `items` to translate them.
 

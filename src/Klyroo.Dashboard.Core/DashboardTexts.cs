@@ -64,10 +64,10 @@ public sealed record DashboardTexts
 
     // Card
 
-    /// <summary>The button that shows the block as a table (<c>"View as table"</c>).</summary>
+    /// <summary>The toggle button that shows the block as a table (<c>"View as table"</c>). It keeps this name while the table is shown; <c>aria-pressed</c> tells the state.</summary>
     public string ViewAsTable { get; init; } = "View as table";
 
-    /// <summary>The button that returns from the table view to the block (<c>"Hide table"</c>).</summary>
+    /// <summary>The button that returns from the table view to the block (<c>"Hide table"</c>). The native card of <c>Klyroo.Dashboard.Maui</c> shows it; the Blazor card keeps <see cref="ViewAsTable"/> on its toggle button.</summary>
     public string HideTable { get; init; } = "Hide table";
 
     /// <summary>The button that saves the block as a CSV file (<c>"Download CSV"</c>).</summary>
@@ -123,6 +123,9 @@ public sealed record DashboardTexts
     /// <summary>The goal line of a Stat, given the formatted goal (<c>"Goal 1,000"</c>).</summary>
     public Func<string, string> Goal { get; init; } = value => $"Goal {value}";
 
+    /// <summary>The text alternative of the sparkline of a Stat, given its first, last and highest points, formatted (<c>"Trend from 10 to 14, highest 16"</c>).</summary>
+    public Func<string, string, string, string> Trend { get; init; } = (first, last, highest) => $"Trend from {first} to {last}, highest {highest}";
+
     /// <summary>The caption of a Stat compared with a previous value, given the formatted value (<c>"vs 900 previous period"</c>).</summary>
     public Func<string, string> VersusPrevious { get; init; } = value => $"vs {value} previous period";
 
@@ -143,6 +146,72 @@ public sealed record DashboardTexts
 
     /// <summary>The tooltip of the copy button of a Details row (<c>"Copy"</c>).</summary>
     public string Copy { get; init; } = "Copy";
+
+    /// <summary>
+    /// The suffixes of the <c>Compact</c> format and of the large values of the <c>Number</c> format, for thousands, millions, billions and trillions (<c>K</c>, <c>M</c>, <c>B</c>,
+    /// <c>T</c>: <c>12.5K</c>). A suffix is written right after the number, so give it the no-break space the language puts before it (<c>"\u00a0k"</c> in French gives
+    /// <c>12,5 k</c>). Four suffixes; the number is always divided by 1,000 per step.
+    /// </summary>
+    public IReadOnlyList<string> CompactSuffixes { get; init; } = ["K", "M", "B", "T"];
+
+    /// <summary>The accessible name of the page buttons of a Table with <c>PageSize</c>, given the title of the table (<c>"Pages of Regions"</c>). A table without a title uses the name of the pagination of Klyroo.UI.</summary>
+    public Func<string, string> TablePages { get; init; } = title => $"Pages of {title}";
+
+    // A grid whose blocks the user moves and resizes (KlyDashboardGrid with Editable)
+
+    /// <summary>The accessible name of the handle that picks up a block, given its label (<c>"Move Revenue"</c>).</summary>
+    public Func<string, string> MoveBlock { get; init; } = label => $"Move {label}";
+
+    /// <summary>How to move and resize a block with the keyboard, read with the handle.</summary>
+    public string LayoutInstructions { get; init; } = "Press Enter to pick up the block. Then use the arrow keys to move it, Shift and the arrow keys to resize it, Enter to drop it and Escape to cancel.";
+
+    /// <summary>Announced when a block is picked up, given its label (<c>"Revenue picked up."</c>).</summary>
+    public Func<string, string> BlockGrabbed { get; init; } = label => $"{label} picked up.";
+
+    /// <summary>Announced after a move, given the label, the column and the row, counted from 1 (<c>"Revenue moved to column 3, row 2."</c>).</summary>
+    public Func<string, string, string, string> BlockMoved { get; init; } = (label, column, row) => $"{label} moved to column {column}, row {row}.";
+
+    /// <summary>Announced after a resize, given the label, the width in columns and the height in rows (<c>"Revenue resized to 6 columns by 4 rows."</c>).</summary>
+    public Func<string, string, string, string> BlockResized { get; init; } = (label, width, height) => $"{label} resized to {width} {(width == "1" ? "column" : "columns")} by {height} {(height == "1" ? "row" : "rows")}.";
+
+    /// <summary>Announced when a block is dropped, given the label, the column and the row, counted from 1 (<c>"Revenue dropped at column 3, row 2."</c>).</summary>
+    public Func<string, string, string, string> BlockDropped { get; init; } = (label, column, row) => $"{label} dropped at column {column}, row {row}.";
+
+    /// <summary>Announced when a move is canceled with Escape, given the label (<c>"Move of Revenue canceled."</c>).</summary>
+    public Func<string, string> BlockMoveCanceled { get; init; } = label => $"Move of {label} canceled.";
+
+    /// <summary>The button that moves a picked-up block one column to the left (<c>"Move left"</c>).</summary>
+    public string MoveLeft { get; init; } = "Move left";
+
+    /// <summary>The button that moves a picked-up block one column to the right (<c>"Move right"</c>).</summary>
+    public string MoveRight { get; init; } = "Move right";
+
+    /// <summary>The button that moves a picked-up block one row up (<c>"Move up"</c>).</summary>
+    public string MoveUp { get; init; } = "Move up";
+
+    /// <summary>The button that moves a picked-up block one row down (<c>"Move down"</c>).</summary>
+    public string MoveDown { get; init; } = "Move down";
+
+    /// <summary>The button that makes a picked-up block one column wider (<c>"Wider"</c>).</summary>
+    public string Wider { get; init; } = "Wider";
+
+    /// <summary>The button that makes a picked-up block one column narrower (<c>"Narrower"</c>).</summary>
+    public string Narrower { get; init; } = "Narrower";
+
+    /// <summary>The button that makes a picked-up block one row taller (<c>"Taller"</c>).</summary>
+    public string Taller { get; init; } = "Taller";
+
+    /// <summary>The button that makes a picked-up block one row shorter (<c>"Shorter"</c>).</summary>
+    public string Shorter { get; init; } = "Shorter";
+
+    /// <summary>The button that drops a picked-up block where it is (<c>"Done"</c>).</summary>
+    public string DoneMoving { get; init; } = "Done";
+
+    /// <summary>The button that puts a picked-up block back where it was (<c>"Cancel"</c>). The native grid of <c>Klyroo.Dashboard.Maui</c> shows it; in the Blazor grid the Escape key does it.</summary>
+    public string CancelMoving { get; init; } = "Cancel";
+
+    /// <summary>What the button that picks up a block does, read after its name in the native grid of <c>Klyroo.Dashboard.Maui</c>. The Blazor grid reads <see cref="LayoutInstructions"/>.</summary>
+    public string LayoutButtonHint { get; init; } = "Shows the buttons that move and resize the block.";
 
     // Relative times (the freshness lines and the times of a Feed)
 
@@ -202,8 +271,11 @@ public sealed record DashboardTexts
     /// <summary>The description column of List, Feed and Alerts (<c>"Description"</c>).</summary>
     public string ColumnDescription { get; init; } = "Description";
 
-    /// <summary>The time column of a Feed (<c>"Time"</c>).</summary>
+    /// <summary>The time column of a Feed, and of a Chart placed by its <c>Times</c> without an <c>XLabel</c> (<c>"Time"</c>).</summary>
     public string ColumnTime { get; init; } = "Time";
+
+    /// <summary>The column of the bubble sizes of a series of a scatter Chart, given the label of the series (<c>"Size of Revenue"</c>).</summary>
+    public Func<string, string> ColumnSizeOf { get; init; } = label => $"Size of {label}";
 
     /// <summary>The event column of a Feed (<c>"Event"</c>).</summary>
     public string ColumnEvent { get; init; } = "Event";

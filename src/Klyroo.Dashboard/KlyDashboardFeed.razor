@@ -1,8 +1,8 @@
 @namespace Klyroo.Dashboard
 @using System.Globalization
-@inherits KlyComponentBase
+@inherits KlyDashboardBlockBase
 
-<KlyDashboardCard Source="@Source" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
+<KlyDashboardCard Source="@Source" RenderKey="@CardRenderKey" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
                  IsEmpty="@(Items is not { Count: > 0 })" Skeleton="DashboardSkeletonKind.Feed"
                  Menu="@Menu" Freshness="@Freshness" Tabulate="BuildDataTable" Class="@Class">
     <div class="flex flex-col gap-3" data-slot="dashboard-feed">
@@ -46,6 +46,8 @@
 </KlyDashboardCard>
 
 @code {
+    private protected override IDashboardSource? RenderSource => Source;
+
     private DashboardTexts Texts => Options.Extension<KlyrooDashboardOptions>().ResolveTexts(CurrentLocale.Code);
 
     /// <summary>The resource whose state drives the block: a skeleton while it loads, an error message with a retry button, then the content. The block does not read <c>Data</c> from it, so pass the data through the other parameters. Without a source the content renders immediately.</summary>
@@ -58,7 +60,7 @@
     [Parameter] public IReadOnlyList<DashboardFeedItem>? Items { get; set; }
     /// <summary>Inserts a heading (<c>Today</c>, <c>Yesterday</c> or an ISO date) when the day changes. Defaults to <see langword="true"/>.</summary>
     [Parameter] public bool GroupByDay { get; set; } = true;
-    /// <summary>The reference moment for the day headings and the relative times. The current UTC time when <see langword="null"/>; set it to get deterministic output in tests.</summary>
+    /// <summary>The reference moment for the day headings and the relative times. The current UTC time when <see langword="null"/>; set it to get deterministic output in tests. The day headings follow its offset: pass the current time with the offset of the user (<c>TimeProvider.GetLocalNow()</c> in a WebAssembly app, or the offset the browser reports) to group the events by the user's days instead of UTC days.</summary>
     [Parameter] public DateTimeOffset? Now { get; set; }
     /// <summary>The maximum number of events shown. The table view and the CSV export hold the same events.</summary>
     [Parameter] public int? Limit { get; set; }
@@ -90,10 +92,13 @@
         return new DashboardDataTable(cols, rows);
     }
 
+    // The days are those of the offset of Now (UTC when Now is not set), so an event at 23:30 in Paris is under the day it happened there
+    // when Now carries the offset of Paris, not under the next day of UTC.
     private string DayHeading(DateTimeOffset time)
     {
-        var now = (Now ?? DateTimeOffset.UtcNow).UtcDateTime.Date;
-        var d = time.UtcDateTime.Date;
+        var reference = Now ?? DateTimeOffset.UtcNow;
+        var now = reference.Date;
+        var d = time.ToOffset(reference.Offset).Date;
         if (d == now) return Texts.Today;
         if (d == now.AddDays(-1)) return Texts.Yesterday;
         return d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

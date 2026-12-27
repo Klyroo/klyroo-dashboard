@@ -38,7 +38,7 @@ public sealed class LocalizationTests : BunitContext
         Assert.Equal("Télécharger en CSV", fr.Find("[data-slot=dashboard-card-csv]").TextContent.Trim());
         Assert.Equal("Agrandir", fr.Find("[data-slot=dashboard-card-expand]").TextContent.Trim());
         fr.Find("[data-slot=dashboard-card-table-toggle]").Click();
-        Assert.Equal("Masquer le tableau", fr.Find("[data-slot=dashboard-card-table-toggle]").TextContent.Trim());
+        Assert.Equal("Afficher en tableau", fr.Find("[data-slot=dashboard-card-table-toggle]").TextContent.Trim());
         Assert.Equal("Libellé", fr.Find("[data-slot=dashboard-data-table] th").TextContent.Trim());
 
         var empty = InLocale<KlyDashboardBars>(KlyLocales.Fr, p => p.Add(x => x.Items, []));
@@ -177,7 +177,9 @@ public sealed class LocalizationTests : BunitContext
                     string s => new[] { s },
                     Func<int, string> f => new[] { f(1), f(2), f(5), f(11), f(21) },
                     Func<string, string> f => new[] { f("Region") },
+                    Func<string, string, string, string> f => new[] { f("1", "2", "3") },
                     DashboardRelativeTimeTexts => ["ok"],
+                    IReadOnlyList<string> list => list.Count == 4 ? list.ToArray() : throw new InvalidOperationException($"{code}.{property.Name} holds {list.Count} entries."),
                     _ => throw new InvalidOperationException($"{property.Name} has an unexpected type."),
                 };
                 Assert.All(shown, s => Assert.False(string.IsNullOrWhiteSpace(s), $"{code}.{property.Name}"));
@@ -205,6 +207,8 @@ public sealed class LocalizationTests : BunitContext
                     string s => new[] { s },
                     Func<int, string> f => new[] { f(1), f(5) },
                     Func<string, string> f => new[] { f("Region") },
+                    Func<string, string, string, string> f => new[] { f("1", "2", "3") },
+                    IReadOnlyList<string> list => list.ToArray(),
                     _ => [],
                 };
                 Assert.All(shown, s => Assert.DoesNotContain("\\u", s));

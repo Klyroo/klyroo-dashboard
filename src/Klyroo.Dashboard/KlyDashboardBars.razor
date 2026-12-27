@@ -1,8 +1,8 @@
 @namespace Klyroo.Dashboard
 @using System.Globalization
-@inherits KlyComponentBase
+@inherits KlyDashboardBlockBase
 
-<KlyDashboardCard Source="@Source" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
+<KlyDashboardCard Source="@Source" RenderKey="@CardRenderKey" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
                  IsEmpty="@(Items is not { Count: > 0 })"
                  Skeleton="@(IsFunnel ? DashboardSkeletonKind.Funnel : DashboardSkeletonKind.Bars)"
                  Menu="@Menu" Freshness="@Freshness" Tabulate="BuildDataTable" Class="@Class">
@@ -17,9 +17,7 @@
             {
                 var idx = i;
                 var item = visible[i];
-                var funnelNote = IsFunnel
-                    ? (i == 0 ? Texts.FunnelBase : (Items[i - 1].Value > 0 ? Texts.FunnelStep((int)Math.Round(item.Value / Items[i - 1].Value * 100)) : DashboardFormat.MissingValue))
-                    : null;
+                var funnelNote = IsFunnel ? (i == 0 ? Texts.FunnelBase : FunnelStep(Items[i - 1].Value, item.Value)) : null;
 
                 @RenderRow(item, idx, lo, hi, funnelNote)
             }
@@ -28,6 +26,8 @@
 </KlyDashboardCard>
 
 @code {
+    private protected override IDashboardSource? RenderSource => Source;
+
     private DashboardTexts Texts => Options.Extension<KlyrooDashboardOptions>().ResolveTexts(CurrentLocale.Code);
 
     /// <summary>The resource whose state drives the block: a skeleton while it loads, an error message with a retry button, then the content. The block does not read <c>Data</c> from it, so pass the data through the other parameters. Without a source the content renders immediately.</summary>
@@ -40,6 +40,10 @@
     [Parameter] public IReadOnlyList<DashboardBarItem>? Items { get; set; }
     /// <summary>How the values are formatted, unless an item supplies its own <c>Meta</c> text.</summary>
     [Parameter] public DashboardFormatPreset Format { get; set; } = DashboardFormatPreset.Number;
+    /// <summary>Writes the values instead of <see cref="Format"/>, as a chart's <c>valueFormatter</c> does, <c>v =&gt; v.ToString("0.00 kg")</c>. It is not called for a missing, <c>NaN</c> or infinite value, which shows the placeholder.</summary>
+    [Parameter] public Func<double, string>? Formatter { get; set; }
+    /// <summary>The ISO 4217 code of the currency (<c>EUR</c>, <c>USD</c>) when <see cref="Format"/> is <see cref="DashboardFormatPreset.Currency"/>. The currency of the page culture when <see langword="null"/>.</summary>
+    [Parameter] public string? Currency { get; set; }
     /// <summary>The value that fills a whole bar. Defaults to the largest item. Ignored by the funnel variant. The scale always includes zero: a zero value has no bar and a negative value extends to the left of a zero line.</summary>
     [Parameter] public double? Max { get; set; }
     /// <summary>The maximum number of bars shown. The table view and the CSV export hold the same bars.</summary>
@@ -62,6 +66,14 @@
 
     private bool IsFunnel => Variant == DashboardBarsVariant.Funnel;
 
+    // The share of the previous step, or the missing-value placeholder when it is not a number: a previous step of zero or below, or a NaN or infinite
+    // value, which would otherwise be cast to an integer such as 0% or -2147483648%.
+    private string FunnelStep(double previous, double value)
+    {
+        var share = value / previous * 100;
+        return previous > 0 && double.IsFinite(share) ? Texts.FunnelStep((int)Math.Round(share)) : DashboardFormat.MissingValue;
+    }
+
     // The row is a button when OnSelect is handled, so the keyboard reaches it; its content is spans, which a button may hold.
     private RenderFragment RenderRow(DashboardBarItem item, int idx, double lo, double hi, string? funnelNote) => __builder =>
     {
@@ -82,7 +94,7 @@
                         <span class="text-[11px] text-(--klyroo-text-muted)" data-slot="dashboard-funnel-note">@funnelNote</span>
                     }
                     <span class="font-semibold text-(--klyroo-text-highlighted)" data-slot="dashboard-bar-value">
-                        @(item.Meta ?? DashboardFormat.Format(item.Value, Format, FormatCulture))
+                        @(item.Meta ?? FormatValue(item.Value))
                     </span>
                 </span>
             </span>
@@ -133,4 +145,7 @@
         }).ToList();
         return new DashboardDataTable(cols, rows);
     }
+
+    // A value of the block, written by Formatter when there is one, else by Format.
+    private string FormatValue(double? value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency, Texts.CompactSuffixes);
 }

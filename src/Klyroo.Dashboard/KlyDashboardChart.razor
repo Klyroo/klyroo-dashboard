@@ -1,27 +1,32 @@
 @namespace Klyroo.Dashboard
 @using System.Globalization
-@inherits KlyComponentBase
+@inherits KlyDashboardBlockBase
 
-<KlyDashboardCard Source="@Source" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
-                 IsEmpty="@(Categories is not { Count: > 0 } || Series is not { Count: > 0 })"
-                 Skeleton="@(Type == DashboardChartType.Donut ? DashboardSkeletonKind.Donut : Type is DashboardChartType.Line or DashboardChartType.Area ? DashboardSkeletonKind.Lines : DashboardSkeletonKind.Bars)"
+<KlyDashboardCard Source="@Source" RenderKey="@CardRenderKey" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
+                 IsEmpty="@(Rows.Count == 0 || Series is not { Count: > 0 })"
+                 Skeleton="@(Type == DashboardChartType.Donut ? DashboardSkeletonKind.Donut : Type is DashboardChartType.Line or DashboardChartType.Area or DashboardChartType.Scatter ? DashboardSkeletonKind.Lines : DashboardSkeletonKind.Bars)"
                  Menu="@Menu" Freshness="@Freshness" Tabulate="BuildDataTable" Class="@Class">
     <div class="flex flex-col gap-3" data-slot="dashboard-chart" data-type="@TypeName">
-        @if (Categories is { Count: > 0 } && Series is { Count: > 0 })
+        @if (Rows is { Count: > 0 } rows && Series is { Count: > 0 })
         {
+            // Above MaxPoints the drawing shows the rows the sampling keeps; the totals and the table view keep every row.
+            var kept = rows.Drawn(Series, MaxPoints, Type);
+            var drawnRows = rows.Take(kept);
+            var drawnSeries = DashboardChartRows.Take(Series, kept, rows.Count);
+            var drawnCategories = Enumerable.Range(0, drawnRows.Count).Select(drawnRows.Label).ToList();
             @if (UsesCompactDrawing)
             {
-                @RenderCompact(Categories, Series)
+                @RenderCompact(drawnCategories, drawnSeries)
             }
             else
             {
-                @RenderChart(Categories, Series)
+                @RenderChart(drawnRows, drawnCategories, drawnSeries)
             }
 
             @* KlyChart reports the pick of a bar, point or slice itself; only the compact drawing, which KlyChart does not draw, keeps a group of buttons. *@
             @if (OnSelect.HasDelegate && UsesCompactDrawing)
             {
-                @RenderSelection(Categories, Series)
+                @RenderSelection(drawnCategories, drawnSeries)
             }
 
             @if (Totals != DashboardChartTotals.None)
@@ -29,15 +34,14 @@
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-(--klyroo-border) pt-2 text-xs" data-slot="dashboard-chart-totals">
                     @foreach (var s in Series.Where(s => !s.IsComparison))
                     {
-                        // A NaN or infinite value is a gap: it is in neither the sum nor the average.
+                        // A NaN or infinite value is a gap: it is in neither the sum nor the average. A series of gaps has no total.
                         var finite = s.Values.Where(double.IsFinite).ToList();
-                        double? totalVal = Totals == DashboardChartTotals.Average
-                            ? (finite.Count > 0 ? finite.Average() : null)
-                            : finite.Sum();
+                        double? totalVal = finite.Count == 0 ? null
+                            : Totals == DashboardChartTotals.Average ? finite.Average() : finite.Sum();
                         <div class="flex items-baseline gap-1.5" data-slot="dashboard-chart-total">
                             <span class="text-(--klyroo-text-muted)">@s.Label:</span>
                             <span class="font-bold tabular-nums text-(--klyroo-text-highlighted)">
-                                @DashboardFormat.Format(totalVal, Format, FormatCulture)
+                                @DashboardFormat.FormatWith(totalVal, Formatter, Format, FormatCulture, Currency, Texts.CompactSuffixes)
                             </span>
                         </div>
                     }
@@ -48,6 +52,8 @@
 </KlyDashboardCard>
 
 @code {
+    private protected override IDashboardSource? RenderSource => Source;
+
     // Series and slice colors: the chart tokens of Klyroo.UI (--klyroo-chart-1..6, which fall back to the semantic colors), then neutral.
     private static readonly string[] Palette = ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "chart-6", "neutral"];
 
@@ -59,16 +65,52 @@
     [Parameter] public string? Title { get; set; }
     /// <summary>A secondary line under the title.</summary>
     [Parameter] public string? Subtitle { get; set; }
-    /// <summary>The chart type: <see cref="DashboardChartType.Bar"/> (the default) draws one bar per series in each category, side by side; <see cref="DashboardChartType.Line"/> draws every series as a line; <see cref="DashboardChartType.Area"/> draws every series as a line with the area under it filled; <see cref="DashboardChartType.Donut"/> draws the first series that is not a comparison as a ring of slices, one per category, with the total in the middle. The drawing is <c>KlyChart</c> of Klyroo.UI: value and category axes, gridlines, a tooltip that follows the pointer and the arrow keys, a bar or a line that starts at zero (a zero value has no bar, a negative value goes below the axis), and a data table for screen readers. In a bar chart, a series whose <c>Type</c> is <see cref="DashboardChartSeriesType.Line"/> is drawn as a line over the bars, but <c>KlyChart</c> cannot mix the two, so such a chart (and a chart with <see cref="ShowLabels"/>) uses a compact drawing of its own: bars and lines from a zero baseline, without axes or gridlines, and <see cref="Stacked"/> and <see cref="Horizontal"/> do not apply. The type also picks the loading skeleton.</summary>
+    /// <summary>The chart type: <see cref="DashboardChartType.Bar"/> (the default) draws one bar per series in each category, side by side; <see cref="DashboardChartType.Line"/> draws every series as a line; <see cref="DashboardChartType.Area"/> draws every series as a line with the area under it filled; <see cref="DashboardChartType.Donut"/> draws the first series that is not a comparison as a ring of slices, one per category, with the total in the middle; <see cref="DashboardChartType.Scatter"/> draws one mark per value, placed by the <see cref="XValues"/> or <see cref="Times"/> of its category across and its value up (bubbles for a series with <c>Sizes</c>). The drawing is <c>KlyChart</c> of Klyroo.UI: value and category axes, gridlines, a tooltip that follows the pointer and the arrow keys, a bar or a line that starts at zero (a zero value has no bar, a negative value goes below the axis), and a data table for screen readers. In a bar chart, a series whose <c>Type</c> is <see cref="DashboardChartSeriesType.Line"/> is drawn as a line over the bars, but <c>KlyChart</c> cannot mix the two, so such a chart (and a chart with <see cref="ShowLabels"/>) uses a compact drawing of its own: bars and lines from a zero baseline, without axes or gridlines, and <see cref="Stacked"/> and <see cref="Horizontal"/> do not apply. The type also picks the loading skeleton.</summary>
     [Parameter] public DashboardChartType Type { get; set; } = DashboardChartType.Bar;
-    /// <summary>The labels of the horizontal axis, one per category, or the slices of a donut.</summary>
+    /// <summary>The labels of the horizontal axis, one per category, or the slices of a donut. With <see cref="Times"/> or <see cref="XValues"/> they are optional: they then name the rows in the table view and in the pick of <see cref="OnSelect"/>, and a row without a label is named by its time or number.</summary>
     [Parameter] public IReadOnlyList<string>? Categories { get; set; }
+    /// <summary>
+    /// Opt-in: the time of each category, which places the bars, lines, areas or scatter marks at their date and time instead of in even slots, so a missing day leaves a
+    /// wider gap. The axis gets ticks on whole minutes, hours, days, weeks, months or years labeled in the patterns of the culture (<c>Mar 2</c>, <c>Oct 2025</c>), and the rows
+    /// are joined in the order of their times. There is one category per time; <see cref="Categories"/> may name them, else they are named by their time. The table view and
+    /// the CSV export write the time in ISO 8601 (<c>2026-03-02</c>, with <c>T09:30:00</c> when a time has a time of day). The compact drawing described at <see cref="Type"/>
+    /// and a donut keep even slots. Takes precedence over <see cref="XValues"/>. <see langword="null"/> (the default) keeps the even slots of the categories.
+    /// </summary>
+    [Parameter] public IReadOnlyList<DateTime>? Times { get; set; }
+    /// <summary>
+    /// Opt-in: the number of each category, which places it along the horizontal axis by value on nice ticks: the x of a <see cref="DashboardChartType.Scatter"/> chart, or a
+    /// numeric axis for a line, area or bar chart. A <c>NaN</c> or infinite number leaves its category out of the drawing. The table view and the CSV export get an <c>x</c>
+    /// column. <see langword="null"/> (the default) keeps the even slots of the categories.
+    /// </summary>
+    [Parameter] public IReadOnlyList<double>? XValues { get; set; }
+    /// <summary>With <see cref="Times"/>, the longest time between two neighboring categories that a line or an area still joins: farther apart, it breaks. <see langword="null"/> (the default) joins every neighbor.</summary>
+    [Parameter] public TimeSpan? TimeGap { get; set; }
+    /// <summary>Opt-in: lines at a value (a target, a limit) and bands between two values (a normal range) on the value axis, which stretches to include them. The chart names them for a screen reader. The compact drawing and a donut leave them out.</summary>
+    [Parameter] public IReadOnlyList<DashboardChartReference>? References { get; set; }
+    /// <summary>Opt-in: lines and bands across the categories (a release date, a weekend), at a <c>Time</c> with <see cref="Times"/>, an <c>X</c> with <see cref="XValues"/>, a <c>Category</c> otherwise. The chart names them for a screen reader. The compact drawing and a donut leave them out.</summary>
+    [Parameter] public IReadOnlyList<DashboardChartIndexReference>? IndexReferences { get; set; }
+    /// <summary>The title of the horizontal axis, and the header of the time or <c>x</c> column of the table view. The tooltip of a scatter mark names its number with it.</summary>
+    [Parameter] public string? XLabel { get; set; }
+    /// <summary>The title of the value axis.</summary>
+    [Parameter] public string? YLabel { get; set; }
     /// <summary>The data series, all drawn (a donut draws the first one that is not a comparison) and all in the table view. Each series takes the next chart color of Klyroo.UI (<c>--klyroo-chart-1</c> to <c>--klyroo-chart-6</c>, then neutral); comparison series are muted.</summary>
     [Parameter] public IReadOnlyList<DashboardChartSeries>? Series { get; set; }
     /// <summary>How the values of labels, tooltips, totals and the table view are formatted.</summary>
     [Parameter] public DashboardFormatPreset Format { get; set; } = DashboardFormatPreset.Number;
+    /// <summary>Writes the values instead of <see cref="Format"/>, as a chart's <c>valueFormatter</c> does, <c>v =&gt; v.ToString("0.00 kg")</c>. It is not called for a missing, <c>NaN</c> or infinite value, which shows the placeholder.</summary>
+    [Parameter] public Func<double, string>? Formatter { get; set; }
+    /// <summary>The ISO 4217 code of the currency (<c>EUR</c>, <c>USD</c>) when <see cref="Format"/> is <see cref="DashboardFormatPreset.Currency"/>. The currency of the page culture when <see langword="null"/>.</summary>
+    [Parameter] public string? Currency { get; set; }
     /// <summary>The height of the drawing in pixels at its natural width of 640. The drawing keeps its proportions and shrinks with the card, so it is shorter in a narrow one. Defaults to 220.</summary>
     [Parameter] public int Height { get; set; } = 220;
+    /// <summary>
+    /// Opt-in: the number of categories drawn at most, about (at least 3; 500 suits most charts). Above it, the bars, lines and areas are drawn for the categories the
+    /// Largest-Triangle-Three-Buckets algorithm keeps in each series (<see cref="DashboardSampling.Categories"/>): the first and the last, the peaks and the troughs, and a
+    /// gap where a series has one. A series of 10,000 points then draws about 500 instead of 10,000 elements, tooltips and points to pick. View as table, Download CSV and
+    /// <see cref="Totals"/> still use every category, and a donut is never sampled. <see langword="null"/> (the default) draws every category; a chart with fewer categories
+    /// than the limit is drawn exactly as without it.
+    /// </summary>
+    [Parameter] public int? MaxPoints { get; set; }
     /// <summary>Shows the legend: the series, or the slices with their value for a donut. Defaults to <see langword="true"/>.</summary>
     [Parameter] public bool ShowLegend { get; set; } = true;
     /// <summary>Shows the formatted value above each bar (below a negative one). Lines, areas and donuts show their values in tooltips. It switches the chart to the compact drawing described at <see cref="Type"/>.</summary>
@@ -90,6 +132,9 @@
     /// <summary>Shows an <c>Updated</c> footer built from <c>Source.UpdatedAt</c>. When <see langword="null"/>, the value of the enclosing <c>KlyDashboardGrid.Freshness</c> applies, or <see langword="false"/> outside a grid.</summary>
     [Parameter] public bool? Freshness { get; set; }
 
+    // The rows of the chart: one per category, time or number, and the axis they are placed on.
+    private DashboardChartRows Rows => new(Categories, Times, XValues, FormatCulture);
+
     // The value of data-type: bar, line, area or donut.
     private string TypeName => Type.ToString().ToLowerInvariant();
 
@@ -108,7 +153,45 @@
     private static double? ValueOrNull(DashboardChartSeries series, int index) =>
         index < series.Values.Count && double.IsFinite(series.Values[index]) ? series.Values[index] : null;
 
-    private string FormatValue(double value) => DashboardFormat.Format(value, Format, FormatCulture);
+    // A size that is not a positive number draws the plain mark.
+    private static double? SizeOrNull(IReadOnlyList<double> sizes, int index) =>
+        index < sizes.Count && double.IsFinite(sizes[index]) && sizes[index] >= 0 ? sizes[index] : null;
+
+    private static KlyColor? ColorNamed(string? color) => string.IsNullOrWhiteSpace(color) ? (KlyColor?)null : new KlyColor(color);
+
+    // The value references KlyChart draws; one at a value that is not a number is left out.
+    private IReadOnlyList<KlyChartReference>? ValueReferences()
+    {
+        if (References is not { Count: > 0 }) return null;
+        var list = new List<KlyChartReference>();
+        foreach (var r in References)
+        {
+            if (!double.IsFinite(r.Value)) continue;
+            list.Add(r.To is { } to && double.IsFinite(to)
+                ? new KlyChartReference(r.Value, to, r.Label) { Color = ColorNamed(r.Color) }
+                : new KlyChartReference(r.Value, r.Label) { Color = ColorNamed(r.Color) });
+        }
+        return list;
+    }
+
+    // The index references of the axis the chart is placed on: the ones that give no position on it are left out.
+    private IReadOnlyList<KlyChartIndexReference<T>>? IndexReferencesOf<T>(Func<DashboardChartIndexReference, (bool Has, T From, bool Band, T To)> position)
+    {
+        if (IndexReferences is not { Count: > 0 }) return null;
+        var list = new List<KlyChartIndexReference<T>>();
+        foreach (var r in IndexReferences)
+        {
+            var (has, from, band, to) = position(r);
+            if (!has) continue;
+            list.Add(band
+                ? new KlyChartIndexReference<T>(from, to, r.Label) { Color = ColorNamed(r.Color) }
+                : new KlyChartIndexReference<T>(from, r.Label) { Color = ColorNamed(r.Color) });
+        }
+        return list;
+    }
+
+    // A value of the chart, written by Formatter when there is one, else by Format.
+    private string FormatValue(double value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency, Texts.CompactSuffixes);
 
     private string Percent(double value) => DashboardFormat.Format(value, DashboardFormatPreset.Percent, FormatCulture);
 
@@ -117,7 +200,7 @@
             $"{s.Label}: " + string.Join(", ", categories.Select((c, i) => (Category: c, Value: ValueOrNull(s, i)))
                 .Where(p => p.Value is not null).Select(p => $"{p.Category} {FormatValue(p.Value!.Value)}"))));
 
-    private RenderFragment RenderChart(IReadOnlyList<string> categories, IReadOnlyList<DashboardChartSeries> series) => __builder =>
+    private RenderFragment RenderChart(DashboardChartRows rows, IReadOnlyList<string> categories, IReadOnlyList<DashboardChartSeries> series) => __builder =>
     {
         var donut = Type == DashboardChartType.Donut;
         var shown = donut ? series.Where(s => !s.IsComparison).Take(1).ToList() : series.ToList();
@@ -131,30 +214,69 @@
             DashboardChartType.Line => KlyChartType.Line,
             DashboardChartType.Area => KlyChartType.Area,
             DashboardChartType.Donut => KlyChartType.Donut,
+            DashboardChartType.Scatter => KlyChartType.Scatter,
             _ => shown.All(IsLineSeries) ? KlyChartType.Line : KlyChartType.Bar,
         };
-        var rows = Enumerable.Range(0, categories.Count).ToList();
-        var kinds = shown.Select(s => new KlyChartCategory<int>(s.Key, i => ValueOrNull(s, i)) { Label = s.Label }).ToList();
+        var kinds = shown.Select(s => new KlyChartCategory<int>(s.Key, i => ValueOrNull(s, i))
+        {
+            Label = s.Label,
+            Size = kind == KlyChartType.Scatter && s.Sizes is { } sizes ? i => SizeOrNull(sizes, i) : null,
+        }).ToList();
         // A comparison series is muted, the others keep the color of their position in Series. A donut colors its slices.
         var colors = donut
             ? categories.Select((_, i) => new KlyColor(ColorOf(i))).ToList()
             : shown.Select(s => s.IsComparison ? KlyColor.Neutral : new KlyColor(ColorOf(series.ToList().IndexOf(s)))).ToList();
         var total = donut ? categories.Select((_, i) => Math.Max(0, ValueOrNull(shown[0], i) ?? 0)).Sum() : 0;
-        var select = OnSelect.HasDelegate ? EventCallback.Factory.Create<KlyChartSelectEventArgs<int, string>>(this, e => Pick(e, categories, series, shown)) : default;
+        var plot = new PlotLook(kind, kinds, colors, total, shown, categories, series);
+
+        // Placed by time or by number, the rows sit at their position; a donut and a chart without times or numbers keep the slots of the categories.
+        RenderFragment drawing;
+        if (rows.Axis == DashboardChartAxis.Time && !donut)
+        {
+            var times = rows.Times!;
+            drawing = Plot(plot, i => times[i], KlyChartIndexScale.Time,
+                IndexReferencesOf<DateTime>(r => r.Time is { } t ? (true, t, r.ToTime is not null, r.ToTime ?? t) : default));
+        }
+        else if (rows.Axis == DashboardChartAxis.Number && !donut)
+        {
+            drawing = Plot<double?>(plot, rows.X, KlyChartIndexScale.Linear,
+                IndexReferencesOf<double?>(r => r.X is { } x && double.IsFinite(x) ? (true, x, r.ToX is { } y && double.IsFinite(y), r.ToX ?? x) : default));
+        }
+        else
+        {
+            drawing = Plot(plot, i => categories[i], null,
+                IndexReferencesOf<string>(r => r.Category is { } c ? (true, c, r.ToCategory is not null, r.ToCategory ?? c) : (false, string.Empty, false, string.Empty)));
+        }
+        @drawing
+    };
+
+    // What the drawing shows, whatever the axis.
+    private sealed record PlotLook(KlyChartType Kind, List<KlyChartCategory<int>> Kinds, List<KlyColor> Colors, double Total,
+        List<DashboardChartSeries> Shown, IReadOnlyList<string> Categories, IReadOnlyList<DashboardChartSeries> Series);
+
+    private RenderFragment Plot<TIndex>(PlotLook plot, Func<int, TIndex> index, KlyChartIndexScale? scale, IReadOnlyList<KlyChartIndexReference<TIndex>>? indexReferences) => __builder =>
+    {
+        var donut = plot.Kind == KlyChartType.Donut;
+        var rows = Enumerable.Range(0, plot.Categories.Count).ToList();
+        var select = OnSelect.HasDelegate
+            ? EventCallback.Factory.Create<KlyChartSelectEventArgs<int, TIndex>>(this, e => Pick(e.Row, e.SeriesIndex, plot.Categories, plot.Series, plot.Shown))
+            : default;
 
         <div class="mx-auto flex w-full max-w-160 flex-col items-center" data-slot="dashboard-chart-canvas">
-            <KlyChart TItem="int" TIndex="string" Data="rows" Index="@(i => categories[i])" Categories="kinds" Type="kind"
-                      Horizontal="@(Horizontal && kind == KlyChartType.Bar)"
-                      Stacked="@(Stacked && kind is KlyChartType.Bar or KlyChartType.Area)"
+            <KlyChart TItem="int" TIndex="TIndex" Data="rows" Index="index" Categories="plot.Kinds" Type="plot.Kind"
+                      IndexScale="scale" TimeGap="TimeGap" References="@(donut ? null : ValueReferences())" IndexReferences="@(donut ? null : indexReferences)"
+                      XLabel="@XLabel" YLabel="@YLabel"
+                      Horizontal="@(Horizontal && plot.Kind == KlyChartType.Bar)"
+                      Stacked="@(Stacked && plot.Kind is KlyChartType.Bar or KlyChartType.Area)"
                       Height="@(donut ? Math.Clamp(Height, 96, 240) : Height)" Width="@(donut ? Math.Clamp(Height, 96, 240) : 640)"
-                      Legend="ShowLegend" Format="FormatValue" Culture="FormatCulture" Colors="colors" OnSelect="select"
+                      Legend="ShowLegend" Format="FormatValue" Culture="FormatCulture" Colors="plot.Colors" OnSelect="select"
                       Class="w-full" data-slot="dashboard-chart-plot">
                 <Center>
                     @if (donut)
                     {
                         <div class="flex flex-col items-center justify-center text-center" data-slot="dashboard-chart-center">
-                            <span class="text-xl font-bold tabular-nums text-(--klyroo-text-highlighted)" data-slot="dashboard-chart-donut-total">@FormatValue(total)</span>
-                            <span class="max-w-full truncate px-4 text-[11px] text-(--klyroo-text-muted)">@shown[0].Label</span>
+                            <span class="text-xl font-bold tabular-nums text-(--klyroo-text-highlighted)" data-slot="dashboard-chart-donut-total">@FormatValue(plot.Total)</span>
+                            <span class="max-w-full truncate px-4 text-[11px] text-(--klyroo-text-muted)">@plot.Shown[0].Label</span>
                         </div>
                     }
                 </Center>
@@ -165,16 +287,16 @@
     // What KlyChart reports is a row and the series the pick landed on, and that series is what is reported, a comparison series included (its own key and value).
     // Only when the series cannot be told (the keyboard) or has no value in the row, the first non-comparison series with a value stands for the category;
     // a row with nothing to pick is ignored.
-    private Task Pick(KlyChartSelectEventArgs<int, string> e, IReadOnlyList<string> categories, IReadOnlyList<DashboardChartSeries> series, IReadOnlyList<DashboardChartSeries> shown)
+    private Task Pick(int row, int seriesIndex, IReadOnlyList<string> categories, IReadOnlyList<DashboardChartSeries> series, IReadOnlyList<DashboardChartSeries> shown)
     {
-        if (e.Row < 0 || e.Row >= categories.Count) return Task.CompletedTask;
-        var picked = e.SeriesIndex >= 0 && e.SeriesIndex < shown.Count ? shown[e.SeriesIndex] : null;
-        if (picked is null || ValueOrNull(picked, e.Row) is null)
+        if (row < 0 || row >= categories.Count) return Task.CompletedTask;
+        var picked = seriesIndex >= 0 && seriesIndex < shown.Count ? shown[seriesIndex] : null;
+        if (picked is null || ValueOrNull(picked, row) is null)
         {
-            picked = series.FirstOrDefault(s => !s.IsComparison && ValueOrNull(s, e.Row) is not null);
+            picked = series.FirstOrDefault(s => !s.IsComparison && ValueOrNull(s, row) is not null);
         }
-        return picked is not null && ValueOrNull(picked, e.Row) is { } value
-            ? OnSelect.InvokeAsync(new DashboardChartSelection(categories[e.Row], picked.Key, value))
+        return picked is not null && ValueOrNull(picked, row) is { } value
+            ? OnSelect.InvokeAsync(new DashboardChartSelection(categories[row], picked.Key, value))
             : Task.CompletedTask;
     }
 
@@ -240,7 +362,9 @@
             </div>
         }
 
-        <div class="flex flex-col gap-1 pt-2" style="@($"height:{Height}px")" data-slot="dashboard-chart-canvas">
+        @* The bars and labels are flex items, the line and its points are placed from the left: in a right-to-left page they would not
+           meet, so the drawing keeps the left-to-right order of the charts KlyChart draws. *@
+        <div class="flex flex-col gap-1 pt-2" style="@($"height:{Height}px")" dir="ltr" data-slot="dashboard-chart-canvas">
             <div class="relative min-h-0 flex-1" role="img" aria-label="@Describe(categories, series)" data-slot="dashboard-chart-plot">
                 <div class="absolute inset-x-0 @(ShowLabels && bars.Count > 0 ? "top-4" : "top-0") @(ShowLabels && hasNegative ? "bottom-4" : "bottom-0")">
                     <div class="absolute inset-x-0 border-t border-(--klyroo-border)" style="@($"top:{DashboardBarGeometry.Percent(zeroY)}%")" data-slot="dashboard-chart-baseline"></div>
@@ -338,26 +462,5 @@
         </div>
     };
 
-    private DashboardDataTable BuildDataTable()
-    {
-        var cols = new List<DashboardDataColumn> { new("category", Texts.ColumnCategory) };
-        foreach (var s in Series ?? [])
-        {
-            cols.Add(new DashboardDataColumn(s.Key, s.Label, Numeric: true));
-        }
-
-        var rows = new List<IReadOnlyDictionary<string, string?>>();
-        var cats = Categories ?? [];
-        for (var i = 0; i < cats.Count; i++)
-        {
-            var row = new Dictionary<string, string?> { ["category"] = cats[i] };
-            foreach (var s in Series ?? [])
-            {
-                var v = i < s.Values.Count ? (double?)s.Values[i] : null;
-                row[s.Key] = DashboardFormat.FormatInvariant(v);
-            }
-            rows.Add(row);
-        }
-        return new DashboardDataTable(cols, rows);
-    }
+    private DashboardDataTable BuildDataTable() => Rows.Table(Series, Texts, XLabel, Type == DashboardChartType.Scatter);
 }

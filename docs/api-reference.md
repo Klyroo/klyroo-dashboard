@@ -4,7 +4,7 @@
 
 ## Klyroo.Dashboard.Core
 
-Static classes and extensions (2) · Classes (5) · Records (15) · Interfaces (2) · Enums (19)
+Static classes and extensions (4) · Classes (5) · Records (21) · Interfaces (2) · Enums (19)
 
 ### Static classes and extensions
 
@@ -22,13 +22,51 @@ Number, delta, relative-time, comparison-range and CSV helpers. Numbers use the 
 | :--- | :--- | :--- |
 | `static ExportCsv(DashboardDataTable table, CultureInfo? culture = null)` | `string` | Serializes a table to CSV. The text starts with a UTF-8 byte order mark, uses `;` as delimiter when the culture has a comma as decimal separator and `,` otherwise, and ends every line, the header included, with `\r\n`. Headers and text cells are quoted. A cell of a numeric column that reads as a number is written bare, with a decimal comma instead of the invariant point when the delimiter is `;`, unless it contains the delimiter, a quote or a line break, in which case it is quoted too. Any other cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading apostrophe, so that a spreadsheet does not run it as a formula. |
 | `static Format(double? value, DashboardFormatPreset preset = Number, CultureInfo? culture = null)` | `string` | Formats a number with a preset. A `null`, `NaN` or infinite value gives `DashboardFormat.MissingValue`. |
-| `static FormatCompact(double? value, CultureInfo? culture = null)` | `string` | Formats a number with the `K`, `M` and `B` suffixes and at most one decimal. The suffix is chosen after rounding, so `999,999` gives `1M`, not `1000K`. |
+| `static Format(double? value, DashboardFormatPreset preset, CultureInfo? culture, string? currency)` | `string` | Formats a number with a preset, and an amount of money in the given currency. A `null`, `NaN` or infinite value gives `DashboardFormat.MissingValue`. |
+| `static Format(double? value, DashboardFormatPreset preset, CultureInfo? culture, string? currency, IReadOnlyList<string>? compactSuffixes)` | `string` | Formats a number with a preset, an amount of money in the given currency, and a compact number with the given suffixes. A `null`, `NaN` or infinite value gives `DashboardFormat.MissingValue`. |
+| `static FormatCompact(double? value, CultureInfo? culture = null)` | `string` | Formats a number with the `K`, `M`, `B` and `T` suffixes and at most one decimal. The suffix is chosen after rounding, so `999,999` gives `1M`, not `1000K`. |
+| `static FormatCompact(double? value, CultureInfo? culture, IReadOnlyList<string> suffixes)` | `string` | Formats a number with the given suffixes of thousands, millions, billions and trillions and at most one decimal, as `DashboardTexts.CompactSuffixes` of the locale holds them (`1,2 k` and `3,4 Md` in French, `1,2 Tsd.` in German). A suffix is written right after the number: give it its leading no-break space when the language sets one. The suffix is chosen after rounding, so `999,999` gives `1M`, not `1000K`. |
 | `static FormatCurrency(double? value, string currencySymbol = "€", CultureInfo? culture = null)` | `string` | Formats an amount with the currency symbol in front and at most two decimals. The symbol position does not follow the culture. |
 | `static FormatInvariant(double? value)` | `string?` | Writes a number as the cells of a `DashboardDataTable` carry it: in the invariant culture, without grouping and with every significant digit (`12600`, `-4.25`), so that it keeps full precision. `DashboardFormat.ExportCsv` writes it with a decimal comma for the cultures that use one. |
 | `static FormatRelativeTime(DateTimeOffset? value, DateTimeOffset? now = null)` | `string` | Describes how long ago something happened: `just now` under 45 seconds, then minutes, hours, `yesterday`, days under a week, and an ISO date (`yyyy-MM-dd`) beyond that. The text is English: pass `DashboardRelativeTimeTexts` to the overload for another language. |
 | `static FormatRelativeTime(DateTimeOffset? value, DateTimeOffset? now, DashboardRelativeTimeTexts texts)` | `string` | Describes how long ago something happened like `DashboardFormat.FormatRelativeTime`, with the wording of `texts`. Past a week the text is still an ISO date. |
 | `static ResolveComparisonRange((DateTimeOffset, DateTimeOffset)? range, DashboardComparisonMode comparison)` | `(DateTimeOffset, DateTimeOffset)?` | Computes the comparison range of a date range. `DashboardComparisonMode.Previous` gives the range of the same number of days that ends the day before the start. `DashboardComparisonMode.Year` shifts both bounds back one year, clamping February 29. |
 | `static ResolveFileName(string? title, string extension = "csv")` | `string` | Turns a title into a file name: lowercase, accents removed, anything that is not a letter or digit collapsed into one hyphen. Falls back to `dashboard` when nothing is left. |
+
+#### `DashboardLocales`
+
+`Klyroo.Dashboard` · service
+
+The built-in texts of Klyroo.Dashboard, one set per locale of `KlyLocales.All` and keyed by the same codes. A component picks the set of its current `KlyLocale.Code` with `KlyLocales.ResolveCode`, so "pt-PT" gets "pt" and an unknown language gets English. Change a set with `KlyrooDashboardOptions.Texts`.
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `static Ar` | `DashboardTexts` | العربية (ar). Needs review. |
+| `static De` | `DashboardTexts` | Deutsch (de). Needs review. |
+| `static En` | `DashboardTexts` | English. |
+| `static Es` | `DashboardTexts` | Español (es). Needs review. |
+| `static Fr` | `DashboardTexts` | Français (fr). Reviewed. |
+| `static It` | `DashboardTexts` | Italiano (it). Needs review. |
+| `static Ja` | `DashboardTexts` | 日本語 (ja). Needs review. |
+| `static Nl` | `DashboardTexts` | Nederlands (nl). Needs review. |
+| `static Pt` | `DashboardTexts` | Português (pt). Needs review. |
+| `static PtBr` | `DashboardTexts` | Português do Brasil (pt-BR). Needs review. |
+| `static ReviewedCodes` | `IReadOnlyList<string>` | The codes whose texts were reviewed by a native speaker. The other sets are drafts waiting for review. |
+| `static Ru` | `DashboardTexts` | Русский (ru). Needs review. |
+| `static Tables` | `IReadOnlyDictionary<string, DashboardTexts>` | Every set by locale code: the codes of `KlyLocales.All`. |
+| `static ZhCn` | `DashboardTexts` | 简体中文 (zh-Hans). Needs review. |
+
+#### `DashboardSampling`
+
+`Klyroo.Dashboard` · service
+
+Picks the points of a long series that keep its shape, with the Largest-Triangle-Three-Buckets algorithm (Steinarsson, 2013): the first and the last point stay, and each bucket in between keeps the point that forms the largest triangle with the point kept before it and the average of the next bucket. Peaks and troughs survive, flat runs shrink. `KlyDashboardChart.MaxPoints` draws a chart of thousands of categories with it.
+
+| Method | Returns | Description |
+| :--- | :--- | :--- |
+| `static Categories(IReadOnlyList<IReadOnlyList<double>> series, int count, int maxPoints)` | `IReadOnlyList<int>` | The categories to draw for several series over the same categories: the union of the points `DashboardSampling.LargestTriangleThreeBuckets` keeps in each series, each series getting an equal share of `maxPoints` (at least 3), so the result stays near `maxPoints`. Every category when there are at most `maxPoints`. |
+| `static LargestTriangleThreeBuckets(IReadOnlyList<double> values, int maxPoints)` | `IReadOnlyList<int>` | The indexes of the points of `values` to draw, in ascending order: every index when there are at most `maxPoints` values; otherwise `maxPoints` of the finite values chosen by LTTB (all of them when there are fewer), plus the first index of each run of `NaN` or infinite values, so a gap in the line stays a gap. |
+| `static Spread(IReadOnlyList<double>? xs, IReadOnlyList<IReadOnlyList<double>> series, int count, int maxPoints)` | `IReadOnlyList<int>` | The points of a scatter chart to draw, when there are more than `maxPoints`: LTTB keeps the shape of a line, which a cloud of points does not have, so this keeps every k-th point (an even sample, which keeps the density of the cloud) plus, in each measure, the point with the smallest and the one with the largest value, so the extent of the cloud stays. Every index when there are at most `maxPoints`. |
 
 #### `DashboardTableColumn`
 
@@ -68,6 +106,10 @@ Central controller for an analytical dashboard: coordinates filters, views, stag
 | `State` | `DashboardResourceState` | The combined state of the `DashboardQueryStage.Essential` resources, computed by `DashboardController.CombineStates`. Background and deferred resources are ignored. |
 | `UpdatedAt` | `DateTimeOffset?` | The oldest `IDashboardSource.UpdatedAt` among the resources that have one, or `null` when none has loaded. |
 | `Views` | `IReadOnlyList<DashboardViewMeta>` | The enabled views, in the order they were added. A new list is built on every call. |
+
+| Event | Type | Description |
+| :--- | :--- | :--- |
+| `Changed` | `Action?` | Raised when a filter, a view or the current view, or a registered resource changes, and at the end of `DashboardController.RefreshAsync` and `DashboardController.ResetFilters`. It can be raised from any thread, and often several times for one change. |
 
 | Method | Returns | Description |
 | :--- | :--- | :--- |
@@ -118,6 +160,10 @@ Interactive filter control state managed by `DashboardController`.
 | `Value` (get, set) | `string?` | The first selected value. Setting it replaces the selection with that value; `null` or an empty string restores the default values. Ignored when `DashboardFilterControl.Enabled` is `false`. |
 | `Values` | `IReadOnlyList<string>` | The selected values, or the default values when `DashboardFilterControl.Enabled` is `false`. |
 
+| Event | Type | Description |
+| :--- | :--- | :--- |
+| `ChangedEvent` | `Action?` | Raised after the selection changes through `DashboardFilterControl.Value`, `DashboardFilterControl.Toggle`, `DashboardFilterControl.ApplyPreset`, `DashboardFilterControl.SetValues` or `DashboardFilterControl.Reset`, and when `DashboardFilterControl.Enabled` changes the values the filter reports. Resources do not reload on their own: subscribe here to call `DashboardController.RefreshAsync`. |
+
 | Method | Returns | Description |
 | :--- | :--- | :--- |
 | `ApplyPreset(DashboardFilterPreset preset)` | `void` | Replaces the selection with the values of a preset, normalized as by `DashboardFilterControl.SetValues`: one value in single mode, two for a `DashboardFilterKind.DateRange`, at most `DashboardFilterControl.Max` in multiple mode. |
@@ -134,7 +180,7 @@ A staged, optionally gated asynchronous data resource managed by a `DashboardCon
 
 | Constructor | Description |
 | :--- | :--- |
-| `DashboardResource<TData>(string key, Func<CancellationToken, Task<TData>>? loader = null, DashboardQueryStage stage = Essential, TData defaultValue = null, Func<bool>? enabled = null, Func<bool>? requires = null, JsonTypeInfo<TData>? json = null)` | Creates a resource. |
+| `DashboardResource<TData>(string key, Func<CancellationToken, Task<TData>>? loader = null, DashboardQueryStage stage = Essential, TData defaultValue = default, Func<bool>? enabled = null, Func<bool>? requires = null, JsonTypeInfo<TData>? json = null)` | Creates a resource. |
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
@@ -150,6 +196,10 @@ A staged, optionally gated asynchronous data resource managed by a `DashboardCon
 | `State` | `DashboardResourceState` | The lifecycle state of the resource. |
 | `UpdatedAt` | `DateTimeOffset?` | When data was last set or loaded successfully (UTC). |
 
+| Event | Type | Description |
+| :--- | :--- | :--- |
+| `Changed` | `Action?` | Raised after every state change of the resource, on the thread that made the change. |
+
 | Method | Returns | Description |
 | :--- | :--- | :--- |
 | `ActivateAsync()` | `Task` | Marks the resource active and loads it when its state is `DashboardResourceState.Idle`, or `DashboardResourceState.Disabled` with an `enabled` predicate that now returns `true`. A resource that is still disabled stays `DashboardResourceState.Disabled` with its default value, and `Changed` is only raised when it was not disabled before. |
@@ -164,16 +214,23 @@ A staged, optionally gated asynchronous data resource managed by a `DashboardCon
 
 `Klyroo.Dashboard` · class
 
-A column of `KlyDashboardTable<TRow>`. Create one with `DashboardTableColumn.For``.
+A column of `KlyDashboardTable<TRow>`. Create one with `DashboardTableColumn.For`.
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
+| `Currency` | `string?` | The ISO 4217 code of the currency when `DashboardTableColumn.Format` is `DashboardFormatPreset.Currency`; the currency of the page culture when `null`. Set it with `DashboardTableColumn.WithCurrency`. |
 | `Format` | `DashboardFormatPreset` | The number format of `DashboardTableColumnKind.Number` and `DashboardTableColumnKind.Bar` cells. |
+| `Formatter` | `Func<double, string>?` | Writes the `DashboardTableColumnKind.Number` and `DashboardTableColumnKind.Bar` cells instead of `DashboardTableColumn.Format`. Set it with `DashboardTableColumn.WithFormatter`. |
 | `InvertDelta` | `bool` | Whether a negative `DashboardTableColumnKind.Delta` is shown as good news. |
 | `Key` | `string` | The key of the column: the sort key, and the column of the table view and of the CSV export. |
 | `Kind` | `DashboardTableColumnKind` | How the column shows and sorts its values. |
 | `Label` | `string` | The column header. |
 | `Sortable` | `bool` | Whether the header is a sort button. |
+
+| Method | Returns | Description |
+| :--- | :--- | :--- |
+| `WithCurrency(string currency)` | `DashboardTableColumn<TRow>` | Returns a copy of the column whose amounts are in `currency`, for the `DashboardFormatPreset.Currency` format. |
+| `WithFormatter(Func<double, string> formatter)` | `DashboardTableColumn<TRow>` | Returns a copy of the column whose number cells are written by `formatter`, as a chart's `valueFormatter` does. A missing, `NaN` or infinite value still shows the placeholder. |
 
 #### `DashboardViewMeta`
 
@@ -185,8 +242,8 @@ Metadata for a named dashboard view tab.
 | :--- | :--- | :--- |
 | `Badge` (get, set) | `string?` | Small text shown next to the label, such as a count. Hidden when empty or `0`. Setting it raises the controller's `Changed`, so the page renders again. |
 | `Enabled` (get, set) | `bool` | Disabled views are left out of `DashboardController.Views` and cannot become current. Disabling the current view makes the next enabled view current (wrapping to the first), and enabling a view when none is current makes the first enabled view current. Setting it raises the controller's `Changed`. |
-| `Key` (init) | `string` | Identifier of the view, the value of `DashboardController.CurrentView` when it is shown. |
-| `Label` (init) | `string` | Text of the view tab. |
+| `Key` (required init) | `string` | Identifier of the view, the value of `DashboardController.CurrentView` when it is shown. |
+| `Label` (required init) | `string` | Text of the view tab. |
 | `Opened` (get, set) | `bool` | `true` once the view has been current. Use it to render the content of a tab only after the first visit. |
 
 ### Records
@@ -203,7 +260,7 @@ One alert row in `KlyDashboardAlerts`.
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
-| `ActionHref` (init) | `string?` | The target of the action link. |
+| `ActionHref` (init) | `string?` | The target of the action link. A `javascript:`, `vbscript:` or `data:` address is not drawn as a link: the action then behaves as one without an address. |
 | `ActionLabel` (init) | `string?` | The text of the action on the right: a link when `ActionHref` is set, a button when `KlyDashboardAlerts.OnAction` has a handler, otherwise nothing is rendered. |
 | `Description` (init) | `string?` | A line of text under the label. |
 | `Label` (init) | `string` | The title of the alert. |
@@ -227,6 +284,40 @@ One horizontal bar entry in `KlyDashboardBars`.
 | `Selected` (init) | `bool` | Marks the row as selected (`data-selected`). |
 | `Tag` (init) | `string?` | A small monospaced tag next to the label. |
 | `Value` (init) | `double` | The value that sets the bar length. |
+
+#### `DashboardChartIndexReference`
+
+`Klyroo.Dashboard` · record
+
+A line across the categories of a `KlyDashboardChart` (a release, today), or a band between two of them (a weekend, a campaign). Give the position the chart's axis uses: `DashboardChartIndexReference.Time` with `Times`, `DashboardChartIndexReference.X` with `XValues`, `DashboardChartIndexReference.Category` otherwise (the line sits at the middle of that category). A reference whose position the axis does not have (a category that is not there, a time on a chart without `Times`) is left out.
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Category` (init) | `string?` | The category of the line, or the first category of the band, on a chart placed by category. |
+| `Color` (init) | `string?` | The Klyroo color of the line or band (`"warning"`, `"chart-3"`). `null` (the default) is neutral. |
+| `Label` (init) | `string?` | The text drawn at the line and read with it, `"Release"`. `null` reads as Reference. |
+| `Time` (init) | `DateTime?` | The time of the line, or the start of the band, on a chart with `Times`. |
+| `ToCategory` (init) | `string?` | The last category of a band on a chart placed by category. |
+| `ToTime` (init) | `DateTime?` | The end of a band on a chart with `Times`. |
+| `ToX` (init) | `double?` | The end of a band on a chart with `XValues`. |
+| `X` (init) | `double?` | The number of the line, or the start of the band, on a chart with `XValues`. |
+
+#### `DashboardChartReference`
+
+`Klyroo.Dashboard` · record
+
+A line at a value of the value axis of a `KlyDashboardChart` (a target, a limit), or a band between two values (a normal range) when `DashboardChartReference.To` is set. The value axis stretches to include it, a band lies behind the series and a dashed line over them, its label is drawn at the end, and the description of the chart names it with its value for a screen reader. The compact drawing (bars with a line series, or with `ShowLabels`) and a donut have no value axis and leave it out.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DashboardChartReference(double Value, string? Label = null)` | A line at a value of the value axis of a `KlyDashboardChart` (a target, a limit), or a band between two values (a normal range) when `DashboardChartReference.To` is set. The value axis stretches to include it, a band lies behind the series and a dashed line over them, its label is drawn at the end, and the description of the chart names it with its value for a screen reader. The compact drawing (bars with a line series, or with `ShowLabels`) and a donut have no value axis and leave it out. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Color` (init) | `string?` | The Klyroo color of the line or band (`"success"`, `"error"`, `"chart-2"`). `null` (the default) is neutral. |
+| `Label` (init) | `string?` | The text drawn at the line and read with it, `"Target"`. `null` reads as Reference. |
+| `To` (init) | `double?` | The other end of a band. `null` (the default) is a line at `DashboardChartReference.Value`. |
+| `Value` (init) | `double` | The value of the line, or one end of the band. |
 
 #### `DashboardChartSelection`
 
@@ -259,6 +350,7 @@ One series definition for `KlyDashboardChart`.
 | `IsComparison` (init) | `bool` | Marks a comparison series: drawn in a muted color (dashed when it is a line), dashed in the legend, and left out of the totals and of a donut. |
 | `Key` (init) | `string` | Identifier of the series, used as the column key in the table view and in the CSV export. |
 | `Label` (init) | `string` | The name in the legend. |
+| `Sizes` (init) | `IReadOnlyList<double>?` | Opt-in, for a `DashboardChartType.Scatter` chart: one size per category, which turns the marks of the series into bubbles whose area grows with the size (the largest is about three times as wide as the smallest). A missing, `NaN`, infinite or negative size draws the plain mark. The sizes are in the tooltip, the table view and the CSV export (a `{Key}.size` column). Other chart types ignore it. |
 | `Type` (init) | `DashboardChartSeriesType` | How the series is drawn. In a chart whose type is `DashboardChartType.Bar`, a `DashboardChartSeriesType.Line` series is drawn as a line over the bars. A `DashboardChartType.Line` chart draws every series as a line and a `DashboardChartType.Donut` chart draws the first series that is not a comparison, so this value only matters in bar charts. |
 | `Values` (init) | `IReadOnlyList<double>` | One value per category. |
 
@@ -309,7 +401,7 @@ One definition row inside `KlyDashboardDetails`.
 | `FullSpan` (init) | `bool` | Whether the row spans both columns on wide screens. |
 | `Hidden` (init) | `bool` | Whether the row is left out. |
 | `Hint` (init) | `string?` | A line of help text under the value. |
-| `Href` (init) | `string?` | When set, the value is a link. |
+| `Href` (init) | `string?` | When set, the value is a link. A `javascript:`, `vbscript:` or `data:` address is not drawn as a link. |
 | `Key` (init) | `string` | Identifier of the row. |
 | `Label` (init) | `string` | The term. |
 | `Mono` (init) | `bool` | Whether the value uses a monospaced font. |
@@ -348,6 +440,75 @@ A preset value in a `DashboardFilterControl`.
 | `Label` (init) | `string` | The text of the preset button. |
 | `Values` (init) | `IReadOnlyList<string>` | The values selected when the preset is applied, normalized as by `DashboardFilterControl.SetValues`. |
 
+#### `DashboardGridBreakpoint`
+
+`Klyroo.Dashboard` · record
+
+A breakpoint of a `KlyDashboardGrid` with a `DashboardLayout`: from `MinWidth` pixels of grid width, the layout is shown on `Columns` columns.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DashboardGridBreakpoint(int MinWidth, int Columns)` | A breakpoint of a `KlyDashboardGrid` with a `DashboardLayout`: from `MinWidth` pixels of grid width, the layout is shown on `Columns` columns. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Columns` (init) | `int` | The number of columns the layout is reflowed to (see `DashboardLayout.Reflow`). |
+| `MinWidth` (init) | `int` | The narrowest width of the grid, in CSS pixels, at which the breakpoint applies. |
+
+#### `DashboardLayout`
+
+`Klyroo.Dashboard` · record
+
+The arrangement of the blocks of a `KlyDashboardGrid` that the user can move and resize: a list of `DashboardLayoutItem` on a grid of `DashboardLayout.Columns` columns and as many rows as they need. It is a value: every change returns a new layout, with the blocks it pushed out of the way moved down and every block moved up as far as it can go (vertical compaction), so a layout never has an overlap or an empty row above a block. Save it with `DashboardLayout.ToJson` and read it back with `DashboardLayout.FromJson`; both are trimming and NativeAOT safe.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DashboardLayout(IReadOnlyList<DashboardLayoutItem> Items, int Columns = 12)` | The arrangement of the blocks of a `KlyDashboardGrid` that the user can move and resize: a list of `DashboardLayoutItem` on a grid of `DashboardLayout.Columns` columns and as many rows as they need. It is a value: every change returns a new layout, with the blocks it pushed out of the way moved down and every block moved up as far as it can go (vertical compaction), so a layout never has an overlap or an empty row above a block. Save it with `DashboardLayout.ToJson` and read it back with `DashboardLayout.FromJson`; both are trimming and NativeAOT safe. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Columns` (init) | `int` | The number of columns, at least 1. Defaults to 12, the columns of `KlyDashboardGrid`. |
+| `Items` (init) | `IReadOnlyList<DashboardLayoutItem>` | The blocks. Their order does not matter: the layout reads them by row, then column. |
+| `Rows` | `int` | The number of rows the blocks take, from the top to the bottom of the lowest one. |
+
+| Method | Returns | Description |
+| :--- | :--- | :--- |
+| `Find(string id)` | `DashboardLayoutItem?` | The block with the identifier `id`, or `null`. |
+| `static FromJson(string json)` | `DashboardLayout` | Reads a layout written by `DashboardLayout.ToJson`. It is not normalized: the grid does that when it shows it, or call `DashboardLayout.Normalize`. |
+| `Move(string id, int x, int y)` | `DashboardLayout` | The layout with the block `id` moved so that its first cell is at column `x` and row `y` (clamped to the grid). A block in the way moves above the moved one when there is room there (so moving a block down past another swaps them), else below it; then every block moves up as far as it goes. A static block does not move, and a move onto one is refused: the layout is returned unchanged. |
+| `Normalize()` | `DashboardLayout` | The layout with every block inside the columns and within its limits, the overlaps resolved (a later block, by row then column, moves down below an earlier one) and the blocks moved up as far as they go. A layout read from storage, or written by hand, is normalized this way before it is shown. |
+| `Reflow(int columns)` | `DashboardLayout` | This layout laid out on `columns` columns, as a narrower screen shows it: each block keeps its share of the width (at least its `DashboardLayoutItem.MinW`, at most the new columns), its column is scaled the same way, and the blocks are placed again by row then column, so on one column they stack in their reading order. A layout of as many columns or more is returned as it is. |
+| `Resize(string id, int w, int h)` | `DashboardLayout` | The layout with the block `id` resized to `w` columns and `h` rows, within its limits and the columns left from its first column. The blocks in the way move down, then every block moves up as far as it goes. A static block is not resized, and a size that would cover one is refused. |
+| `SameAs(DashboardLayout? other)` | `bool` | Whether this layout places the same blocks at the same cells with the same sizes and limits as `other`, in any order. |
+| `ToJson()` | `string` | The layout as JSON: `{"items":[{"id":"sales","x":0,"y":0,"w":6,"h":4,...}],"columns":12}`. |
+
+#### `DashboardLayoutItem`
+
+`Klyroo.Dashboard` · record
+
+Where one block sits in a `DashboardLayout`: its column and row (from 0), and its width and height in columns and rows. A user who moves or resizes the block changes `DashboardLayoutItem.X`, `DashboardLayoutItem.Y`, `DashboardLayoutItem.W` and `DashboardLayoutItem.H`; the limits stay as given.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DashboardLayoutItem(string Id, int X, int Y, int W, int H)` | Where one block sits in a `DashboardLayout`: its column and row (from 0), and its width and height in columns and rows. A user who moves or resizes the block changes `DashboardLayoutItem.X`, `DashboardLayoutItem.Y`, `DashboardLayoutItem.W` and `DashboardLayoutItem.H`; the limits stay as given. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `H` (init) | `int` | The height in rows, at least 1. |
+| `Id` (init) | `string` | The identifier of the block, the `Id` of its `KlyDashboardGridItem`. Unique in a layout. |
+| `MaxH` (init) | `int?` | The highest the block can be resized to, in rows. `null` (the default) has no limit. |
+| `MaxW` (init) | `int?` | The widest the block can be resized to, in columns. `null` (the default) is the whole grid. |
+| `MinH` (init) | `int` | The lowest the block can be resized to, in rows. Defaults to 1. |
+| `MinW` (init) | `int` | The narrowest the block can be resized to, in columns. Defaults to 1. |
+| `Static` (init) | `bool` | A block that is neither moved nor resized, by the user or by another block: the others flow around it. Defaults to `false`. |
+| `W` (init) | `int` | The width in columns, at least 1. |
+| `X` (init) | `int` | The first column of the block, from 0 at the start of the line (the left in a left-to-right page, the right in a right-to-left one). |
+| `Y` (init) | `int` | The first row of the block, from 0 at the top. |
+
+| Method | Returns | Description |
+| :--- | :--- | :--- |
+| `Overlaps(DashboardLayoutItem other)` | `bool` | Whether this block and `other` share a cell. |
+
 #### `DashboardListItem`
 
 `Klyroo.Dashboard` · record
@@ -360,9 +521,9 @@ One ranked row in `KlyDashboardList`.
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
-| `Delta` (init) | `double?` | A percent change, green when zero or positive and red when negative. |
+| `Delta` (init) | `double?` | A percent change, green when positive, red when negative and muted when it is zero. A NaN or infinite change is not shown. |
 | `Description` (init) | `string?` | A line of text under the label. |
-| `Href` (init) | `string?` | When set, the label is a link. |
+| `Href` (init) | `string?` | When set, the label is a link. A `javascript:`, `vbscript:` or `data:` address is not drawn as a link: the row then behaves as one without an address. |
 | `Label` (init) | `string` | The name of the row. |
 | `LeadingText` (init) | `string?` | Short text in a circle before the label, such as initials or a rank. |
 | `Percent` (init) | `double?` | A percentage shown before the value. |
@@ -415,8 +576,10 @@ One metric entry inside `KlyDashboardStats`.
 | Property | Type | Description |
 | :--- | :--- | :--- |
 | `Caption` (init) | `string?` | A line of text under the value. |
+| `Currency` (init) | `string?` | The ISO 4217 code of the currency (`EUR`, `USD`) when `DashboardStatsItem.Format` is `DashboardFormatPreset.Currency`. The currency of the page culture when `null`. |
 | `Delta` (init) | `double?` | The change in percent, shown next to the value. |
 | `Format` (init) | `DashboardFormatPreset` | How the value is formatted. |
+| `Formatter` (init) | `Func<double, string>?` | Writes the value instead of `DashboardStatsItem.Format`, as a chart's `valueFormatter` does. It is not called for a missing, `NaN` or infinite value, which shows the placeholder. |
 | `InvertDelta` (init) | `bool` | When set, a negative delta is shown as good news (for churn or cost). |
 | `Key` (init) | `string` | Identifier of the metric. |
 | `Label` (init) | `string` | The metric name. |
@@ -453,6 +616,101 @@ Active sort state of `KlyDashboardTable<TRow>`.
 | :--- | :--- | :--- |
 | `Descending` (init) | `bool` | Whether the order is descending. |
 | `Key` (init) | `string` | The key of the sorted column. |
+
+#### `DashboardTexts`
+
+`Klyroo.Dashboard` · record
+
+The built-in texts of the dashboard components: toolbar and card buttons, accessible names, empty and error states, column headers of the table view and the CSV export, and relative times. There is one set per locale of Klyroo.UI (`DashboardLocales`), and a component shows the set of its current locale, the one its `Messages` come from. Change a set with `KlyrooDashboardOptions.Texts` in `AddKlyrooDashboard(o => ...)`.
+
+| Constructor | Description |
+| :--- | :--- |
+| `DashboardTexts()` | Creates the texts with their English defaults. |
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `BlockDropped` (init) | `Func<string, string, string, string>` | Announced when a block is dropped, given the label, the column and the row, counted from 1 (`"Revenue dropped at column 3, row 2."`). |
+| `BlockGrabbed` (init) | `Func<string, string>` | Announced when a block is picked up, given its label (`"Revenue picked up."`). |
+| `BlockMoveCanceled` (init) | `Func<string, string>` | Announced when a move is canceled with Escape, given the label (`"Move of Revenue canceled."`). |
+| `BlockMoved` (init) | `Func<string, string, string, string>` | Announced after a move, given the label, the column and the row, counted from 1 (`"Revenue moved to column 3, row 2."`). |
+| `BlockResized` (init) | `Func<string, string, string, string>` | Announced after a resize, given the label, the width in columns and the height in rows (`"Revenue resized to 6 columns by 4 rows."`). |
+| `CancelMoving` (init) | `string` | The button that puts a picked-up block back where it was (`"Cancel"`). The native grid of `Klyroo.Dashboard.Maui` shows it; in the Blazor grid the Escape key does it. |
+| `ClearFilter` (init) | `Func<string, string>` | The accessible name of the button that clears a filter, given its label (`"Clear Region"`). |
+| `Collapse` (init) | `string` | The button that closes the enlarged block (`"Collapse"`). |
+| `ColumnAlert` (init) | `string` | The alert column of Alerts (`"Alert"`). |
+| `ColumnCategory` (init) | `string` | The first column of a chart table (`"Category"`). |
+| `ColumnChange` (init) | `string` | The change column of a Stat whose change is neither a percent nor points (`"Change"`). |
+| `ColumnChangePercent` (init) | `string` | The percent change column (`"Change (%)"`). |
+| `ColumnChangePoints` (init) | `string` | The change column of a Stat compared in points (`"Change (pts)"`). |
+| `ColumnDescription` (init) | `string` | The description column of List, Feed and Alerts (`"Description"`). |
+| `ColumnEvent` (init) | `string` | The event column of a Feed (`"Event"`). |
+| `ColumnGoal` (init) | `string` | The goal column of a Stat (`"Goal"`). |
+| `ColumnLabel` (init) | `string` | The name column of the table view of Bars, List, Stat, Stats and Gauge (`"Label"`). |
+| `ColumnMaximum` (init) | `string` | The maximum column of a Gauge (`"Maximum"`). |
+| `ColumnMinimum` (init) | `string` | The minimum column of a Gauge (`"Minimum"`). |
+| `ColumnPercent` (init) | `string` | The percent column of a List (`"Percent (%)"`). |
+| `ColumnPrevious` (init) | `string` | The previous value column of a Stat (`"Previous"`). |
+| `ColumnSeverity` (init) | `string` | The severity column of Alerts (`"Severity"`). |
+| `ColumnSizeOf` (init) | `Func<string, string>` | The column of the bubble sizes of a series of a scatter Chart, given the label of the series (`"Size of Revenue"`). |
+| `ColumnTarget` (init) | `string` | The target column of a Gauge (`"Target"`). |
+| `ColumnTime` (init) | `string` | The time column of a Feed, and of a Chart placed by its `Times` without an `XLabel` (`"Time"`). |
+| `ColumnValue` (init) | `string` | The value column (`"Value"`). |
+| `CompactSuffixes` (init) | `IReadOnlyList<string>` | The suffixes of the `Compact` format and of the large values of the `Number` format, for thousands, millions, billions and trillions (`K`, `M`, `B`, `T`: `12.5K`). A suffix is written right after the number, so give it the no-break space the language puts before it (`"\u00a0k"` in French gives `12,5 k`). Four suffixes; the number is always divided by 1,000 per step. |
+| `Copy` (init) | `string` | The tooltip of the copy button of a Details row (`"Copy"`). |
+| `CopyValue` (init) | `Func<string, string>` | The accessible name of the copy button of a Details row, given the row label (`"Copy Order id"`). |
+| `DoneMoving` (init) | `string` | The button that drops a picked-up block where it is (`"Done"`). |
+| `DownloadCsv` (init) | `string` | The button that saves the block as a CSV file (`"Download CSV"`). |
+| `ErrorMessage` (init) | `string` | The text of the failed-load message when the resource gives no message of its own. |
+| `ErrorTitle` (init) | `string` | The title of the message shown when a resource failed to load (`"This data could not be loaded"`). |
+| `Expand` (init) | `string` | The button that enlarges the block in a dialog (`"Expand"`). |
+| `FilterFrom` (init) | `Func<string, string>` | The accessible name of the start box of a date range filter, given its label (`"Period from"`). |
+| `Filters` (init) | `string` | The accessible name of the filter toolbar (`"Filters"`). |
+| `FilterTo` (init) | `Func<string, string>` | The accessible name of the end box of a date range filter, given its label (`"Period to"`). |
+| `FunnelBase` (init) | `string` | The note of the first step of a funnel (`"base 100%"`). |
+| `FunnelStep` (init) | `Func<int, string>` | The note of a later step of a funnel, given its share of the previous step in percent (`"60% of the previous step"`). |
+| `Gauge` (init) | `string` | The accessible name of a Gauge without a title, and its label in the table view (`"Gauge"`). |
+| `Goal` (init) | `Func<string, string>` | The goal line of a Stat, given the formatted goal (`"Goal 1,000"`). |
+| `HideTable` (init) | `string` | The button that returns from the table view to the block (`"Hide table"`). The native card of `Klyroo.Dashboard.Maui` shows it; the Blazor card keeps `DashboardTexts.ViewAsTable` on its toggle button. |
+| `LayoutButtonHint` (init) | `string` | What the button that picks up a block does, read after its name in the native grid of `Klyroo.Dashboard.Maui`. The Blazor grid reads `DashboardTexts.LayoutInstructions`. |
+| `LayoutInstructions` (init) | `string` | How to move and resize a block with the keyboard, read with the handle. |
+| `MoveBlock` (init) | `Func<string, string>` | The accessible name of the handle that picks up a block, given its label (`"Move Revenue"`). |
+| `MoveDown` (init) | `string` | The button that moves a picked-up block one row down (`"Move down"`). |
+| `MoveLeft` (init) | `string` | The button that moves a picked-up block one column to the left (`"Move left"`). |
+| `MoveRight` (init) | `string` | The button that moves a picked-up block one column to the right (`"Move right"`). |
+| `MoveUp` (init) | `string` | The button that moves a picked-up block one row up (`"Move up"`). |
+| `Narrower` (init) | `string` | The button that makes a picked-up block one column narrower (`"Narrower"`). |
+| `NoData` (init) | `string` | The title of an empty block (`"No data for this period"`). |
+| `NothingNeedsAttention` (init) | `string` | The title of an empty Alerts block (`"Nothing needs attention"`). |
+| `Refresh` (init) | `string` | The refresh button of the page (`"Refresh"`), also its accessible name. |
+| `Refreshing` (init) | `string` | The refresh button of the page while a load is running (`"Refreshing…"`). |
+| `RelativeDays` (init) | `Func<int, string>` | A moment less than a week ago, given the days (`"3 days ago"`). |
+| `RelativeHours` (init) | `Func<int, string>` | A moment less than 22 hours ago, given the hours (`"3 hr ago"`). |
+| `RelativeJustNow` (init) | `string` | A moment under 45 seconds ago (`"just now"`). |
+| `RelativeMinutes` (init) | `Func<int, string>` | A moment less than 45 minutes ago, given the minutes (`"5 min ago"`). |
+| `RelativeTime` | `DashboardRelativeTimeTexts` | The relative times as the `DashboardFormat.FormatRelativeTime` overload takes them. |
+| `RelativeYesterday` (init) | `string` | A moment about a day ago (`"yesterday"`). |
+| `RemoveFilter` (init) | `Func<string, string>` | The accessible name of the button that removes a filter chip of a card, given the filter label (`"Remove Region"`). |
+| `ResetFilters` (init) | `string` | The button that restores every filter (`"Reset"`). |
+| `Retry` (init) | `string` | The button that loads a failed resource again (`"Retry"`). |
+| `SearchFilter` (init) | `Func<string, string>` | The accessible name of the search box of a filter menu, given the filter label (`"Search Region"`). |
+| `SearchPlaceholder` (init) | `string` | The placeholder of the search box of a filter menu (`"Search…"`). |
+| `SelectPoint` (init) | `string` | The accessible name of the group of buttons that select a data point of the compact chart drawing (`"Select a data point"`); the drawing of `KlyChart` makes its own bars, points and slices selectable instead. |
+| `SeverityCritical` (init) | `string` | The badge of an error alert (`"Critical"`). |
+| `SeverityInfo` (init) | `string` | The badge of an informational alert (`"Info"`). |
+| `SeverityResolved` (init) | `string` | The badge of a resolved alert (`"Resolved"`). |
+| `SeverityWarning` (init) | `string` | The badge of a warning alert (`"Warning"`). |
+| `Shorter` (init) | `string` | The button that makes a picked-up block one row shorter (`"Shorter"`). |
+| `TablePages` (init) | `Func<string, string>` | The accessible name of the page buttons of a Table with `PageSize`, given the title of the table (`"Pages of Regions"`). A table without a title uses the name of the pagination of Klyroo.UI. |
+| `Taller` (init) | `string` | The button that makes a picked-up block one row taller (`"Taller"`). |
+| `Target` (init) | `Func<string, string>` | The target line of a Gauge, given the formatted target (`"Target: 80%"`). |
+| `Today` (init) | `string` | The day heading of a Feed for the current day (`"Today"`). |
+| `Trend` (init) | `Func<string, string, string, string>` | The text alternative of the sparkline of a Stat, given its first, last and highest points, formatted (`"Trend from 10 to 14, highest 16"`). |
+| `Updated` (init) | `Func<string, string>` | The freshness line of the page and of the cards, given the relative time (`"Updated 5 min ago"`). |
+| `VersusPrevious` (init) | `Func<string, string>` | The caption of a Stat compared with a previous value, given the formatted value (`"vs 900 previous period"`). |
+| `ViewAsTable` (init) | `string` | The toggle button that shows the block as a table (`"View as table"`). It keeps this name while the table is shown; `aria-pressed` tells the state. |
+| `Views` (init) | `string` | The accessible name of the view tabs (`"Views"`). |
+| `Wider` (init) | `string` | The button that makes a picked-up block one column wider (`"Wider"`). |
+| `Yesterday` (init) | `string` | The day heading of a Feed for the previous day (`"Yesterday"`). |
 
 ### Interfaces
 
@@ -575,7 +833,7 @@ The totals row under a `KlyDashboardChart`.
 | Value | Description |
 | :--- | :--- |
 | `None` | No totals row. |
-| `Sum` | The sum of each series. Comparison series are left out. |
+| `Sum` | The sum of each series. Comparison series are left out, and a series without a finite value shows the missing-value placeholder, as with `DashboardChartTotals.Average`. |
 | `Average` | The average of each series. Comparison series are left out. |
 
 #### `DashboardChartType`
@@ -590,6 +848,7 @@ The drawing of a `KlyDashboardChart`.
 | `Line` | Every series as a line. |
 | `Area` | Every series as a line with the area under it filled. |
 | `Donut` | The first series that is not a comparison as a ring of slices, one per category, with the total in the middle. |
+| `Scatter` | One mark per value, placed by the number (`XValues`) or the date (`Times`) of its category across and by its value up: the relation between two measures. A series with `DashboardChartSeries.Sizes` is drawn as bubbles whose area grows with the size. |
 
 #### `DashboardCompareMode`
 
@@ -644,12 +903,13 @@ Preset number formats supported by `DashboardFormat`.
 | `Number` | Grouped number with at most one decimal, switching to compact notation from 10,000 (`1,234.5`, `12.6K`). |
 | `Integer` | Rounded to the nearest integer, midpoints to even, with group separators (`1,235`). |
 | `Decimal` | Grouped number with at most one decimal and no compact notation (`1,234.5`). |
-| `Compact` | Thousands, millions and billions with at most one decimal (`12.6K`, `2.4M`, `1.1B`). |
-| `Percent` | A value already expressed in percent, with a percent sign (`14.2` gives `14.2%`). |
+| `Compact` | Thousands, millions, billions and trillions with at most one decimal (`12.6K`, `2.4M`, `1.1B`, `3T`). |
+| `Percent` | A value already expressed in percent, with a percent sign placed as the culture places it (`14.2` gives `14.2%`, `14,2 %` in French). |
 | `Ratio` | A fraction multiplied by 100, with a percent sign (`0.57` gives `57%`). |
 | `Delta` | A signed percent change, with a plus sign when positive (`+14.2%`, `-4.5%`). |
 | `Points` | A signed difference in percentage points (`+2.1 pts`, `+1 pt`). |
 | `Signed` | A grouped number with a plus sign when positive (`+1,200`). |
+| `Currency` | An amount of money, with the symbol and the decimals of its currency, placed as the culture places them (`$1,234.50`, `1 234,50 €`, `¥1,235`). The currency is the ISO 4217 code the block or `DashboardFormat.Format` is given (`EUR`, `USD`), or the currency of the culture when there is none. |
 
 #### `DashboardGaugeVariant`
 
@@ -748,13 +1008,13 @@ How a `DashboardTableColumn` shows and sorts its values.
 
 ## Klyroo.Dashboard
 
-Components (13) · Static classes and extensions (2) · Classes (2) · Records (1)
+Components (15) · Static classes and extensions (1) · Classes (2)
 
 ### Components
 
 #### `KlyDashboardAlerts`
 
-`Klyroo.Dashboard` · component · inherits `KlyComponentBase`
+`Klyroo.Dashboard` · component · inherits `KlyDashboardBlockBase`
 
 A list of alerts ordered by severity, each with an optional value and an action link or button.
 
@@ -772,19 +1032,21 @@ A list of alerts ordered by severity, each with an optional value and an action 
 | `Subtitle` | `string?` | A secondary line under the title. |
 | `Title` | `string?` | The heading of the block. |
 
-Also accepts the parameters of `KlyComponentBase`.
+Also accepts the parameters of `KlyDashboardBlockBase`.
 
 #### `KlyDashboardBars`
 
-`Klyroo.Dashboard` · component · inherits `KlyComponentBase`
+`Klyroo.Dashboard` · component · inherits `KlyDashboardBlockBase`
 
 Horizontal bars for a ranking, or a funnel with the conversion rate between steps.
 
 | Parameter | Type | Description |
 | :--- | :--- | :--- |
 | `Card` | `bool` | Whether the block draws its own surface (border, background and shadow; only the background in a `panels` grid). Defaults to `true`. |
+| `Currency` | `string?` | The ISO 4217 code of the currency (`EUR`, `USD`) when `KlyDashboardBars.Format` is `DashboardFormatPreset.Currency`. The currency of the page culture when `null`. |
 | `Emphasis` | `DashboardBarsEmphasis` | `DashboardBarsEmphasis.All` (the default) colors every bar. `DashboardBarsEmphasis.First` colors the first bar and mutes the others. |
 | `Format` | `DashboardFormatPreset` | How the values are formatted, unless an item supplies its own `Meta` text. |
+| `Formatter` | `Func<double, string>?` | Writes the values instead of `KlyDashboardBars.Format`, as a chart's `valueFormatter` does, `v => v.ToString("0.00 kg")`. It is not called for a missing, `NaN` or infinite value, which shows the placeholder. |
 | `Freshness` | `bool?` | Shows an `Updated` footer built from `Source.UpdatedAt`. When `null`, the value of the enclosing `KlyDashboardGrid.Freshness` applies, or `false` outside a grid. |
 | `Items` | `IReadOnlyList<DashboardBarItem>?` | The bars, in display order. |
 | `Limit` | `int?` | The maximum number of bars shown. The table view and the CSV export hold the same bars. |
@@ -797,11 +1059,23 @@ Horizontal bars for a ranking, or a funnel with the conversion rate between step
 | `Title` | `string?` | The heading of the block. |
 | `Variant` | `DashboardBarsVariant` | `DashboardBarsVariant.Bars` (the default), or `DashboardBarsVariant.Funnel`: every bar is scaled to the first one and shows its share of the previous step. |
 
+Also accepts the parameters of `KlyDashboardBlockBase`.
+
+#### `KlyDashboardBlockBase`
+
+`Klyroo.Dashboard` · component · inherits `KlyComponentBase`
+
+The base of `KlyDashboardCard` and of the dashboard blocks (`KlyDashboardStat`, `KlyDashboardChart`, `KlyDashboardTable`...). It adds `KlyDashboardBlockBase.RenderKey`, the opt-in way to skip the renders a parent causes when the data of the block did not change.
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `RenderKey` | `object?` | Opt-in: a value that changes whenever the data of the block changes, such as a version number your page increments, the `UpdatedAt` of the source the data comes from, or a record of the values shown. While it is set, a render of the parent (the page that re-renders when any of its sources changes, a timer, an unrelated field) renders the block again only when the key is not equal to the one of the last render (`Object.Equals`), or when its `Source` changed state, its locale, its culture or its `Class` changed. The rest of the parameters (the values, the items, the formatter...) are not compared: change the key when they change, or the block keeps showing the previous values. The block always renders for its own events, such as a sort, the table view or the expand dialog. `null`, the default, renders the block on every render of its parent, as Blazor does. A key of a mutable collection compares by reference: pass a version, a date or a record, not the list you change in place. The `Updated` footer of a card is written when the card renders, so with a key it is refreshed when the source loads again, not by the other renders of the page. |
+
 Also accepts the parameters of `KlyComponentBase`.
 
 #### `KlyDashboardCard`
 
-`Klyroo.Dashboard` · component · inherits `KlyComponentBase`
+`Klyroo.Dashboard` · component · inherits `KlyDashboardBlockBase`
 
 The frame shared by every block: header with title and menu, loading skeleton, error with a retry button, empty state, content, chips for active filters and a footer. Use it directly to build a custom block.
 
@@ -827,7 +1101,7 @@ The frame shared by every block: header with title and menu, loading skeleton, e
 | `Title` | `string?` | The heading of the block. |
 | `ViewAsTable` | `bool` | Shows the View as table button in the menu. It needs `KlyDashboardCard.Tabulate`. Defaults to `true`. |
 
-Also accepts the parameters of `KlyComponentBase`.
+Also accepts the parameters of `KlyDashboardBlockBase`.
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
@@ -835,20 +1109,25 @@ Also accepts the parameters of `KlyComponentBase`.
 
 #### `KlyDashboardChart`
 
-`Klyroo.Dashboard` · component · inherits `KlyComponentBase`
+`Klyroo.Dashboard` · component · inherits `KlyDashboardBlockBase`
 
-A chart over categories without a charting dependency: grouped bars, lines, bars with line series over them, or a donut of the first series, with a legend and optional totals.
+A chart over categories, times or numbers without a charting dependency: grouped bars, lines, areas, bars with line series over them, a donut of the first series, or a scatter of dots and bubbles, with reference lines and bands, a legend and optional totals.
 
 | Parameter | Type | Description |
 | :--- | :--- | :--- |
 | `Card` | `bool` | Whether the block draws its own surface (border, background and shadow; only the background in a `panels` grid). Defaults to `true`. |
-| `Categories` | `IReadOnlyList<string>?` | The labels of the horizontal axis, one per category, or the slices of a donut. |
+| `Categories` | `IReadOnlyList<string>?` | The labels of the horizontal axis, one per category, or the slices of a donut. With `KlyDashboardChart.Times` or `KlyDashboardChart.XValues` they are optional: they then name the rows in the table view and in the pick of `KlyDashboardChart.OnSelect`, and a row without a label is named by its time or number. |
+| `Currency` | `string?` | The ISO 4217 code of the currency (`EUR`, `USD`) when `KlyDashboardChart.Format` is `DashboardFormatPreset.Currency`. The currency of the page culture when `null`. |
 | `Format` | `DashboardFormatPreset` | How the values of labels, tooltips, totals and the table view are formatted. |
+| `Formatter` | `Func<double, string>?` | Writes the values instead of `KlyDashboardChart.Format`, as a chart's `valueFormatter` does, `v => v.ToString("0.00 kg")`. It is not called for a missing, `NaN` or infinite value, which shows the placeholder. |
 | `Freshness` | `bool?` | Shows an `Updated` footer built from `Source.UpdatedAt`. When `null`, the value of the enclosing `KlyDashboardGrid.Freshness` applies, or `false` outside a grid. |
 | `Height` | `int` | The height of the drawing in pixels at its natural width of 640. The drawing keeps its proportions and shrinks with the card, so it is shorter in a narrow one. Defaults to 220. |
 | `Horizontal` | `bool` | Draws the bars of a `bar` chart along the horizontal axis, with the categories on the vertical one. |
+| `IndexReferences` | `IReadOnlyList<DashboardChartIndexReference>?` | Opt-in: lines and bands across the categories (a release date, a weekend), at a `Time` with `KlyDashboardChart.Times`, an `X` with `KlyDashboardChart.XValues`, a `Category` otherwise. The chart names them for a screen reader. The compact drawing and a donut leave them out. |
+| `MaxPoints` | `int?` | Opt-in: the number of categories drawn at most, about (at least 3; 500 suits most charts). Above it, the bars, lines and areas are drawn for the categories the Largest-Triangle-Three-Buckets algorithm keeps in each series (`DashboardSampling.Categories`): the first and the last, the peaks and the troughs, and a gap where a series has one. A series of 10,000 points then draws about 500 instead of 10,000 elements, tooltips and points to pick. View as table, Download CSV and `KlyDashboardChart.Totals` still use every category, and a donut is never sampled. `null` (the default) draws every category; a chart with fewer categories than the limit is drawn exactly as without it. |
 | `Menu` | `bool?` | Shows the View as table, Download CSV and Expand buttons in the header once the content is displayed. Download CSV saves the block's table as a CSV file named after the title. When `null`, the value of the enclosing `KlyDashboardGrid.Menu` applies, or `false` outside a grid. |
 | `OnSelect` | `EventCallback<DashboardChartSelection>` | Called with the category, the series key and the value when the user picks a data point. In the drawing of `KlyChart` (every chart except the compact one described at `KlyDashboardChart.Type`) the bars, points and slices themselves are the choice: a click on one, or Enter or Space on the one the arrow keys are on, with a pointer cursor and the same keyboard hint as `KlyChart.OnSelect`. A pick is reported for the series it landed on, a comparison series included (its own key and value); from the keyboard, or for a series with no value in that category, it is the first series that is not a comparison and has a value, and a category with nothing to pick is ignored. The compact drawing, which `KlyChart` cannot draw (a bar chart with a line series, or with `KlyDashboardChart.ShowLabels`), has no selectable marks, so it shows a group of buttons under the drawing instead, one per category and series (one per slice for a donut, comparison series left out), which works with the keyboard and with a screen reader too. Use it to drill down, for example by setting a filter of the `DashboardController`. |
+| `References` | `IReadOnlyList<DashboardChartReference>?` | Opt-in: lines at a value (a target, a limit) and bands between two values (a normal range) on the value axis, which stretches to include them. The chart names them for a screen reader. The compact drawing and a donut leave them out. |
 | `Series` | `IReadOnlyList<DashboardChartSeries>?` | The data series, all drawn (a donut draws the first one that is not a comparison) and all in the table view. Each series takes the next chart color of Klyroo.UI (`--klyroo-chart-1` to `--klyroo-chart-6`, then neutral); comparison series are muted. |
 | `ShowLabels` | `bool` | Shows the formatted value above each bar (below a negative one). Lines, areas and donuts show their values in tooltips. It switches the chart to the compact drawing described at `KlyDashboardChart.Type`. |
 | `ShowLegend` | `bool` | Shows the legend: the series, or the slices with their value for a donut. Defaults to `true`. |
@@ -856,15 +1135,20 @@ A chart over categories without a charting dependency: grouped bars, lines, bars
 | `Span` | `int` | Width of the block in columns of the grid, clamped between 1 and the `Columns` of the enclosing `KlyDashboardGrid` (12 outside a grid). Defaults to 8. |
 | `Stacked` | `bool` | Stacks the series of a `bar` or `area` chart instead of drawing them side by side or over one another. Comparison series are stacked too, so leave them out of a stacked chart. |
 | `Subtitle` | `string?` | A secondary line under the title. |
+| `TimeGap` | `TimeSpan?` | With `KlyDashboardChart.Times`, the longest time between two neighboring categories that a line or an area still joins: farther apart, it breaks. `null` (the default) joins every neighbor. |
+| `Times` | `IReadOnlyList<DateTime>?` | Opt-in: the time of each category, which places the bars, lines, areas or scatter marks at their date and time instead of in even slots, so a missing day leaves a wider gap. The axis gets ticks on whole minutes, hours, days, weeks, months or years labeled in the patterns of the culture (`Mar 2`, `Oct 2025`), and the rows are joined in the order of their times. There is one category per time; `KlyDashboardChart.Categories` may name them, else they are named by their time. The table view and the CSV export write the time in ISO 8601 (`2026-03-02`, with `T09:30:00` when a time has a time of day). The compact drawing described at `KlyDashboardChart.Type` and a donut keep even slots. Takes precedence over `KlyDashboardChart.XValues`. `null` (the default) keeps the even slots of the categories. |
 | `Title` | `string?` | The heading of the block. |
 | `Totals` | `DashboardChartTotals` | The totals row: `DashboardChartTotals.Average` shows the average of each series, `DashboardChartTotals.Sum` the sum. Comparison series are left out. `DashboardChartTotals.None`, the default, shows nothing. |
-| `Type` | `DashboardChartType` | The chart type: `DashboardChartType.Bar` (the default) draws one bar per series in each category, side by side; `DashboardChartType.Line` draws every series as a line; `DashboardChartType.Area` draws every series as a line with the area under it filled; `DashboardChartType.Donut` draws the first series that is not a comparison as a ring of slices, one per category, with the total in the middle. The drawing is `KlyChart` of Klyroo.UI: value and category axes, gridlines, a tooltip that follows the pointer and the arrow keys, a bar or a line that starts at zero (a zero value has no bar, a negative value goes below the axis), and a data table for screen readers. In a bar chart, a series whose `Type` is `DashboardChartSeriesType.Line` is drawn as a line over the bars, but `KlyChart` cannot mix the two, so such a chart (and a chart with `KlyDashboardChart.ShowLabels`) uses a compact drawing of its own: bars and lines from a zero baseline, without axes or gridlines, and `KlyDashboardChart.Stacked` and `KlyDashboardChart.Horizontal` do not apply. The type also picks the loading skeleton. |
+| `Type` | `DashboardChartType` | The chart type: `DashboardChartType.Bar` (the default) draws one bar per series in each category, side by side; `DashboardChartType.Line` draws every series as a line; `DashboardChartType.Area` draws every series as a line with the area under it filled; `DashboardChartType.Donut` draws the first series that is not a comparison as a ring of slices, one per category, with the total in the middle; `DashboardChartType.Scatter` draws one mark per value, placed by the `KlyDashboardChart.XValues` or `KlyDashboardChart.Times` of its category across and its value up (bubbles for a series with `Sizes`). The drawing is `KlyChart` of Klyroo.UI: value and category axes, gridlines, a tooltip that follows the pointer and the arrow keys, a bar or a line that starts at zero (a zero value has no bar, a negative value goes below the axis), and a data table for screen readers. In a bar chart, a series whose `Type` is `DashboardChartSeriesType.Line` is drawn as a line over the bars, but `KlyChart` cannot mix the two, so such a chart (and a chart with `KlyDashboardChart.ShowLabels`) uses a compact drawing of its own: bars and lines from a zero baseline, without axes or gridlines, and `KlyDashboardChart.Stacked` and `KlyDashboardChart.Horizontal` do not apply. The type also picks the loading skeleton. |
+| `XLabel` | `string?` | The title of the horizontal axis, and the header of the time or `x` column of the table view. The tooltip of a scatter mark names its number with it. |
+| `XValues` | `IReadOnlyList<double>?` | Opt-in: the number of each category, which places it along the horizontal axis by value on nice ticks: the x of a `DashboardChartType.Scatter` chart, or a numeric axis for a line, area or bar chart. A `NaN` or infinite number leaves its category out of the drawing. The table view and the CSV export get an `x` column. `null` (the default) keeps the even slots of the categories. |
+| `YLabel` | `string?` | The title of the value axis. |
 
-Also accepts the parameters of `KlyComponentBase`.
+Also accepts the parameters of `KlyDashboardBlockBase`.
 
 #### `KlyDashboardDetails`
 
-`Klyroo.Dashboard` · component · inherits `KlyComponentBase`
+`Klyroo.Dashboard` · component · inherits `KlyDashboardBlockBase`
 
 A definition list of labelled values, with optional hints, links and copy buttons.
 
@@ -879,11 +1163,11 @@ A definition list of labelled values, with optional hints, links and copy button
 | `Subtitle` | `string?` | A secondary line under the title. |
 | `Title` | `string?` | The heading of the block. |
 
-Also accepts the parameters of `KlyComponentBase`.
+Also accepts the parameters of `KlyDashboardBlockBase`.
 
 #### `KlyDashboardFeed`
 
-`Klyroo.Dashboard` · component · inherits `KlyComponentBase`
+`Klyroo.Dashboard` · component · inherits `KlyDashboardBlockBase`
 
 A timeline of events with relative times, grouped by day.
 
@@ -895,17 +1179,17 @@ A timeline of events with relative times, grouped by day.
 | `Items` | `IReadOnlyList<DashboardFeedItem>?` | The events, in display order. They are not sorted. |
 | `Limit` | `int?` | The maximum number of events shown. The table view and the CSV export hold the same events. |
 | `Menu` | `bool?` | Shows the View as table, Download CSV and Expand buttons in the header once the content is displayed. Download CSV saves the block's table as a CSV file named after the title. When `null`, the value of the enclosing `KlyDashboardGrid.Menu` applies, or `false` outside a grid. |
-| `Now` | `DateTimeOffset?` | The reference moment for the day headings and the relative times. The current UTC time when `null`; set it to get deterministic output in tests. |
+| `Now` | `DateTimeOffset?` | The reference moment for the day headings and the relative times. The current UTC time when `null`; set it to get deterministic output in tests. The day headings follow its offset: pass the current time with the offset of the user (`TimeProvider.GetLocalNow()` in a WebAssembly app, or the offset the browser reports) to group the events by the user's days instead of UTC days. |
 | `Source` | `IDashboardSource?` | The resource whose state drives the block: a skeleton while it loads, an error message with a retry button, then the content. The block does not read `Data` from it, so pass the data through the other parameters. Without a source the content renders immediately. |
 | `Span` | `int` | Width of the block in columns of the grid, clamped between 1 and the `Columns` of the enclosing `KlyDashboardGrid` (12 outside a grid). Defaults to 6. |
 | `Subtitle` | `string?` | A secondary line under the title. |
 | `Title` | `string?` | The heading of the block. |
 
-Also accepts the parameters of `KlyComponentBase`.
+Also accepts the parameters of `KlyDashboardBlockBase`.
 
 #### `KlyDashboardGauge`
 
-`Klyroo.Dashboard` · component · inherits `KlyComponentBase`
+`Klyroo.Dashboard` · component · inherits `KlyDashboardBlockBase`
 
 A gauge that shows a value between a minimum and a maximum, as a ring or a horizontal bar.
 
@@ -913,7 +1197,9 @@ A gauge that shows a value between a minimum and a maximum, as a ring or a horiz
 | :--- | :--- | :--- |
 | `Caption` | `string?` | A line of text under the value inside the ring, or next to the value in the `bar` variant. |
 | `Card` | `bool` | Whether the block draws its own surface (border, background and shadow; only the background in a `panels` grid). Defaults to `true`. |
+| `Currency` | `string?` | The ISO 4217 code of the currency (`EUR`, `USD`) when `KlyDashboardGauge.Format` is `DashboardFormatPreset.Currency`. The currency of the page culture when `null`. |
 | `Format` | `DashboardFormatPreset` | How the value and the target are formatted. |
+| `Formatter` | `Func<double, string>?` | Writes the values instead of `KlyDashboardGauge.Format`, as a chart's `valueFormatter` does, `v => v.ToString("0.00 kg")`. It is not called for a missing, `NaN` or infinite value, which shows the placeholder. |
 | `Freshness` | `bool?` | Shows an `Updated` footer built from `Source.UpdatedAt`. When `null`, the value of the enclosing `KlyDashboardGrid.Freshness` applies, or `false` outside a grid. |
 | `Max` | `double` | The value at which the gauge is full. Defaults to 100. |
 | `Menu` | `bool?` | Shows the View as table, Download CSV and Expand buttons in the header once the content is displayed. Download CSV saves the block's table as a CSV file named after the title. When `null`, the value of the enclosing `KlyDashboardGrid.Menu` applies, or `false` outside a grid. |
@@ -926,7 +1212,7 @@ A gauge that shows a value between a minimum and a maximum, as a ring or a horiz
 | `Value` | `double?` | The current value. |
 | `Variant` | `DashboardGaugeVariant` | `DashboardGaugeVariant.Ring` (the default) draws a circular gauge with the value in the middle. `DashboardGaugeVariant.Bar` draws a horizontal meter with the value above it, the minimum and maximum under it and a marker at `KlyDashboardGauge.Target`. The variant drawn is exposed as `data-variant`. |
 
-Also accepts the parameters of `KlyComponentBase`.
+Also accepts the parameters of `KlyDashboardBlockBase`.
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
@@ -936,28 +1222,64 @@ Also accepts the parameters of `KlyComponentBase`.
 
 `Klyroo.Dashboard` · component · inherits `KlyComponentBase`
 
-A grid of equal columns (12 by default, see `Columns`) that places blocks by their `Span`, and gives them its `Menu` and `Freshness` defaults.
+A grid of equal columns (12 by default, see `Columns`) that places blocks by their `Span`, and gives them its `Menu` and `Freshness` defaults. With a `Layout`, or `Editable`, it places each `KlyDashboardGridItem` at its cells instead, and lets the user move and resize the blocks with a pointer, the keyboard or single taps.
 
 | Parameter | Type | Description |
 | :--- | :--- | :--- |
-| `ChildContent` | `RenderFragment?` | The blocks of the grid. Each one sets its width with `Span`. |
+| `Breakpoints` | `IReadOnlyList<DashboardGridBreakpoint>?` | The breakpoints of the `KlyDashboardGrid.Layout`: from each `MinWidth` of the grid (not of the window), the layout is reflowed to that many columns (see `DashboardLayout.Reflow`). `null` (the default) shows one column below 640 pixels and `KlyDashboardGrid.Columns` above. The width is measured in the browser, so a static render shows the full layout, with one block per row on a narrow window. |
+| `ChildContent` | `RenderFragment?` | The blocks of the grid. Each one sets its width with `Span`; with a `KlyDashboardGrid.Layout` or `KlyDashboardGrid.Editable`, wrap each block in a `KlyDashboardGridItem` instead. |
 | `Columns` | `int` | The number of equal columns of the grid, at least 1. Defaults to 12. A block's `Span` is clamped to it, so with `Columns="3"` a block of the default span 12 fills one row and `Span="1"` takes a third. |
+| `Editable` | `bool` | Opt-in: the user can move and resize the blocks. Each `KlyDashboardGridItem` gets a handle: drag it to move the block, drag the corner to resize it, or press it (a click, Enter or Space) to pick the block up, then use the arrow keys (Shift and the arrow keys to resize), or the buttons that appear, and press it again or Done to drop the block; Escape puts it back. Every step is announced to a screen reader. The blocks in the way move aside, and every block moves up as far as it can. Editing applies to the layout at the full `KlyDashboardGrid.Columns`: at a narrower `KlyDashboardGrid.Breakpoints` the reflowed layout is shown without handles. Defaults to `false`. |
 | `Freshness` | `bool` | The default of `Freshness` for the blocks inside the grid. Defaults to `false`. |
+| `Layout` | `DashboardLayout?` | Opt-in: where each `KlyDashboardGridItem` sits, by its `Id`: column, row, width and height in cells of `KlyDashboardGrid.Columns` columns and rows of `KlyDashboardGrid.RowHeight` pixels, instead of the flow of the spans. A block the layout does not name is added at the first place, by row then column, where the `W` and `H` of its item fit, a block of the layout that is not rendered is left out, and the layout is normalized (no overlap, no empty row above a block). Bind it with `@bind-Layout` to keep what the user changes with `KlyDashboardGrid.Editable`. `null` (the default) with `KlyDashboardGrid.Editable` off keeps the flow of the spans, as before. |
+| `LayoutChanged` | `EventCallback<DashboardLayout>` | Raised with the new layout when the user drops a block they moved or resized (not at every step of the move). The layout has the `KlyDashboardGrid.Columns` of the grid; save it with `DashboardLayout.ToJson`. |
 | `Menu` | `bool` | The default of `Menu` for the blocks inside the grid. Defaults to `false`. |
+| `RowHeight` | `int` | The height of a row of the `KlyDashboardGrid.Layout`, in pixels. Defaults to 80; a block of `H="4"` is then 4 rows and 3 gaps high. |
 | `Variant` | `DashboardGridVariant` | `DashboardGridVariant.Cards` (the default) draws separate cards with a gap. `DashboardGridVariant.Panels` joins the cards into one bordered panel with thin dividers. |
+
+Also accepts the parameters of `KlyComponentBase`.
+
+| Method | Returns | Description |
+| :--- | :--- | :--- |
+| `CancelDrag(string id)` | `void` | Called by the browser when a drag is canceled (Escape, or the pointer lost). |
+| `DragTo(string id, int x, int y)` | `void` | Called by the browser while a block is dragged: the cell under the pointer. |
+| `EndDrag(string id)` | `Task` | Called by the browser when the pointer that dragged or resized a block is released. |
+| `ResizeTo(string id, int w, int h)` | `void` | Called by the browser while a block is resized by its corner: the size under the pointer. |
+| `SetWidth(double width)` | `void` | Called by the browser with the width of the grid when it changes. |
+
+#### `KlyDashboardGridItem`
+
+`Klyroo.Dashboard` · component · inherits `KlyComponentBase`
+
+A block of a `KlyDashboardGrid` with a `Layout`: it takes the cells the layout gives its `Id`, comes in the page in the order of the layout, and, in an editable grid, carries the handle that moves and resizes it. In a grid without a layout it renders its block as it is.
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `ChildContent` | `RenderFragment?` | The block, usually one of the Klyroo.Dashboard blocks; it fills the cells of the item (its `Span` is ignored). |
+| `H` | `int` | The height in rows of a block the layout does not name yet. Defaults to 3. |
+| `Id` | `string` | The identifier of the block in the `Layout` of the enclosing `KlyDashboardGrid`. Required, and unique in the grid. |
+| `Label` | `string?` | The name of the block in the accessible name of its handle and in the announcements (`Move Revenue`). Defaults to `KlyDashboardGridItem.Id`; give the title of the block. |
+| `MaxH` | `int?` | The highest the user can make the block, in rows. `null` (the default) has no limit. |
+| `MaxW` | `int?` | The widest the user can make the block, in columns. `null` (the default) is the whole grid. |
+| `MinH` | `int` | The lowest the user can make the block, in rows. Defaults to 1. |
+| `MinW` | `int` | The narrowest the user can make the block, in columns. Defaults to 1. |
+| `Static` | `bool` | A block the user cannot move or resize, and that the others flow around. Defaults to `false`. |
+| `W` | `int` | The width in columns of a block the layout does not name yet. Defaults to 4. |
 
 Also accepts the parameters of `KlyComponentBase`.
 
 #### `KlyDashboardList`
 
-`Klyroo.Dashboard` · component · inherits `KlyComponentBase`
+`Klyroo.Dashboard` · component · inherits `KlyDashboardBlockBase`
 
 A ranked list of rows with an optional value, percentage and delta.
 
 | Parameter | Type | Description |
 | :--- | :--- | :--- |
 | `Card` | `bool` | Whether the block draws its own surface (border, background and shadow; only the background in a `panels` grid). Defaults to `true`. |
+| `Currency` | `string?` | The ISO 4217 code of the currency (`EUR`, `USD`) when `KlyDashboardList.Format` is `DashboardFormatPreset.Currency`. The currency of the page culture when `null`. |
 | `Format` | `DashboardFormatPreset` | How the row values are formatted. |
+| `Formatter` | `Func<double, string>?` | Writes the values instead of `KlyDashboardList.Format`, as a chart's `valueFormatter` does, `v => v.ToString("0.00 kg")`. It is not called for a missing, `NaN` or infinite value, which shows the placeholder. |
 | `Freshness` | `bool?` | Shows an `Updated` footer built from `Source.UpdatedAt`. When `null`, the value of the enclosing `KlyDashboardGrid.Freshness` applies, or `false` outside a grid. |
 | `Items` | `IReadOnlyList<DashboardListItem>?` | The rows, in display order. |
 | `Limit` | `int?` | The maximum number of rows shown. The table view and the CSV export hold the same rows. |
@@ -968,7 +1290,7 @@ A ranked list of rows with an optional value, percentage and delta.
 | `Subtitle` | `string?` | A secondary line under the title. |
 | `Title` | `string?` | The heading of the block. |
 
-Also accepts the parameters of `KlyComponentBase`.
+Also accepts the parameters of `KlyDashboardBlockBase`.
 
 #### `KlyDashboardPage`
 
@@ -995,7 +1317,7 @@ Also accepts the parameters of `KlyComponentBase`.
 
 #### `KlyDashboardStat`
 
-`Klyroo.Dashboard` · component · inherits `KlyComponentBase`
+`Klyroo.Dashboard` · component · inherits `KlyDashboardBlockBase`
 
 A single metric with an optional delta, sparkline, goal bar and status pill.
 
@@ -1005,11 +1327,13 @@ A single metric with an optional delta, sparkline, goal bar and status pill.
 | `Card` | `bool` | Whether the block draws its own surface (border, background and shadow; only the background in a `panels` grid). Defaults to `true`. |
 | `Compare` | `double?` | The previous value. When `KlyDashboardStat.Delta` is not set, the delta is computed from it, and the default caption names it. |
 | `CompareMode` | `DashboardCompareMode` | `DashboardCompareMode.Change` (the default) computes the percent change from `KlyDashboardStat.Compare` and shows nothing when `KlyDashboardStat.Compare` is zero. `DashboardCompareMode.Difference` uses the raw difference, multiplied by 100 for the `Ratio` format. |
+| `Currency` | `string?` | The ISO 4217 code of the currency (`EUR`, `USD`) when `KlyDashboardStat.Format` is `DashboardFormatPreset.Currency`. The currency of the page culture when `null`. |
 | `Delta` | `double?` | The change to display, in percent. It takes precedence over `KlyDashboardStat.Compare`. |
 | `DeltaFormat` | `DashboardFormatPreset?` | How the delta is formatted. Defaults to `Delta`, or to `Points` or `Signed` when `KlyDashboardStat.CompareMode` is `DashboardCompareMode.Difference`. |
 | `Format` | `DashboardFormatPreset` | How `KlyDashboardStat.Value`, `KlyDashboardStat.Compare` and `KlyDashboardStat.Goal` are formatted. |
+| `Formatter` | `Func<double, string>?` | Writes the values instead of `KlyDashboardStat.Format`, as a chart's `valueFormatter` does, `v => v.ToString("0.00 kg")`. It is not called for a missing, `NaN` or infinite value, which shows the placeholder. |
 | `Freshness` | `bool?` | Shows an `Updated` footer built from `Source.UpdatedAt`. When `null`, the value of the enclosing `KlyDashboardGrid.Freshness` applies, or `false` outside a grid. |
-| `Goal` | `double?` | A target that adds a progress bar and a percentage. It must be greater than 0. |
+| `Goal` | `double?` | A target that adds a progress bar and a percentage. It must be greater than 0, and the bar is shown only while `KlyDashboardStat.Value` is a finite number. |
 | `InvertDelta` | `bool` | When set, a negative delta is shown as good news (for churn, cost or latency). |
 | `Label` | `string` | The name of the metric, shown as the card title. Required. |
 | `Menu` | `bool?` | Shows the View as table, Download CSV and Expand buttons in the header once the content is displayed. Download CSV saves the block's table as a CSV file named after the title. When `null`, the value of the enclosing `KlyDashboardGrid.Menu` applies, or `false` outside a grid. |
@@ -1017,14 +1341,14 @@ A single metric with an optional delta, sparkline, goal bar and status pill.
 | `Span` | `int` | Width of the block in columns of the grid, clamped between 1 and the `Columns` of the enclosing `KlyDashboardGrid` (12 outside a grid). Defaults to 4. |
 | `Status` | `DashboardStatus?` | A status pill in the header. |
 | `TextValue` | `string?` | Text shown instead of the formatted `KlyDashboardStat.Value`, for values that are not numbers. |
-| `Trend` | `IReadOnlyList<double>?` | Points of a sparkline. It needs at least two values. |
+| `Trend` | `IReadOnlyList<double>?` | Points of a sparkline. It needs at least two values. A NaN or infinite value is a gap in the line. Screen readers read its first, last and highest values (`DashboardTexts.Trend`), written like `KlyDashboardStat.Value`. |
 | `Value` | `double?` | The value, formatted with `KlyDashboardStat.Format`. |
 
-Also accepts the parameters of `KlyComponentBase`.
+Also accepts the parameters of `KlyDashboardBlockBase`.
 
 #### `KlyDashboardStats`
 
-`Klyroo.Dashboard` · component · inherits `KlyComponentBase`
+`Klyroo.Dashboard` · component · inherits `KlyDashboardBlockBase`
 
 Several metrics side by side, each with an optional delta, progress bar and status pill.
 
@@ -1040,11 +1364,11 @@ Several metrics side by side, each with an optional delta, progress bar and stat
 | `Title` | `string?` | The heading of the block. |
 | `Variant` | `DashboardStatsVariant` | `DashboardStatsVariant.Plain` (the default) or `DashboardStatsVariant.Tiles`, which puts each metric in a bordered tile. |
 
-Also accepts the parameters of `KlyComponentBase`.
+Also accepts the parameters of `KlyDashboardBlockBase`.
 
 #### `KlyDashboardTable<TRow>`
 
-`Klyroo.Dashboard` · component · inherits `KlyComponentBase`
+`Klyroo.Dashboard` · component · inherits `KlyDashboardBlockBase`
 
 A table over rows of your own type, with typed columns (text, number, delta, percent, bar) and click-to-sort headers.
 
@@ -1056,7 +1380,10 @@ A table over rows of your own type, with typed columns (text, number, delta, per
 | `Limit` | `int?` | The maximum number of rows shown, applied after sorting. The CSV export holds the same rows. |
 | `Menu` | `bool?` | Shows the View as table, Download CSV and Expand buttons in the header once the content is displayed. Download CSV saves the block's table as a CSV file named after the title. When `null`, the value of the enclosing `KlyDashboardGrid.Menu` applies, or `false` outside a grid. |
 | `OnRowClick` | `EventCallback<TRow>` | Called with the row (the item of `KlyDashboardTable.Rows`) when the user picks it. The first cell of each row is then a button, so the choice works with the keyboard and with a screen reader, and a click anywhere on the row does the same for the pointer. Use it to drill down, for example by setting a filter of the `DashboardController`. |
-| `Rows` | `IReadOnlyList<TRow>?` | The rows. Each column reads its value from the row with its own delegate (`DashboardTableColumn.For``), and a `null` value shows the missing-value placeholder. Blazor infers `TRow` from this list or from `KlyDashboardTable.Columns`. |
+| `Page` | `int` | The page shown, from 1, when `KlyDashboardTable.PageSize` is set. The table updates it itself when a page button is clicked, and goes back to page 1 when the sort changes; `KlyDashboardTable.PageChanged` reports both. A page past the last one shows the last page. |
+| `PageChanged` | `EventCallback<int>` | Raised with the new page number when the user picks a page or the sort sends the table back to page 1. Use `@bind-Page` to keep the page in your component. |
+| `PageSize` | `int?` | Opt-in: the number of rows on a page. The rows (sorted, then cut at `KlyDashboardTable.Limit`) are split into pages of this size, with the page buttons of `KlyPagination` under the table once there is more than one page, so a table of thousands of rows draws one page of them. `null` (the default) or 0 shows every row. The bar scale and the CSV export still cover every row, not only the page. |
+| `Rows` | `IReadOnlyList<TRow>?` | The rows. Each column reads its value from the row with its own delegate (`DashboardTableColumn.For`), and a `null` value shows the missing-value placeholder. Blazor infers `TRow` from this list or from `KlyDashboardTable.Columns`. |
 | `Sort` | `DashboardTableSort?` | The active sort. The table updates it itself when a header is clicked, and `KlyDashboardTable.SortChanged` reports the change. Numeric columns sort descending first, then ascending, then unsorted. Empty cells always come last. |
 | `SortChanged` | `EventCallback<DashboardTableSort?>` | Raised when the sort changes, with `null` when the sort is cleared. |
 | `Source` | `IDashboardSource?` | The resource whose state drives the block: a skeleton while it loads, an error message with a retry button, then the content. The block does not read `Data` from it, so pass the data through the other parameters. Without a source the content renders immediately. |
@@ -1064,32 +1391,9 @@ A table over rows of your own type, with typed columns (text, number, delta, per
 | `Subtitle` | `string?` | A secondary line under the title. |
 | `Title` | `string?` | The heading of the block. |
 
-Also accepts the parameters of `KlyComponentBase`.
+Also accepts the parameters of `KlyDashboardBlockBase`.
 
 ### Static classes and extensions
-
-#### `DashboardLocales`
-
-`Klyroo.Dashboard` · service
-
-The built-in texts of Klyroo.Dashboard, one set per locale of `KlyLocales.All` and keyed by the same codes. A component picks the set of its current `KlyLocale.Code` with `KlyLocales.ResolveCode`, so "pt-PT" gets "pt" and an unknown language gets English. Change a set with `KlyrooDashboardOptions.Texts`.
-
-| Property | Type | Description |
-| :--- | :--- | :--- |
-| `static Ar` | `DashboardTexts` | العربية (ar). Needs review. |
-| `static De` | `DashboardTexts` | Deutsch (de). Needs review. |
-| `static En` | `DashboardTexts` | English. |
-| `static Es` | `DashboardTexts` | Español (es). Needs review. |
-| `static Fr` | `DashboardTexts` | Français (fr). Reviewed. |
-| `static It` | `DashboardTexts` | Italiano (it). Needs review. |
-| `static Ja` | `DashboardTexts` | 日本語 (ja). Needs review. |
-| `static Nl` | `DashboardTexts` | Nederlands (nl). Needs review. |
-| `static Pt` | `DashboardTexts` | Português (pt). Needs review. |
-| `static PtBr` | `DashboardTexts` | Português do Brasil (pt-BR). Needs review. |
-| `static ReviewedCodes` | `IReadOnlyList<string>` | The codes whose texts were reviewed by a native speaker. The other sets are drafts waiting for review. |
-| `static Ru` | `DashboardTexts` | Русский (ru). Needs review. |
-| `static Tables` | `IReadOnlyDictionary<string, DashboardTexts>` | Every set by locale code: the codes of `KlyLocales.All`. |
-| `static ZhCn` | `DashboardTexts` | 简体中文 (zh-Hans). Needs review. |
 
 #### `KlyrooDashboardServiceCollectionExtensions`
 
@@ -1121,7 +1425,7 @@ Hands the data the prerender of a page loaded to its interactive render, so the 
 
 `Klyroo.Dashboard` · class
 
-Options of Klyroo.Dashboard, set with `services.AddKlyrooDashboard(options => ...)`: the hand-over of prerendered data and the built-in texts of each locale. It is an extension of `KlyrooOptions` (`KlyrooOptions.Extension``), so configure it in code shared by the server and the WebAssembly client.
+Options of Klyroo.Dashboard, set with `services.AddKlyrooDashboard(options => ...)`: the hand-over of prerendered data and the built-in texts of each locale. It is an extension of `KlyrooOptions` (`KlyrooOptions.Extension`), so configure it in code shared by the server and the WebAssembly client.
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
@@ -1131,78 +1435,3 @@ Options of Klyroo.Dashboard, set with `services.AddKlyrooDashboard(options => ..
 | Method | Returns | Description |
 | :--- | :--- | :--- |
 | `Texts(string localeCode, Func<DashboardTexts, DashboardTexts> change)` | `KlyrooDashboardOptions` | Changes the texts of a locale, like `KlyLocales.Extend` does for Klyroo.UI: `change` receives the set the locale resolves to and returns the one to use, usually `t => t with { ... }`. `localeCode` is a code of `KlyLocales.All` ("fr"), or the code of a locale you added ("en-AU", "tlh"): a locale without a set of its own starts from the set `KlyLocales.ResolveCode` picks for it, then its changes apply. The texts become read-only the first time a component resolves one. |
-
-### Records
-
-#### `DashboardTexts`
-
-`Klyroo.Dashboard` · record
-
-The built-in texts of the dashboard components: toolbar and card buttons, accessible names, empty and error states, column headers of the table view and the CSV export, and relative times. There is one set per locale of Klyroo.UI (`DashboardLocales`), and a component shows the set of its current locale, the one its `Messages` come from. Change a set with `KlyrooDashboardOptions.Texts` in `AddKlyrooDashboard(o => ...)`.
-
-| Constructor | Description |
-| :--- | :--- |
-| `DashboardTexts()` | Creates the texts with their English defaults. |
-
-| Property | Type | Description |
-| :--- | :--- | :--- |
-| `ClearFilter` (init) | `Func<string, string>` | The accessible name of the button that clears a filter, given its label (`"Clear Region"`). |
-| `Collapse` (init) | `string` | The button that closes the enlarged block (`"Collapse"`). |
-| `ColumnAlert` (init) | `string` | The alert column of Alerts (`"Alert"`). |
-| `ColumnCategory` (init) | `string` | The first column of a chart table (`"Category"`). |
-| `ColumnChange` (init) | `string` | The change column of a Stat whose change is neither a percent nor points (`"Change"`). |
-| `ColumnChangePercent` (init) | `string` | The percent change column (`"Change (%)"`). |
-| `ColumnChangePoints` (init) | `string` | The change column of a Stat compared in points (`"Change (pts)"`). |
-| `ColumnDescription` (init) | `string` | The description column of List, Feed and Alerts (`"Description"`). |
-| `ColumnEvent` (init) | `string` | The event column of a Feed (`"Event"`). |
-| `ColumnGoal` (init) | `string` | The goal column of a Stat (`"Goal"`). |
-| `ColumnLabel` (init) | `string` | The name column of the table view of Bars, List, Stat, Stats and Gauge (`"Label"`). |
-| `ColumnMaximum` (init) | `string` | The maximum column of a Gauge (`"Maximum"`). |
-| `ColumnMinimum` (init) | `string` | The minimum column of a Gauge (`"Minimum"`). |
-| `ColumnPercent` (init) | `string` | The percent column of a List (`"Percent (%)"`). |
-| `ColumnPrevious` (init) | `string` | The previous value column of a Stat (`"Previous"`). |
-| `ColumnSeverity` (init) | `string` | The severity column of Alerts (`"Severity"`). |
-| `ColumnTarget` (init) | `string` | The target column of a Gauge (`"Target"`). |
-| `ColumnTime` (init) | `string` | The time column of a Feed (`"Time"`). |
-| `ColumnValue` (init) | `string` | The value column (`"Value"`). |
-| `Copy` (init) | `string` | The tooltip of the copy button of a Details row (`"Copy"`). |
-| `CopyValue` (init) | `Func<string, string>` | The accessible name of the copy button of a Details row, given the row label (`"Copy Order id"`). |
-| `DownloadCsv` (init) | `string` | The button that saves the block as a CSV file (`"Download CSV"`). |
-| `ErrorMessage` (init) | `string` | The text of the failed-load message when the resource gives no message of its own. |
-| `ErrorTitle` (init) | `string` | The title of the message shown when a resource failed to load (`"This data could not be loaded"`). |
-| `Expand` (init) | `string` | The button that enlarges the block in a dialog (`"Expand"`). |
-| `FilterFrom` (init) | `Func<string, string>` | The accessible name of the start box of a date range filter, given its label (`"Period from"`). |
-| `Filters` (init) | `string` | The accessible name of the filter toolbar (`"Filters"`). |
-| `FilterTo` (init) | `Func<string, string>` | The accessible name of the end box of a date range filter, given its label (`"Period to"`). |
-| `FunnelBase` (init) | `string` | The note of the first step of a funnel (`"base 100%"`). |
-| `FunnelStep` (init) | `Func<int, string>` | The note of a later step of a funnel, given its share of the previous step in percent (`"60% of the previous step"`). |
-| `Gauge` (init) | `string` | The accessible name of a Gauge without a title, and its label in the table view (`"Gauge"`). |
-| `Goal` (init) | `Func<string, string>` | The goal line of a Stat, given the formatted goal (`"Goal 1,000"`). |
-| `HideTable` (init) | `string` | The button that returns from the table view to the block (`"Hide table"`). |
-| `NoData` (init) | `string` | The title of an empty block (`"No data for this period"`). |
-| `NothingNeedsAttention` (init) | `string` | The title of an empty Alerts block (`"Nothing needs attention"`). |
-| `Refresh` (init) | `string` | The refresh button of the page (`"Refresh"`), also its accessible name. |
-| `Refreshing` (init) | `string` | The refresh button of the page while a load is running (`"Refreshing…"`). |
-| `RelativeDays` (init) | `Func<int, string>` | A moment less than a week ago, given the days (`"3 days ago"`). |
-| `RelativeHours` (init) | `Func<int, string>` | A moment less than 22 hours ago, given the hours (`"3 hr ago"`). |
-| `RelativeJustNow` (init) | `string` | A moment under 45 seconds ago (`"just now"`). |
-| `RelativeMinutes` (init) | `Func<int, string>` | A moment less than 45 minutes ago, given the minutes (`"5 min ago"`). |
-| `RelativeTime` | `DashboardRelativeTimeTexts` | The relative times as the `DashboardFormat.FormatRelativeTime` overload takes them. |
-| `RelativeYesterday` (init) | `string` | A moment about a day ago (`"yesterday"`). |
-| `RemoveFilter` (init) | `Func<string, string>` | The accessible name of the button that removes a filter chip of a card, given the filter label (`"Remove Region"`). |
-| `ResetFilters` (init) | `string` | The button that restores every filter (`"Reset"`). |
-| `Retry` (init) | `string` | The button that loads a failed resource again (`"Retry"`). |
-| `SearchFilter` (init) | `Func<string, string>` | The accessible name of the search box of a filter menu, given the filter label (`"Search Region"`). |
-| `SearchPlaceholder` (init) | `string` | The placeholder of the search box of a filter menu (`"Search…"`). |
-| `SelectPoint` (init) | `string` | The accessible name of the group of buttons that select a data point of the compact chart drawing (`"Select a data point"`); the drawing of `KlyChart` makes its own bars, points and slices selectable instead. |
-| `SeverityCritical` (init) | `string` | The badge of an error alert (`"Critical"`). |
-| `SeverityInfo` (init) | `string` | The badge of an informational alert (`"Info"`). |
-| `SeverityResolved` (init) | `string` | The badge of a resolved alert (`"Resolved"`). |
-| `SeverityWarning` (init) | `string` | The badge of a warning alert (`"Warning"`). |
-| `Target` (init) | `Func<string, string>` | The target line of a Gauge, given the formatted target (`"Target: 80%"`). |
-| `Today` (init) | `string` | The day heading of a Feed for the current day (`"Today"`). |
-| `Updated` (init) | `Func<string, string>` | The freshness line of the page and of the cards, given the relative time (`"Updated 5 min ago"`). |
-| `VersusPrevious` (init) | `Func<string, string>` | The caption of a Stat compared with a previous value, given the formatted value (`"vs 900 previous period"`). |
-| `ViewAsTable` (init) | `string` | The button that shows the block as a table (`"View as table"`). |
-| `Views` (init) | `string` | The accessible name of the view tabs (`"Views"`). |
-| `Yesterday` (init) | `string` | The day heading of a Feed for the previous day (`"Yesterday"`). |

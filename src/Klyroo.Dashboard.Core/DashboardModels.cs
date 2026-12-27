@@ -86,9 +86,9 @@ public enum DashboardFormatPreset
     Integer,
     /// <summary>Grouped number with at most one decimal and no compact notation (<c>1,234.5</c>).</summary>
     Decimal,
-    /// <summary>Thousands, millions and billions with at most one decimal (<c>12.6K</c>, <c>2.4M</c>, <c>1.1B</c>).</summary>
+    /// <summary>Thousands, millions, billions and trillions with at most one decimal (<c>12.6K</c>, <c>2.4M</c>, <c>1.1B</c>, <c>3T</c>).</summary>
     Compact,
-    /// <summary>A value already expressed in percent, with a percent sign (<c>14.2</c> gives <c>14.2%</c>).</summary>
+    /// <summary>A value already expressed in percent, with a percent sign placed as the culture places it (<c>14.2</c> gives <c>14.2%</c>, <c>14,2 %</c> in French).</summary>
     Percent,
     /// <summary>A fraction multiplied by 100, with a percent sign (<c>0.57</c> gives <c>57%</c>).</summary>
     Ratio,
@@ -98,6 +98,11 @@ public enum DashboardFormatPreset
     Points,
     /// <summary>A grouped number with a plus sign when positive (<c>+1,200</c>).</summary>
     Signed,
+    /// <summary>
+    /// An amount of money, with the symbol and the decimals of its currency, placed as the culture places them (<c>$1,234.50</c>, <c>1 234,50 €</c>, <c>¥1,235</c>).
+    /// The currency is the ISO 4217 code the block or <c>DashboardFormat.Format</c> is given (<c>EUR</c>, <c>USD</c>), or the currency of the culture when there is none.
+    /// </summary>
+    Currency,
 }
 
 /// <summary>Comparison period mode for date ranges and KPI comparisons.</summary>
@@ -1170,52 +1175,218 @@ public static class DashboardFormat
     /// <param name="preset">The format to apply.</param>
     /// <param name="culture">The culture for separators. The invariant culture when <see langword="null"/>, not the current culture.</param>
     /// <returns>The formatted text.</returns>
-    public static string Format(double? value, DashboardFormatPreset preset = DashboardFormatPreset.Number, CultureInfo? culture = null)
+    public static string Format(double? value, DashboardFormatPreset preset = DashboardFormatPreset.Number, CultureInfo? culture = null) =>
+        Format(value, preset, culture, null);
+
+    /// <summary>Formats a number with a preset, and an amount of money in the given currency. A <see langword="null"/>, <c>NaN</c> or infinite value gives <see cref="MissingValue"/>.</summary>
+    /// <param name="value">The number to format.</param>
+    /// <param name="preset">The format to apply.</param>
+    /// <param name="culture">The culture for separators, and for the place of the currency symbol. The invariant culture when <see langword="null"/>, not the current culture.</param>
+    /// <param name="currency">The ISO 4217 code of the currency (<c>EUR</c>, <c>USD</c>, <c>JPY</c>) of the <see cref="DashboardFormatPreset.Currency"/> preset; the other presets ignore it. When <see langword="null"/>, the currency of <paramref name="culture"/>. A code without a known symbol is written as is (<c>SEK 1,234.50</c>).</param>
+    /// <returns>The formatted text.</returns>
+    public static string Format(double? value, DashboardFormatPreset preset, CultureInfo? culture, string? currency) =>
+        Format(value, preset, culture, currency, null);
+
+    /// <summary>Formats a number with a preset, an amount of money in the given currency, and a compact number with the given suffixes. A <see langword="null"/>, <c>NaN</c> or infinite value gives <see cref="MissingValue"/>.</summary>
+    /// <param name="value">The number to format.</param>
+    /// <param name="preset">The format to apply.</param>
+    /// <param name="culture">The culture for separators, and for the place of the currency symbol. The invariant culture when <see langword="null"/>, not the current culture.</param>
+    /// <param name="currency">The ISO 4217 code of the currency of the <see cref="DashboardFormatPreset.Currency"/> preset; the other presets ignore it. When <see langword="null"/>, the currency of <paramref name="culture"/>.</param>
+    /// <param name="compactSuffixes">The suffixes of thousands, millions, billions and trillions of the <see cref="DashboardFormatPreset.Compact"/> preset and of the large values of <see cref="DashboardFormatPreset.Number"/>, as <see cref="DashboardTexts.CompactSuffixes"/> holds them. <c>K</c>, <c>M</c>, <c>B</c> and <c>T</c> when <see langword="null"/>.</param>
+    /// <returns>The formatted text.</returns>
+    /// <exception cref="ArgumentException"><paramref name="compactSuffixes"/> does not hold four suffixes.</exception>
+    public static string Format(double? value, DashboardFormatPreset preset, CultureInfo? culture, string? currency, IReadOnlyList<string>? compactSuffixes)
     {
+        if (compactSuffixes is not null) CheckSuffixes(compactSuffixes);
         if (value is null || double.IsNaN(value.Value) || double.IsInfinity(value.Value))
         {
             return MissingValue;
         }
         var v = value.Value;
         var c = culture ?? CultureInfo.InvariantCulture;
+        if (preset == DashboardFormatPreset.Currency)
+        {
+            return FormatMoney(v, c, currency);
+        }
+        // A value that rounds to zero at the precision shown is a plain zero: no "-0", and no sign that tells a change where the text shows none.
+        if (RoundsToZero(preset switch
+        {
+            DashboardFormatPreset.Integer => Math.Round(v),
+            DashboardFormatPreset.Ratio => v * 100.0,
+            _ => v,
+        }, preset == DashboardFormatPreset.Integer ? 0 : 1))
+        {
+            v = 0;
+        }
         return preset switch
         {
             DashboardFormatPreset.Integer => Math.Round(v).ToString("#,0", c),
             DashboardFormatPreset.Decimal => v.ToString("#,0.#", c),
-            DashboardFormatPreset.Compact => FormatCompact(v, c),
-            DashboardFormatPreset.Percent => v.ToString("0.#", c) + "%",
-            DashboardFormatPreset.Ratio => (v * 100.0).ToString("0.#", c) + "%",
-            DashboardFormatPreset.Delta => (v > 0 ? "+" : "") + v.ToString("0.#", c) + "%",
+            DashboardFormatPreset.Compact => Compact(v, c, compactSuffixes ?? DefaultCompactSuffixes),
+            DashboardFormatPreset.Percent => FormatPercent(v, c, signed: false),
+            DashboardFormatPreset.Ratio => FormatPercent(v * 100.0, c, signed: false),
+            DashboardFormatPreset.Delta => FormatPercent(v, c, signed: true),
             DashboardFormatPreset.Points => (v > 0 ? "+" : "") + v.ToString("0.#", c) + (Math.Abs(Math.Abs(v) - 1.0) < 0.0001 ? " pt" : " pts"),
             DashboardFormatPreset.Signed => (v > 0 ? "+" : "") + v.ToString("#,0.#", c),
-            _ => Math.Abs(v) >= 10_000 ? FormatCompact(v, c) : v.ToString("#,0.#", c),
+            _ => Math.Abs(v) >= 10_000 ? Compact(v, c, compactSuffixes ?? DefaultCompactSuffixes) : v.ToString("#,0.#", c),
         };
     }
 
-    /// <summary>Formats a number with the <c>K</c>, <c>M</c> and <c>B</c> suffixes and at most one decimal. The suffix is chosen after rounding, so <c>999,999</c> gives <c>1M</c>, not <c>1000K</c>.</summary>
+    private static readonly string[] DefaultCompactSuffixes = ["K", "M", "B", "T"];
+
+    private static void CheckSuffixes(IReadOnlyList<string> suffixes)
+    {
+        if (suffixes.Count != 4) throw new ArgumentException("Give four suffixes: thousands, millions, billions and trillions.", nameof(suffixes));
+    }
+
+    /// <summary>Formats a number with the <c>K</c>, <c>M</c>, <c>B</c> and <c>T</c> suffixes and at most one decimal. The suffix is chosen after rounding, so <c>999,999</c> gives <c>1M</c>, not <c>1000K</c>.</summary>
     /// <param name="value">The number to format.</param>
     /// <param name="culture">The culture for separators. The invariant culture when <see langword="null"/>.</param>
     /// <returns>The formatted text, or <see cref="MissingValue"/>.</returns>
-    public static string FormatCompact(double? value, CultureInfo? culture = null)
+    public static string FormatCompact(double? value, CultureInfo? culture = null) =>
+        FormatCompact(value, culture, DefaultCompactSuffixes);
+
+    /// <summary>
+    /// Formats a number with the given suffixes of thousands, millions, billions and trillions and at most one decimal, as <see cref="DashboardTexts.CompactSuffixes"/> of the locale
+    /// holds them (<c>1,2 k</c> and <c>3,4 Md</c> in French, <c>1,2 Tsd.</c> in German). A suffix is written right after the number: give it its leading no-break space when the
+    /// language sets one. The suffix is chosen after rounding, so <c>999,999</c> gives <c>1M</c>, not <c>1000K</c>.
+    /// </summary>
+    /// <param name="value">The number to format.</param>
+    /// <param name="culture">The culture for separators. The invariant culture when <see langword="null"/>.</param>
+    /// <param name="suffixes">The four suffixes, for thousands, millions, billions and trillions.</param>
+    /// <returns>The formatted text, or <see cref="MissingValue"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="suffixes"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="suffixes"/> does not hold four suffixes.</exception>
+    public static string FormatCompact(double? value, CultureInfo? culture, IReadOnlyList<string> suffixes)
     {
+        ArgumentNullException.ThrowIfNull(suffixes);
+        CheckSuffixes(suffixes);
         if (value is null || double.IsNaN(value.Value) || double.IsInfinity(value.Value)) return MissingValue;
-        var c = culture ?? CultureInfo.InvariantCulture;
-        string[] suffixes = ["", "K", "M", "B"];
+        return Compact(value.Value, culture ?? CultureInfo.InvariantCulture, suffixes);
+    }
+
+    private static string Compact(double value, CultureInfo culture, IReadOnlyList<string> suffixes)
+    {
         var tier = 0;
-        var scaled = value.Value;
-        while (tier < suffixes.Length - 1 && Math.Abs(scaled) >= 1_000)
+        var scaled = value;
+        while (tier < suffixes.Count && Math.Abs(scaled) >= 1_000)
         {
             scaled /= 1_000;
             tier++;
         }
         var rounded = Math.Round(scaled, 1, MidpointRounding.AwayFromZero);
-        if (tier < suffixes.Length - 1 && Math.Abs(rounded) >= 1_000)
+        if (tier < suffixes.Count && Math.Abs(rounded) >= 1_000)
         {
             rounded = Math.Round(rounded / 1_000, 1, MidpointRounding.AwayFromZero);
             tier++;
         }
-        return rounded.ToString("0.#", c) + suffixes[tier];
+        // A negative value that rounds to zero is written 0, not -0.
+        return (rounded == 0 ? 0 : rounded).ToString("0.#", culture) + (tier == 0 ? "" : suffixes[tier - 1]);
     }
+
+    // The percent patterns of NumberFormatInfo.PercentPositivePattern and PercentNegativePattern: n is the number, % the symbol,
+    // - the minus sign. The space is a no-break space, so the sign never goes to the next line.
+    private static readonly string[] PositivePercentPatterns = ["n %", "n%", "%n", "% n"];
+    private static readonly string[] NegativePercentPatterns = ["-n %", "-n%", "-%n", "%-n", "%n-", "n-%", "n%-", "-% n", "n %-", "% n-", "% -n", "n- %"];
+
+    // A percent with at most one decimal, written as the culture writes it (12.5%, 12,5 %, %12,5); the invariant culture keeps 12.5%.
+    private static string FormatPercent(double value, CultureInfo culture, bool signed)
+    {
+        var digits = Math.Abs(value).ToString("0.#", culture);
+        var f = culture.NumberFormat;
+        var plus = signed && value > 0;
+        string pattern;
+        if (culture.Name.Length == 0)
+        {
+            pattern = value < 0 ? "-n%" : "n%";
+        }
+        else if (value < 0)
+        {
+            pattern = f.PercentNegativePattern is >= 0 and < 12 ? NegativePercentPatterns[f.PercentNegativePattern] : "-n%";
+        }
+        else
+        {
+            pattern = f.PercentPositivePattern is >= 0 and < 4 ? PositivePercentPatterns[f.PercentPositivePattern] : "n%";
+        }
+        var text = new StringBuilder(plus ? f.PositiveSign : "");
+        foreach (var ch in pattern)
+        {
+            text.Append(ch switch
+            {
+                'n' => digits,
+                '%' => f.PercentSymbol,
+                '-' => f.NegativeSign,
+                _ => "\u00A0",
+            });
+        }
+        return text.ToString();
+    }
+
+    // The symbols of the most used currencies, written where the culture is not of their country, as Intl.NumberFormat writes them in English.
+    private static readonly Dictionary<string, string> CurrencySymbols = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["EUR"] = "€", ["USD"] = "$", ["GBP"] = "£", ["JPY"] = "¥", ["CNY"] = "CN¥", ["INR"] = "₹", ["KRW"] = "₩", ["BRL"] = "R$",
+        ["CAD"] = "CA$", ["AUD"] = "A$", ["NZD"] = "NZ$", ["MXN"] = "MX$", ["HKD"] = "HK$", ["TWD"] = "NT$", ["ILS"] = "₪", ["VND"] = "₫",
+    };
+
+    // The currencies whose minor unit is not the cent (ISO 4217).
+    private static readonly Dictionary<string, int> CurrencyDecimals = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["JPY"] = 0, ["KRW"] = 0, ["VND"] = 0, ["CLP"] = 0, ["ISK"] = 0, ["PYG"] = 0, ["UGX"] = 0, ["RWF"] = 0, ["KMF"] = 0, ["GNF"] = 0,
+        ["DJF"] = 0, ["BIF"] = 0, ["VUV"] = 0, ["XAF"] = 0, ["XOF"] = 0, ["XPF"] = 0,
+        ["BHD"] = 3, ["IQD"] = 3, ["JOD"] = 3, ["KWD"] = 3, ["LYD"] = 3, ["OMR"] = 3, ["TND"] = 3,
+    };
+
+    private static string FormatMoney(double value, CultureInfo culture, string? currency)
+    {
+        var format = (NumberFormatInfo)culture.NumberFormat.Clone();
+        if (currency is { Length: > 0 })
+        {
+            var code = currency.Trim().ToUpperInvariant();
+            format.CurrencySymbol = RegionCurrency(culture) == code ? culture.NumberFormat.CurrencySymbol : CurrencySymbols.GetValueOrDefault(code, code);
+            format.CurrencyDecimalDigits = CurrencyDecimals.GetValueOrDefault(code, 2);
+        }
+        // A symbol made of letters (CHF, SEK) is kept apart from the number, and a negative amount has a minus sign, not the
+        // parentheses of accounting (the invariant culture writes (¤1.00)), so it reads like the other numbers of the dashboard.
+        var letters = format.CurrencySymbol.Length > 0 && char.IsLetter(format.CurrencySymbol[^1]);
+        if (letters && format.CurrencyPositivePattern == 0) format.CurrencyPositivePattern = 2;
+        format.CurrencyNegativePattern = format.CurrencyNegativePattern switch
+        {
+            0 => letters ? 9 : 1,
+            14 => 9,
+            4 => 5,
+            15 => 8,
+            1 when letters => 9,
+            var pattern => pattern,
+        };
+        var amount = RoundsToZero(value, format.CurrencyDecimalDigits) ? 0 : value;
+        return amount.ToString("C", format);
+    }
+
+    // The ISO code of the currency of the culture's country, or null for a culture without one (the invariant culture, a neutral culture).
+    private static string? RegionCurrency(CultureInfo culture)
+    {
+        if (culture.Name.Length == 0 || culture.IsNeutralCulture) return null;
+        try
+        {
+            return new RegionInfo(culture.Name).ISOCurrencySymbol;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    // The text of a number of a block: the formatter of the block when it has one, else the preset. A missing value is the placeholder.
+    internal static string FormatWith(double? value, Func<double, string>? formatter, DashboardFormatPreset preset, CultureInfo culture, string? currency, IReadOnlyList<string>? compactSuffixes)
+    {
+        if (value is not { } v || !double.IsFinite(v)) return MissingValue;
+        return formatter is not null ? formatter(v) : Format(v, preset, culture, currency, compactSuffixes);
+    }
+
+    // Whether the value is written as zero once rounded to that many decimals.
+    private static bool RoundsToZero(double value, int decimals) =>
+        Math.Round(value, decimals, MidpointRounding.AwayFromZero) == 0;
 
     /// <summary>Writes a number as the cells of a <see cref="DashboardDataTable"/> carry it: in the invariant culture, without grouping and with every significant digit (<c>12600</c>, <c>-4.25</c>), so that it keeps full precision. <see cref="ExportCsv"/> writes it with a decimal comma for the cultures that use one.</summary>
     /// <param name="value">The number to write.</param>
@@ -1235,7 +1406,8 @@ public static class DashboardFormat
     {
         if (value is null || double.IsNaN(value.Value) || double.IsInfinity(value.Value)) return MissingValue;
         var c = culture ?? CultureInfo.InvariantCulture;
-        return $"{currencySymbol}{value.Value.ToString("#,0.##", c)}";
+        var amount = RoundsToZero(value.Value, 2) ? 0 : value.Value;
+        return $"{currencySymbol}{amount.ToString("#,0.##", c)}";
     }
 
     /// <summary>Describes how long ago something happened: <c>just now</c> under 45 seconds, then minutes, hours, <c>yesterday</c>, days under a week, and an ISO date (<c>yyyy-MM-dd</c>) beyond that. The text is English: pass <see cref="DashboardRelativeTimeTexts"/> to the overload for another language.</summary>
@@ -1284,12 +1456,8 @@ public static class DashboardFormat
         return (start.AddDays(-days), start.AddDays(-1));
     }
 
-    private static DateTimeOffset ShiftYearBack(DateTimeOffset dt)
-    {
-        var year = dt.Year - 1;
-        var day = Math.Min(dt.Day, DateTime.DaysInMonth(year, dt.Month));
-        return new DateTimeOffset(year, dt.Month, day, dt.Hour, dt.Minute, dt.Second, dt.Offset);
-    }
+    // AddYears clamps February 29 to February 28 and keeps the fraction of a second, so the end of a day (23:59:59.9999999) stays the end of a day.
+    private static DateTimeOffset ShiftYearBack(DateTimeOffset dt) => dt.AddYears(-1);
 
     /// <summary>Turns a title into a file name: lowercase, accents removed, anything that is not a letter or digit collapsed into one hyphen. Falls back to <c>dashboard</c> when nothing is left.</summary>
     /// <param name="title">The block title.</param>
@@ -1402,7 +1570,14 @@ public sealed record DashboardStatsItem(
     bool InvertDelta = false,
     string? Caption = null,
     double? Progress = null,
-    DashboardStatus? Status = null);
+    DashboardStatus? Status = null)
+{
+    /// <summary>Writes the value instead of <see cref="Format"/>, as a chart's <c>valueFormatter</c> does. It is not called for a missing, <c>NaN</c> or infinite value, which shows the placeholder.</summary>
+    public Func<double, string>? Formatter { get; init; }
+
+    /// <summary>The ISO 4217 code of the currency (<c>EUR</c>, <c>USD</c>) when <see cref="Format"/> is <see cref="DashboardFormatPreset.Currency"/>. The currency of the page culture when <see langword="null"/>.</summary>
+    public string? Currency { get; init; }
+}
 
 /// <summary>One definition row inside <c>KlyDashboardDetails</c>.</summary>
 /// <param name="Key">Identifier of the row.</param>
@@ -1411,7 +1586,7 @@ public sealed record DashboardStatsItem(
 /// <param name="Hint">A line of help text under the value.</param>
 /// <param name="Mono">Whether the value uses a monospaced font.</param>
 /// <param name="Copy">Whether a button after the value copies it to the clipboard. It needs an interactive render mode.</param>
-/// <param name="Href">When set, the value is a link.</param>
+/// <param name="Href">When set, the value is a link. A <c>javascript:</c>, <c>vbscript:</c> or <c>data:</c> address is not drawn as a link.</param>
 /// <param name="FullSpan">Whether the row spans both columns on wide screens.</param>
 /// <param name="Hidden">Whether the row is left out.</param>
 public sealed record DashboardDetailsItem(
@@ -1443,9 +1618,9 @@ public sealed record DashboardBarItem(
 /// <param name="Description">A line of text under the label.</param>
 /// <param name="Value">The value, formatted with the list <c>Format</c>.</param>
 /// <param name="Percent">A percentage shown before the value.</param>
-/// <param name="Delta">A percent change, green when zero or positive and red when negative.</param>
+/// <param name="Delta">A percent change, green when positive, red when negative and muted when it is zero. A NaN or infinite change is not shown.</param>
 /// <param name="LeadingText">Short text in a circle before the label, such as initials or a rank.</param>
-/// <param name="Href">When set, the label is a link.</param>
+/// <param name="Href">When set, the label is a link. A <c>javascript:</c>, <c>vbscript:</c> or <c>data:</c> address is not drawn as a link: the row then behaves as one without an address.</param>
 /// <param name="Selected">Marks the row as selected (<c>data-selected</c>).</param>
 public sealed record DashboardListItem(
     string Label,
@@ -1548,6 +1723,34 @@ public abstract class DashboardTableColumn<TRow>
     /// <summary>Whether the header is a sort button.</summary>
     public bool Sortable { get; }
 
+    /// <summary>Writes the <see cref="DashboardTableColumnKind.Number"/> and <see cref="DashboardTableColumnKind.Bar"/> cells instead of <see cref="Format"/>. Set it with <see cref="WithFormatter"/>.</summary>
+    public Func<double, string>? Formatter { get; private set; }
+
+    /// <summary>The ISO 4217 code of the currency when <see cref="Format"/> is <see cref="DashboardFormatPreset.Currency"/>; the currency of the page culture when <see langword="null"/>. Set it with <see cref="WithCurrency"/>.</summary>
+    public string? Currency { get; private set; }
+
+    /// <summary>Returns a copy of the column whose number cells are written by <paramref name="formatter"/>, as a chart's <c>valueFormatter</c> does. A missing, <c>NaN</c> or infinite value still shows the placeholder.</summary>
+    /// <param name="formatter">Writes a value, <c>v =&gt; v.ToString("0.00 kg")</c>.</param>
+    /// <returns>The new column. This column is not changed.</returns>
+    public DashboardTableColumn<TRow> WithFormatter(Func<double, string> formatter)
+    {
+        ArgumentNullException.ThrowIfNull(formatter);
+        var copy = (DashboardTableColumn<TRow>)MemberwiseClone();
+        copy.Formatter = formatter;
+        return copy;
+    }
+
+    /// <summary>Returns a copy of the column whose amounts are in <paramref name="currency"/>, for the <see cref="DashboardFormatPreset.Currency"/> format.</summary>
+    /// <param name="currency">The ISO 4217 code of the currency, <c>EUR</c> or <c>USD</c>.</param>
+    /// <returns>The new column. This column is not changed.</returns>
+    public DashboardTableColumn<TRow> WithCurrency(string currency)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(currency);
+        var copy = (DashboardTableColumn<TRow>)MemberwiseClone();
+        copy.Currency = currency;
+        return copy;
+    }
+
     internal bool IsNumeric => Kind != DashboardTableColumnKind.Text;
 
     // Whether the row has no value in this column: it shows the placeholder and sorts last.
@@ -1641,7 +1844,7 @@ public sealed record DashboardTableSort(string Key, bool Descending);
 /// <param name="Description">A line of text under the label.</param>
 /// <param name="Value">A short value on the right, such as a count.</param>
 /// <param name="ActionLabel">The text of the action on the right: a link when <paramref name="ActionHref"/> is set, a button when <c>KlyDashboardAlerts.OnAction</c> has a handler, otherwise nothing is rendered.</param>
-/// <param name="ActionHref">The target of the action link.</param>
+/// <param name="ActionHref">The target of the action link. A <c>javascript:</c>, <c>vbscript:</c> or <c>data:</c> address is not drawn as a link: the action then behaves as one without an address.</param>
 public sealed record DashboardAlertItem(
     DashboardAlertSeverity Severity,
     string Label,
@@ -1681,6 +1884,11 @@ public enum DashboardChartType
     Area,
     /// <summary>The first series that is not a comparison as a ring of slices, one per category, with the total in the middle.</summary>
     Donut,
+    /// <summary>
+    /// One mark per value, placed by the number (<c>XValues</c>) or the date (<c>Times</c>) of its category across and by its value up: the relation between two measures.
+    /// A series with <see cref="DashboardChartSeries.Sizes"/> is drawn as bubbles whose area grows with the size.
+    /// </summary>
+    Scatter,
 }
 
 /// <summary>The totals row under a <c>KlyDashboardChart</c>.</summary>
@@ -1688,7 +1896,7 @@ public enum DashboardChartTotals
 {
     /// <summary>No totals row.</summary>
     None,
-    /// <summary>The sum of each series. Comparison series are left out.</summary>
+    /// <summary>The sum of each series. Comparison series are left out, and a series without a finite value shows the missing-value placeholder, as with <see cref="Average"/>.</summary>
     Sum,
     /// <summary>The average of each series. Comparison series are left out.</summary>
     Average,
@@ -1768,7 +1976,64 @@ public sealed record DashboardChartSeries(
     string Label,
     IReadOnlyList<double> Values,
     DashboardChartSeriesType Type = DashboardChartSeriesType.Bar,
-    bool IsComparison = false);
+    bool IsComparison = false)
+{
+    /// <summary>
+    /// Opt-in, for a <see cref="DashboardChartType.Scatter"/> chart: one size per category, which turns the marks of the series into bubbles whose area grows with the size
+    /// (the largest is about three times as wide as the smallest). A missing, <c>NaN</c>, infinite or negative size draws the plain mark. The sizes are in the tooltip, the
+    /// table view and the CSV export (a <c>{Key}.size</c> column). Other chart types ignore it.
+    /// </summary>
+    public IReadOnlyList<double>? Sizes { get; init; }
+}
+
+/// <summary>
+/// A line at a value of the value axis of a <c>KlyDashboardChart</c> (a target, a limit), or a band between two values (a normal range) when <see cref="To"/> is set.
+/// The value axis stretches to include it, a band lies behind the series and a dashed line over them, its label is drawn at the end, and the description of the chart
+/// names it with its value for a screen reader. The compact drawing (bars with a line series, or with <c>ShowLabels</c>) and a donut have no value axis and leave it out.
+/// </summary>
+/// <param name="Value">The value of the line, or one end of the band.</param>
+/// <param name="Label">The text drawn at the line and read with it, <c>"Target"</c>. <see langword="null"/> reads as Reference.</param>
+public sealed record DashboardChartReference(double Value, string? Label = null)
+{
+    /// <summary>The other end of a band. <see langword="null"/> (the default) is a line at <see cref="Value"/>.</summary>
+    public double? To { get; init; }
+
+    /// <summary>The Klyroo color of the line or band (<c>"success"</c>, <c>"error"</c>, <c>"chart-2"</c>). <see langword="null"/> (the default) is neutral.</summary>
+    public string? Color { get; init; }
+}
+
+/// <summary>
+/// A line across the categories of a <c>KlyDashboardChart</c> (a release, today), or a band between two of them (a weekend, a campaign). Give the position the chart's axis
+/// uses: <see cref="Time"/> with <c>Times</c>, <see cref="X"/> with <c>XValues</c>, <see cref="Category"/> otherwise (the line sits at the middle of that category). A reference
+/// whose position the axis does not have (a category that is not there, a time on a chart without <c>Times</c>) is left out.
+/// </summary>
+/// <example><code>new DashboardChartIndexReference { Time = new DateTime(2026, 3, 2), Label = "Release" }</code></example>
+public sealed record DashboardChartIndexReference
+{
+    /// <summary>The category of the line, or the first category of the band, on a chart placed by category.</summary>
+    public string? Category { get; init; }
+
+    /// <summary>The last category of a band on a chart placed by category.</summary>
+    public string? ToCategory { get; init; }
+
+    /// <summary>The time of the line, or the start of the band, on a chart with <c>Times</c>.</summary>
+    public DateTime? Time { get; init; }
+
+    /// <summary>The end of a band on a chart with <c>Times</c>.</summary>
+    public DateTime? ToTime { get; init; }
+
+    /// <summary>The number of the line, or the start of the band, on a chart with <c>XValues</c>.</summary>
+    public double? X { get; init; }
+
+    /// <summary>The end of a band on a chart with <c>XValues</c>.</summary>
+    public double? ToX { get; init; }
+
+    /// <summary>The text drawn at the line and read with it, <c>"Release"</c>. <see langword="null"/> reads as Reference.</summary>
+    public string? Label { get; init; }
+
+    /// <summary>The Klyroo color of the line or band (<c>"warning"</c>, <c>"chart-3"</c>). <see langword="null"/> (the default) is neutral.</summary>
+    public string? Color { get; init; }
+}
 
 /// <summary>The data point a user selected in a <c>KlyDashboardChart</c>, as <c>OnSelect</c> receives it.</summary>
 /// <param name="Category">The category (the label of the slice for a donut).</param>

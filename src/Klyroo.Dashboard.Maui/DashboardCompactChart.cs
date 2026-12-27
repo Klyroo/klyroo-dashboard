@@ -26,6 +26,9 @@ internal sealed class DashboardCompactChart : ThemedGraphicsView
         HorizontalOptions = LayoutOptions.Fill;
     }
 
+    /// <summary>The categories drawn, for the tests.</summary>
+    internal IReadOnlyList<string> Categories => _categories;
+
     /// <summary>Sets what the chart draws.</summary>
     public void Set(IReadOnlyList<string> categories, IReadOnlyList<DashboardCompactSeries> series, bool showLabels, Func<double, string> format, int height)
     {

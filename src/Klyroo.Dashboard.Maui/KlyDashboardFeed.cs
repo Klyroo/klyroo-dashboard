@@ -28,7 +28,7 @@ public class KlyDashboardFeed : KlyDashboardCard
     /// <summary>Inserts a heading (<c>Today</c>, <c>Yesterday</c> or an ISO date) when the day changes. Defaults to <see langword="true"/>.</summary>
     public bool GroupByDay { get => (bool)GetValue(GroupByDayProperty); set => SetValue(GroupByDayProperty, value); }
 
-    /// <summary>The reference moment for the day headings and the relative times. The current UTC time when <see langword="null"/>; set it to get deterministic output in tests.</summary>
+    /// <summary>The reference moment for the day headings and the relative times. The current UTC time when <see langword="null"/>; set it to get deterministic output in tests. The day headings follow its offset: pass <c>DateTimeOffset.Now</c> (or <c>TimeProvider.GetLocalNow()</c>) to group the events by the days of the device instead of UTC days.</summary>
     public DateTimeOffset? Now { get => (DateTimeOffset?)GetValue(NowProperty); set => SetValue(NowProperty, value); }
 
     /// <summary>The maximum number of events shown. The table view and the CSV export hold the same events.</summary>
@@ -111,10 +111,13 @@ public class KlyDashboardFeed : KlyDashboardCard
         return row;
     }
 
-    private string DayHeading(DashboardTexts texts, DateTimeOffset time)
+    // The days are those of the offset of Now (UTC when Now is not set), so an event at 23:30 in Paris is under the day it happened there
+    // when Now carries the offset of Paris, not under the next day of UTC.
+    internal string DayHeading(DashboardTexts texts, DateTimeOffset time)
     {
-        var now = (Now ?? DateTimeOffset.UtcNow).UtcDateTime.Date;
-        var day = time.UtcDateTime.Date;
+        var reference = Now ?? DateTimeOffset.UtcNow;
+        var now = reference.Date;
+        var day = time.ToOffset(reference.Offset).Date;
         if (day == now) return texts.Today;
         if (day == now.AddDays(-1)) return texts.Yesterday;
         return day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

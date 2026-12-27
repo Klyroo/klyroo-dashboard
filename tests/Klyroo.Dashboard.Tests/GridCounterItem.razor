@@ -1,0 +1,14 @@
+@* A block that renders on its own, without its grid. *@
+<KlyDashboardGridItem Id="count" Label="Count" W="4" H="2">
+    <KlyDashboardStat Label="Count" Value="@_count" />
+</KlyDashboardGridItem>
+
+@code {
+    private int _count = 1;
+
+    public void Increment()
+    {
+        _count++;
+        StateHasChanged();
+    }
+}
