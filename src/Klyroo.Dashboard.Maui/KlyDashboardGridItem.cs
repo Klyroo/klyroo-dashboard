@@ -125,7 +125,7 @@ public class KlyDashboardGridItem : ContentView
             _root.Insert(0, _scroll);
         }
         if (editable && _tools is null) BuildTools();
-        ZIndex = lifted ? 1 : 0;
+        // No ZIndex for the block picked up: blocks never overlap, and MAUI on Android applies a new ZIndex by removing the view and adding it back, which cancels the drag.
         if (_tools is null) return;
         var texts = KlyDashboardTexts.Resolve();
         _button!.Description = texts.MoveBlock(Name);
@@ -146,7 +146,6 @@ public class KlyDashboardGridItem : ContentView
             scroll.Content = null;
             if (Body is { } body) _root.Insert(0, body);
         }
-        ZIndex = 0;
         if (_tools is null) return;
         _tools.IsVisible = false;
         Corner!.IsVisible = false;
