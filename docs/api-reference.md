@@ -634,6 +634,7 @@ The built-in texts of the dashboard components: toolbar and card buttons, access
 | `BlockMoveCanceled` (init) | `Func<string, string>` | Announced when a move is canceled with Escape, given the label (`"Move of Revenue canceled."`). |
 | `BlockMoved` (init) | `Func<string, string, string, string>` | Announced after a move, given the label, the column and the row, counted from 1 (`"Revenue moved to column 3, row 2."`). |
 | `BlockResized` (init) | `Func<string, string, string, string>` | Announced after a resize, given the label, the width in columns and the height in rows (`"Revenue resized to 6 columns by 4 rows."`). |
+| `CancelMoving` (init) | `string` | The button that puts a picked-up block back where it was (`"Cancel"`). The native grid of `Klyroo.Dashboard.Maui` shows it; in the Blazor grid the Escape key does it. |
 | `ClearFilter` (init) | `Func<string, string>` | The accessible name of the button that clears a filter, given its label (`"Clear Region"`). |
 | `Collapse` (init) | `string` | The button that closes the enlarged block (`"Collapse"`). |
 | `ColumnAlert` (init) | `string` | The alert column of Alerts (`"Alert"`). |
@@ -670,6 +671,7 @@ The built-in texts of the dashboard components: toolbar and card buttons, access
 | `Gauge` (init) | `string` | The accessible name of a Gauge without a title, and its label in the table view (`"Gauge"`). |
 | `Goal` (init) | `Func<string, string>` | The goal line of a Stat, given the formatted goal (`"Goal 1,000"`). |
 | `HideTable` (init) | `string` | The button that returns from the table view to the block (`"Hide table"`). The native card of `Klyroo.Dashboard.Maui` shows it; the Blazor card keeps `DashboardTexts.ViewAsTable` on its toggle button. |
+| `LayoutButtonHint` (init) | `string` | What the button that picks up a block does, read after its name in the native grid of `Klyroo.Dashboard.Maui`. The Blazor grid reads `DashboardTexts.LayoutInstructions`. |
 | `LayoutInstructions` (init) | `string` | How to move and resize a block with the keyboard, read with the handle. |
 | `MoveBlock` (init) | `Func<string, string>` | The accessible name of the handle that picks up a block, given its label (`"Move Revenue"`). |
 | `MoveDown` (init) | `string` | The button that moves a picked-up block one row down (`"Move down"`). |
