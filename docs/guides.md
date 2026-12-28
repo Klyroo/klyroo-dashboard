@@ -707,7 +707,7 @@ Every pick control takes the focus, works with Enter and Space, and has an acces
 
 Goal: show the buttons, accessible names, empty and error states, column headers and relative times in the language of the user.
 
-Every text of the blocks (Refresh, View as table, Download CSV, Expand, Retry, `No data for this period`, the alert badges, the `Category` column of a chart table, `Updated 5 min ago` and so on) comes from a `DashboardTexts` set chosen by the locale of Klyroo.UI: the one of an enclosing `KlyApp` or `KlyLocale` cascading value, then `KlyrooOptions.Locale`, then the current UI culture. There is one set per locale of `KlyLocales.All` in `DashboardLocales.Tables`. English and French are reviewed (`DashboardLocales.ReviewedCodes`); the other ten are drafts that wait for a native speaker.
+Every text of the blocks (Refresh, View as table, Download CSV, Expand, Retry, `No data for this period`, the alert badges, the `Category` column of a chart table, `Updated 5 min ago` and so on) comes from a `DashboardTexts` set chosen by the locale of Klyroo.UI: the one of an enclosing `KlyApp` or `KlyLocale` cascading value, then `KlyrooOptions.Locale`, then the current UI culture. There is one set per locale of `KlyLocales.All` in `DashboardLocales.Tables`. English, French and German are reviewed (`DashboardLocales.ReviewedCodes`); the other nine are drafts that wait for a native speaker.
 
 Change a set in `AddKlyrooDashboard`, in code shared by the server and the WebAssembly client. The options live in the Klyroo.UI options: do not register a `KlyrooDashboardOptions` yourself, `AddKlyrooDashboard` throws if you did. `Texts` receives the set the locale resolves to, so `fr-CA` starts from `fr`:
 
