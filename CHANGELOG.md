@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Changed
+
+- Reviewed the German (`de`) built-in texts in `DashboardLocales.De` (idiomatic phrasing, DIN 5008 no-break space before `%`, singular/plural for `RelativeDays`) and added `"de"` to `DashboardLocales.ReviewedCodes`.
+
 ## [0.1.0-preview.3]
 
 ### Added

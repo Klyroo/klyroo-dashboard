@@ -111,7 +111,7 @@ public sealed class LocalizationTests : BunitContext
         Assert.Equal("Cible : 80", gauge.Find("[data-slot=gauge-target]").TextContent.Trim());
 
         var stat = InLocale<KlyDashboardStat>(KlyLocales.De, p => p.Add(x => x.Label, "Umsatz").Add(x => x.Value, 5.0).Add(x => x.Compare, 4.0));
-        Assert.Equal("vs. 4 im Vorzeitraum", stat.Find("[data-slot=dashboard-stat-caption]").TextContent.Trim());
+        Assert.Equal("gegenüber 4 im Vorzeitraum", stat.Find("[data-slot=dashboard-stat-caption]").TextContent.Trim());
     }
 
     [Fact]
@@ -230,6 +230,23 @@ public sealed class LocalizationTests : BunitContext
         foreach (var text in new[] { fr.FunnelBase, fr.Target("x"), fr.FilterFrom("x"), fr.FilterTo("x"), fr.FunnelStep(1) })
         {
             Assert.DoesNotMatch(@" [:;!?%]", text);
+        }
+    }
+
+    [Fact]
+    public void German_is_reviewed_and_puts_a_no_break_space_before_a_percent_sign()
+    {
+        Assert.Contains("de", DashboardLocales.ReviewedCodes);
+        var de = DashboardLocales.De;
+        Assert.Equal("Basis 100\u00a0%", de.FunnelBase);
+        Assert.Equal("60\u00a0% des vorherigen Schritts", de.FunnelStep(60));
+        Assert.Equal("gegenüber 4 im Vorzeitraum", de.VersusPrevious("4"));
+        Assert.Equal("Kein Handlungsbedarf", de.NothingNeedsAttention);
+        Assert.Equal("vor 1 Tag", de.RelativeDays(1));
+        Assert.Equal("vor 3 Tagen", de.RelativeDays(3));
+        foreach (var text in new[] { de.FunnelBase, de.FunnelStep(1) })
+        {
+            Assert.DoesNotMatch(@" %", text);
         }
     }
 

@@ -9,7 +9,7 @@ You do not need to write C# to make a difference here, and none of these needs p
 | Contribution | Where to start | Good to know |
 | :--- | :--- | :--- |
 | Fix a small, well-scoped problem | Issues labelled [good first issue](https://github.com/Klyroo/klyroo-dashboard/issues?q=is%3Aopen+label%3A%22good+first+issue%22) | Each one names the files involved and how to check the result. Comment on it to say you are taking it. |
-| Review a translation | `src/Klyroo.Dashboard.Core/Localization` | Only `en` and `fr` are listed in `DashboardLocales.ReviewedCodes`; the other ten sets are marked as drafts. A native speaker's review of one file, and adding its code to that list, is a complete pull request. |
+| Review a translation | `src/Klyroo.Dashboard.Core/Localization` | Only `en`, `fr` and `de` are listed in `DashboardLocales.ReviewedCodes`; the other nine sets are marked as drafts. A native speaker's review of one file, and adding its code to that list, is a complete pull request. |
 | Improve the docs | `README.md` and `docs/` | Every page of [dashboard.klyroo.xyz](https://dashboard.klyroo.xyz/) links to its source with "Edit this page". A clearer sentence, a missing step or a fixed example all count. |
 | Add a test | `tests/Klyroo.Dashboard.Tests` (bUnit and xUnit) and `tests/Klyroo.Dashboard.Maui.Tests` | A test that pins down a behavior the docs promise but no test checks is always welcome. |
 | Bring the native MAUI views closer to Blazor | `src/Klyroo.Dashboard.Maui` | The native controls mirror the Blazor blocks, and [their README](src/Klyroo.Dashboard.Maui/README.md) lists the known differences. A missing property or a different behavior that is not on that list is a good issue to open, then fix. |
@@ -148,7 +148,7 @@ The build of the site stops on a link, an anchor or a file that leads nowhere, s
 - **Public API.** Every public type and member has XML documentation. A change to a public API is called out in the pull request; a breaking one needs a `BREAKING CHANGE:` footer and an entry in `CHANGELOG.md`.
 - **Documentation.** Update `README.md` and `docs/` when behavior or usage changes. Examples must compile against the real API: never document an API that does not exist.
 - **Changelog.** Add a line under `## [Unreleased]` in `CHANGELOG.md` for any user-visible change.
-- **CI is green**: restore, build, tests, NativeAOT/trimming analyzers where they apply, and packaging. The formatting step reports problems without failing the build for now, but keep the files you touched clean.
+- **CI is green**: restore, build, tests, formatting, NativeAOT/trimming analyzers where they apply, and packaging.
 
 ## Review
 

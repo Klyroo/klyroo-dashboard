@@ -72,7 +72,7 @@ dotnet publish -c Release -p:PublishAot=true
 
 ## Known limitations
 
-- The block texts follow the Klyroo.UI locale. Only English and French are reviewed. `Klyroo.Dashboard.Core` has no locale, so the default options of `Boolean` and `Comparison` filters and `DashboardFormat.FormatRelativeTime` without `DashboardRelativeTimeTexts` stay English.
+- The block texts follow the Klyroo.UI locale. Only English, French and German are reviewed. `Klyroo.Dashboard.Core` has no locale, so the default options of `Boolean` and `Comparison` filters and `DashboardFormat.FormatRelativeTime` without `DashboardRelativeTimeTexts` stay English.
 - The chart block has the features of `KlyChart` but no zoom, and a donut shows a single series.
 - The editable layout of `KlyDashboardGrid` (`Layout`, `Editable`, `KlyDashboardGridItem`) moves blocks with the arrow keys in Blazor only: the native grid of Klyroo.Dashboard.Maui has the drag and the step buttons. In both, a reflowed layout at a narrow breakpoint is shown read-only. See the [FAQ](faq.md#known-limitations) for what the compact drawing of bar-and-line charts lacks.
 - More in the [FAQ](faq.md#known-limitations).
