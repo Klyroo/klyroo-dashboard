@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.1.0-preview.3]
+
 ### Added
 
 - The editable layout of `KlyDashboardGrid` in the native views (`Klyroo.Dashboard.Maui`), opt-in: `Layout` (two-way), `LayoutChanged` (once per drop), `Editable`, `RowHeight` and `Breakpoints` on the grid, and the new `KlyDashboardGridItem` (`ItemId`, `Label`, `W`, `H`, the limits, `Static`, `Body`) around each block. A block moves by its grip and resizes by its corner, by whole cells, and a button on the block shows buttons for each step, Done and Cancel, so no gesture is needed; every step is announced to a screen reader. The arrangement is computed by the same code of `Klyroo.Dashboard.Core` as in Blazor. New texts `CancelMoving` and `LayoutButtonHint` in the 12 locales.
@@ -109,5 +111,7 @@ All notable changes to this project are documented in this file. The format is b
 - CSV export of a block through `DashboardFormat.ExportCsv`, with a UTF-8 byte order mark and a culture-dependent delimiter.
 - `Klyroo.Dashboard.Core` without a UI dependency, declared trimmable and AOT compatible, and `Klyroo.Dashboard` for Blazor Web Apps and .NET MAUI Blazor Hybrid.
 
-[Unreleased]: https://github.com/klyroo/klyroo-dashboard/compare/v0.1.0-preview.1...HEAD
+[Unreleased]: https://github.com/klyroo/klyroo-dashboard/compare/v0.1.0-preview.3...HEAD
+[0.1.0-preview.3]: https://github.com/klyroo/klyroo-dashboard/compare/v0.1.0-preview.2...v0.1.0-preview.3
+[0.1.0-preview.2]: https://github.com/klyroo/klyroo-dashboard/compare/v0.1.0-preview.1...v0.1.0-preview.2
 [0.1.0-preview.1]: https://github.com/klyroo/klyroo-dashboard/releases/tag/v0.1.0-preview.1
