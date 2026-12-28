@@ -3,8 +3,8 @@
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <RootNamespace>Klyroo.Dashboard</RootNamespace>
     <PackageId>Klyroo.Dashboard</PackageId>
-    <PackageTags>klyroo;blazor;dashboard;kpi;charts;analytics;maui</PackageTags>
-    <Description>Klyroo Dashboard components for Blazor Web &amp; .NET MAUI Hybrid.</Description>
+    <PackageTags>klyroo;blazor;dashboard;kpi;charts;analytics;grid-layout;data-visualization;maui</PackageTags>
+    <Description>Analytical dashboard blocks for Blazor Web &amp; .NET MAUI Hybrid: draggable grid, charts (line, bar, scatter, time axis), KPI stats, gauges, shared filters and isolated per-resource queries.</Description>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);BL0007</NoWarn>
     <IsTrimmable>true</IsTrimmable>
