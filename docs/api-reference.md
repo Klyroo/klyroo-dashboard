@@ -42,7 +42,7 @@ The built-in texts of Klyroo.Dashboard, one set per locale of `KlyLocales.All` a
 | Property | Type | Description |
 | :--- | :--- | :--- |
 | `static Ar` | `DashboardTexts` | العربية (ar). Needs review. |
-| `static De` | `DashboardTexts` | Deutsch (de). Needs review. |
+| `static De` | `DashboardTexts` | Deutsch (de). Reviewed. |
 | `static En` | `DashboardTexts` | English. |
 | `static Es` | `DashboardTexts` | Español (es). Needs review. |
 | `static Fr` | `DashboardTexts` | Français (fr). Reviewed. |
