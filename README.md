@@ -133,7 +133,7 @@ Console.WriteLine(DashboardFormat.Format(revenue.Data, DashboardFormatPreset.Com
 Console.WriteLine(string.Join(", ", regions.Data!));                                      // EMEA, AMER
 ```
 
-Then the same idea in Blazor. `SalesService`, `Summary` and `RegionSales` stand for your own data access and records:
+Then the same idea in Blazor. `SalesService`, `Summary` and `RegionSales` stand for your own data access and records ([Getting started](https://github.com/klyroo/klyroo-dashboard/blob/main/docs/getting-started.md) has a version you can paste):
 
 ```razor
 @inject SalesService Sales

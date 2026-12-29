@@ -30,6 +30,7 @@ public static class KlyrooDashboardServiceCollectionExtensions
         // The same instance the components read through the Klyroo.UI options.
         services.TryAddSingleton(typeof(KlyrooDashboardOptions), ExtensionFactory);
         services.TryAddScoped<DashboardPersistence>();
+        services.TryAddSingleton<Internal.DashboardWarnings>(Internal.DashboardWarnings.Create);
         return services;
     }
 }
