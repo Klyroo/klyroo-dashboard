@@ -207,6 +207,9 @@ public interface IDashboardPersistentSource : IDashboardSource
 internal interface IDashboardFirstLoad
 {
     Task LoadKeepingRestoredAsync();
+
+    /// <summary>A load was asked for, even one that a closed gate skipped.</summary>
+    bool Asked { get; }
 }
 
 /// <summary>
@@ -219,6 +222,7 @@ public sealed class DashboardResource<TData> : IDashboardPersistentSource, IDash
     private readonly Func<bool>? _requires;
     private readonly JsonTypeInfo<TData>? _json;
     private CancellationTokenSource? _load;
+    private bool _asked;
     private bool _disposed;
 
     /// <summary>Creates a resource.</summary>
@@ -331,8 +335,11 @@ public sealed class DashboardResource<TData> : IDashboardPersistentSource, IDash
 
     Task IDashboardFirstLoad.LoadKeepingRestoredAsync() => RefreshCoreAsync(keepRestored: true);
 
+    bool IDashboardFirstLoad.Asked => _asked;
+
     private async Task RefreshCoreAsync(bool keepRestored)
     {
+        _asked = true;
         if (_disposed) return;
         if (_enabled is not null && !_enabled())
         {

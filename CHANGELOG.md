@@ -6,9 +6,14 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- In Development, Klyroo.Dashboard writes to the log, once each, the mistakes that render without an error: a `KlyDashboardPage` with controls on a page without a render mode, a block whose resource was never loaded, and a block that nothing renders again once its resource has loaded.
+
 ### Changed
 
 - Reviewed the German (`de`) built-in texts in `DashboardLocales.De` (idiomatic phrasing, DIN 5008 no-break space before `%`, singular/plural for `RelativeDays`) and added `"de"` to `DashboardLocales.ReviewedCodes`.
+- The getting started guide can be followed as written: it includes the `SalesService` its page uses.
 
 ## [0.1.0-preview.3]
 

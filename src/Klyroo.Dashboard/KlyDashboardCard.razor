@@ -1,7 +1,9 @@
 @namespace Klyroo.Dashboard
 @using Microsoft.JSInterop
 @inherits KlyDashboardBlockBase
+@implements IDisposable
 @inject IJSRuntime JS
+@inject IServiceProvider Services
 
 @if (Phase != DashboardBlockPhase.Idle || Source?.State != DashboardResourceState.Disabled)
 {
@@ -385,6 +387,44 @@
             await Source.ActivateAsync();
         }
     }
+
+    private bool _watching;
+    private bool _disposed;
+    private DashboardBlockPhase _shown;
+
+    /// <inheritdoc />
+    protected override void OnAfterRender(bool firstRender)
+    {
+        _shown = Phase;
+        if (_watching || !IsWaiting || Services.GetService(typeof(Internal.DashboardWarnings)) is not Internal.DashboardWarnings { Enabled: true } warnings) return;
+        _watching = true;
+        _ = WatchAsync(warnings);
+    }
+
+    private bool IsWaiting => _shown is DashboardBlockPhase.Idle or DashboardBlockPhase.Loading;
+
+    // Development only: a block that keeps its skeleton says why in the log. It looks a few times and stops: a load that is slower than that is not a mistake.
+    private async Task WatchAsync(Internal.DashboardWarnings warnings)
+    {
+        for (var look = 0; look < 10; look++)
+        {
+            await Task.Delay(warnings.Interval);
+            if (_disposed || !IsWaiting || Source is not { } source) return;
+            if (source is IDashboardFirstLoad { Asked: false } && source is { State: DashboardResourceState.Idle, Active: false })
+            {
+                warnings.NeverLoaded(source.Key, Title);
+                return;
+            }
+            if (source is { State: DashboardResourceState.Ready or DashboardResourceState.Error, Fetching: false })
+            {
+                warnings.NotRendered(source.Key, Title);
+                return;
+            }
+        }
+    }
+
+    /// <summary>Called by Blazor when the block leaves the page.</summary>
+    public void Dispose() => _disposed = true;
 
     private async Task OnExportCsvAsync()
     {

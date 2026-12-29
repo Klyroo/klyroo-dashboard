@@ -71,6 +71,8 @@ In `_Imports.razor`:
 @using Klyroo.Dashboard
 ```
 
+Leave out a line that is already there.
+
 ## 5. Load the stylesheets
 
 In the `<head>` of `App.razor`, load the Klyroo.UI styles and then the dashboard stylesheet. The dashboard stylesheet contains the utilities used by the dashboard markup and relies on the tokens defined by Klyroo.UI, so the order matters:
@@ -81,11 +83,43 @@ In the `<head>` of `App.razor`, load the Klyroo.UI styles and then the dashboard
 <link rel="stylesheet" href="@Assets["_content/Klyroo.Dashboard/klyroo-dashboard.css"]" />
 ```
 
-In a MAUI Blazor Hybrid app, use the same `_content/...` paths in `wwwroot/index.html` without `@Assets[...]`.
+An app where Klyroo.UI is already set up has the first two: add the third after them. In a MAUI Blazor Hybrid app, use the same `_content/...` paths in `wwwroot/index.html` without `@Assets[...]`.
 
 ## 6. Render the dashboard
 
-Create `Components/Pages/Orders.razor`. `SalesService`, `Summary` and `RegionSales` stand for your own data access and records:
+The page needs data. Create `SalesService.cs`, which stands for your own data access, with the name of your project as its namespace:
+
+```csharp
+namespace Acme.Web;
+
+public sealed record Summary(int Orders);
+
+public sealed record RegionSales(string Region, double Revenue);
+
+public sealed class SalesService
+{
+    // The filter is for later: the guides pass the selection of a filter here.
+    public async Task<Summary> GetSummaryAsync(string? status, CancellationToken ct)
+    {
+        await Task.Delay(300, ct);
+        return new Summary(1234);
+    }
+
+    public async Task<IReadOnlyList<RegionSales>> GetRegionsAsync(string? status, CancellationToken ct)
+    {
+        await Task.Delay(900, ct);
+        return [new("EMEA", 48_500), new("AMER", 32_100), new("APAC", 21_700)];
+    }
+}
+```
+
+Register it in `Program.cs`, next to `AddKlyrooDashboard()` (with `using Acme.Web;` at the top of the file):
+
+```csharp
+builder.Services.AddScoped<SalesService>();
+```
+
+Then create `Components/Pages/Orders.razor`:
 
 ```razor
 @page "/orders"
@@ -127,6 +161,8 @@ Three details of the page are worth knowing:
 - The `Source` parameter only drives the state of the block (skeleton, error, empty, content). The block never reads `Data` from the source, so you pass `_summary.Data?.Orders` yourself.
 - `KlyDashboardPage` subscribes to the controller and re-renders when any resource changes. A block rendered outside a page does not update on its own.
 - The page draws the view tabs and the filter pills, but you render the content of each view yourself (see [Load a block only when its tab opens](guides.md#load-a-block-only-when-its-tab-opens)).
+
+When a component shows but does nothing, look at the log of the app first: in Development it names the most common mistakes and the line that fixes them. The [FAQ](faq.md#troubleshooting) has the rest.
 
 ## Next steps
 

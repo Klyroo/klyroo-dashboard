@@ -3,6 +3,7 @@
 @implements IDisposable
 @using Microsoft.AspNetCore.Components.Routing
 @inject NavigationManager Nav
+@inject IServiceProvider Services
 
 <div class="@RootClass" data-slot="dashboard-page" @attributes="AdditionalAttributes">
     @* Page header *@
@@ -303,6 +304,11 @@
 
     protected override void OnParametersSet()
     {
+        if (Services.GetService(typeof(Internal.DashboardWarnings)) is Internal.DashboardWarnings { Enabled: true } warnings && AssignedRenderMode is null && !RendererInfo.IsInteractive
+            && Dashboard is not null && (ShowRefresh || (ShowTabs && Dashboard.Views.Count > 1) || (ShowFilters && VisibleControls.Count > 0)))
+        {
+            warnings.Static(Title);
+        }
         // Before the page subscribes: the filters of the URL are the starting state, not a change to write back.
         if (SyncUrl && Dashboard is not null)
         {
