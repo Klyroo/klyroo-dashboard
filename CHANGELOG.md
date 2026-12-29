@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.1.0-preview.4]
+
 ### Added
 
 - In Development, Klyroo.Dashboard writes to the log, once each, the mistakes that render without an error: a `KlyDashboardPage` with controls on a page without a render mode, a block whose resource was never loaded, and a block that nothing renders again once its resource has loaded.
@@ -120,7 +122,8 @@ All notable changes to this project are documented in this file. The format is b
 - CSV export of a block through `DashboardFormat.ExportCsv`, with a UTF-8 byte order mark and a culture-dependent delimiter.
 - `Klyroo.Dashboard.Core` without a UI dependency, declared trimmable and AOT compatible, and `Klyroo.Dashboard` for Blazor Web Apps and .NET MAUI Blazor Hybrid.
 
-[Unreleased]: https://github.com/klyroo/klyroo-dashboard/compare/v0.1.0-preview.3...HEAD
+[Unreleased]: https://github.com/klyroo/klyroo-dashboard/compare/v0.1.0-preview.4...HEAD
+[0.1.0-preview.4]: https://github.com/klyroo/klyroo-dashboard/compare/v0.1.0-preview.3...v0.1.0-preview.4
 [0.1.0-preview.3]: https://github.com/klyroo/klyroo-dashboard/compare/v0.1.0-preview.2...v0.1.0-preview.3
 [0.1.0-preview.2]: https://github.com/klyroo/klyroo-dashboard/compare/v0.1.0-preview.1...v0.1.0-preview.2
 [0.1.0-preview.1]: https://github.com/klyroo/klyroo-dashboard/releases/tag/v0.1.0-preview.1
