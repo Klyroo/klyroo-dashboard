@@ -40,6 +40,7 @@ The [playground](https://klyroo.xyz/playground/dashboard/) runs a sales dashboar
 | A chart or a ranking that filters the rest of the page on a click | [Drill down from a block](docs/guides.md#drill-down-from-a-block) |
 | Daily figures placed by date, with a target line and the day of a release | [Plot values over time](docs/guides.md#plot-values-over-time) and [Mark a target, a range or a date](docs/guides.md#mark-a-target-a-range-or-a-date-on-a-chart) |
 | Price against sales, one bubble per product | [Show the relation between two measures](docs/guides.md#show-the-relation-between-two-measures) |
+| A heatmap, a histogram, a radar or any other chart of Klyroo.Charts as a block | [Show any chart of Klyroo.Charts](docs/guides.md#show-any-chart-of-klyroocharts) |
 | A dashboard each user arranges by dragging, with the keyboard too | [Let users arrange the blocks](docs/guides.md#let-users-arrange-the-blocks) |
 | A sortable table of your own rows with bar and delta cells | [DashboardTable](docs/components/dashboard-engine-table.md) |
 | The same dashboard as native .NET MAUI views, without a web view | [Klyroo.Dashboard.Maui](src/Klyroo.Dashboard.Maui/README.md) |
@@ -51,7 +52,7 @@ The [playground](https://klyroo.xyz/playground/dashboard/) runs a sales dashboar
 - **Filters and views**: `DashboardFilterControl` supports single and multiple selection with a maximum, presets, default values and reset detection, drawn as option lists, text, number and date inputs or your own template, and views appear as tabs with optional badges.
 - **Filters in the URL**: `DashboardController.ToQuery`, `ApplyQuery` and `MergeQuery` are pure, deterministic and AOT-safe, and `KlyDashboardPage.SyncUrl` keeps the filters in the query string, in static SSR too, without filling the history.
 - **Drill-down**: `OnSelect` on bars and charts and `OnRowClick` on tables and lists hand the pick to your code: a click or Enter on a bar, point or slice of a chart, and real buttons the keyboard reaches in the other blocks.
-- **Ten blocks on a grid of 12 columns by default**: stat, stats, gauge (ring or bar), bars (with a funnel variant), chart (bars, lines, areas, donut or scatter and bubbles, on category, time or number axes, with reference lines and bands, drawn by the `KlyChart` of Klyroo.UI), list, table, details, feed and alerts, wrapped by a page, a grid and a card. The grid can also take a saved layout that users rearrange by dragging, with the keyboard or with single taps.
+- **Eleven blocks on a grid of 12 columns by default**: stat, stats, gauge (ring or bar), bars (with a funnel variant), chart (bars, lines, areas, donut or scatter and bubbles, on category, time or number axes, with reference lines and bands, drawn by the `KlyChart` of Klyroo.UI), plot (any chart definition of [Klyroo.Charts](https://github.com/klyroo/klyroo-charts)), list, table, details, feed and alerts, wrapped by a page, a grid and a card. The grid can also take a saved layout that users rearrange by dragging, with the keyboard or with single taps.
 - **Comparisons**: a stat computes its delta from a previous value, and `DashboardFormat.ResolveComparisonRange` gives the previous period or the same dates one year earlier.
 - **Number formatting**: nine presets (compact, percent, ratio, delta, points and more), relative times and currency, with an explicit culture.
 - **CSV export**: every block with a menu downloads what it shows, with raw numbers; `DashboardFormat.ExportCsv` writes a UTF-8 byte order mark, picks the delimiter from the culture and neutralizes spreadsheet formulas.
@@ -75,11 +76,11 @@ To use the library in an app:
 - **The .NET 10 or .NET 11 SDK**, and an app that targets `net10.0` or `net11.0`. The packages are prereleases, so every `dotnet add package` command needs `--prerelease`.
 - **`Klyroo.Dashboard.Core`** alone (controller, resources, formatting, CSV) runs in any .NET 10 or .NET 11 app.
 - **A Blazor app** for `Klyroo.Dashboard`: a Blazor Web App or a .NET MAUI Blazor Hybrid app. Tabs, filters, refresh, sorting and the card menu need an interactive render mode (Interactive Server, WebAssembly or Auto). In a WebAssembly or Auto app, register the services in the server project and in the `.Client` project.
-- **Klyroo.UI set up in the app.** `Klyroo.Dashboard` brings the Klyroo.UI package, and `AddKlyrooDashboard()` registers its services, but the layout still needs the Klyroo.UI stylesheets in `<head>` and `<KlyApp>` around the body, as described in the [Klyroo.UI installation](https://github.com/klyroo/klyroo-ui#installation).
+- **Klyroo.UI set up in the app.** `Klyroo.Dashboard` brings the Klyroo.UI and Klyroo.Charts packages, and `AddKlyrooDashboard()` registers their services, but the layout still needs the Klyroo.UI stylesheets in `<head>` and `<KlyApp>` around the body, as described in the [Klyroo.UI installation](https://github.com/klyroo/klyroo-ui#installation).
 - **A browser with the native popover API**, which Klyroo.UI uses: Chrome and Edge 114, Safari 17 or Firefox 125, or later. In a .NET MAUI app, that means iOS or Mac Catalyst 17, or an Android System WebView 114 or later.
 - **Network access on the first build** only if your app self-hosts web fonts (`KlyrooFont`), uses icons outside the built-in set, or compiles Tailwind (`KlyrooTailwind`): the build downloads them once and caches them under `obj/klyroo`. Node.js is not needed.
 
-To build this repository you need the .NET 11 SDK (a newer SDK works too, see `global.json`) and a clone of `klyroo-ui` in the same parent folder: some projects reference it by relative path (`../klyroo-ui/...`). See [Contributing](https://github.com/klyroo/klyroo-dashboard/blob/main/CONTRIBUTING.md).
+To build this repository you need the .NET 11 SDK (a newer SDK works too, see `global.json`) and clones of `klyroo-ui` and `klyroo-charts` in the same parent folder: some projects reference them by relative path (`../klyroo-ui/...`). See [Contributing](https://github.com/klyroo/klyroo-dashboard/blob/main/CONTRIBUTING.md).
 
 ## Installation
 
@@ -202,6 +203,7 @@ Klyroo is a family of independent .NET libraries that compose. Each one has its 
 | [Klyroo.Query](https://github.com/klyroo/klyroo-query) | Typed query model, URL state sync, and IQueryable / EF Core execution |
 | [Klyroo.Table](https://github.com/klyroo/klyroo-table) | Data lists with table and card-grid layouts, filters, selection and actions |
 | [Klyroo.Form](https://github.com/klyroo/klyroo-form) | Schema-driven forms, validation and wizards |
+| [Klyroo.Charts](https://github.com/klyroo/klyroo-charts) | Composable charts in .NET: one typed definition drawn as SVG by Blazor, on a native canvas by .NET MAUI, or to an SVG file |
 | **[Klyroo.Dashboard](https://github.com/klyroo/klyroo-dashboard)** | Dashboard controller, filters and Blazor blocks: stats, gauges, charts, tables and feeds |
 | [Klyroo.Display](https://github.com/klyroo/klyroo-display) | Code highlighting, secret and file list components, media player controls and file preview |
 | [Klyroo.Spreadsheet](https://github.com/klyroo/klyroo-spreadsheet) | Import wizard for CSV, TSV, Excel and pasted data, with column and value mapping |

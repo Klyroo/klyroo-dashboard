@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Rebuilds src/Klyroo.Dashboard/wwwroot/klyroo-dashboard.css: the Tailwind theme variables and the utility classes that the Razor and C# sources
-# of src/Klyroo.Dashboard use, without the preflight (klyroo.css of Klyroo.UI carries it). Run it when a change adds or removes a utility
+# of src/Klyroo.Dashboard use, and those of Klyroo.Charts (../klyroo-charts), which KlyDashboardPlot draws with, so that an app needs no stylesheet
+# but this one, without the preflight (klyroo.css of Klyroo.UI carries it). Run it when a change adds or removes a utility
 # class, and commit the result with the change. Only .razor and .cs files are scanned: words in the JavaScript module or the
 # project file (block, inline, transform...) would otherwise become utility classes that no markup uses.
 #
@@ -12,6 +13,8 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tw="${1:-$HOME/.klyroo/tailwind/4.3.5/tailwindcss-linux-x64}"
+charts="$here/../klyroo-charts/src/Klyroo.Charts"
+[[ -d "$charts" ]] || { echo "klyroo-charts not found next to this repository: $charts" >&2; exit 1; }
 [[ -x "$tw" ]] || { echo "Tailwind binary not found: $tw" >&2; exit 1; }
 input="$(mktemp --suffix=.css)"
 trap 'rm -f "$input"' EXIT
@@ -20,5 +23,6 @@ cat > "$input" <<CSS
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @source '$here/src/Klyroo.Dashboard/**/*.{razor,cs}';
+@source '$charts/**/*.{razor,cs}';
 CSS
 (cd "$here" && "$tw" -i "$input" -o src/Klyroo.Dashboard/wwwroot/klyroo-dashboard.css --minify)

@@ -1008,7 +1008,7 @@ How a `DashboardTableColumn` shows and sorts its values.
 
 ## Klyroo.Dashboard
 
-Components (15) · Static classes and extensions (1) · Classes (2)
+Components (16) · Static classes and extensions (1) · Classes (2)
 
 ### Components
 
@@ -1315,6 +1315,29 @@ Page shell of a dashboard: a header with the title and a refresh button, a stick
 
 Also accepts the parameters of `KlyComponentBase`.
 
+#### `KlyDashboardPlot`
+
+`Klyroo.Dashboard` · component · inherits `KlyDashboardBlockBase`
+
+Any chart of Klyroo.Charts in the frame of a block: a `ChartDefinition` composed of marks, scales and transforms, with the loading, error and empty states, the table view, the CSV and the dialog of the other blocks. For bars, lines, areas or a donut of series by category, `KlyDashboardChart` takes less code.
+
+| Parameter | Type | Description |
+| :--- | :--- | :--- |
+| `Card` | `bool` | Whether the block draws its own surface (border, background and shadow; only the background in a `panels` grid). Defaults to `true`. |
+| `Definition` | `ChartDefinition?` | The chart: any `ChartDefinition` of Klyroo.Charts. Keep it in a field and replace it when the data changes: the same instance is not laid out again when the page renders for another reason. The block shows its empty state when it is `null`, or when its marks have nothing to draw. |
+| `Freshness` | `bool?` | Shows an `Updated` footer built from `Source.UpdatedAt`. When `null`, the value of the enclosing `KlyDashboardGrid.Freshness` applies, or `false` outside a grid. |
+| `Height` | `int` | The height of the drawing in pixels, without the legend. The drawing takes the width of the card. Defaults to 220, as `KlyDashboardChart`. |
+| `LegendToggle` | `bool` | Lets the reader hide and show a series from the legend (`true` by default). The table view and the CSV keep every series. It needs an interactive render mode. |
+| `Menu` | `bool?` | Shows the View as table, Download CSV and Expand buttons in the header once the content is displayed. Download CSV saves the data of the chart as a CSV file named after the title, with full precision. When `null`, the value of the enclosing `KlyDashboardGrid.Menu` applies, or `false` outside a grid. |
+| `OnSelect` | `EventCallback<ChartSelection>` | Raised by a click, a tap, or Enter or Space on the group the arrow keys are on, with the group and the value under the pointer, whose `Datum` is your own row. Use it to drill down, for example by setting a filter of the `DashboardController`. It needs an interactive render mode. |
+| `Skeleton` | `DashboardSkeletonKind` | The shape shown while the source loads. Defaults to `DashboardSkeletonKind.Bars`. |
+| `Source` | `IDashboardSource?` | The resource whose state drives the block: a skeleton while it loads, an error message with a retry button, then the content. The block does not read `Data` from it, so pass the data through `KlyDashboardPlot.Definition`. Without a source the content renders immediately. |
+| `Span` | `int` | Width of the block in columns of the grid, clamped between 1 and the `Columns` of the enclosing `KlyDashboardGrid` (12 outside a grid). Defaults to 8. |
+| `Subtitle` | `string?` | A secondary line under the title. |
+| `Title` | `string?` | The heading of the block, and the name of the chart for a screen reader. |
+
+Also accepts the parameters of `KlyDashboardBlockBase`.
+
 #### `KlyDashboardStat`
 
 `Klyroo.Dashboard` · component · inherits `KlyDashboardBlockBase`
@@ -1403,7 +1426,7 @@ Registration of the Klyroo.Dashboard services.
 
 | Method | Returns | Description |
 | :--- | :--- | :--- |
-| `static AddKlyrooDashboard(IServiceCollection services, Action<KlyrooDashboardOptions>? configure = null)` | `IServiceCollection` | Registers the services the dashboard components need: `DashboardPersistence` (scoped), the `KlyrooDashboardOptions`, and Klyroo.UI through `AddKlyrooUi()`, so a second call to `AddKlyrooUi()` is not needed. |
+| `static AddKlyrooDashboard(IServiceCollection services, Action<KlyrooDashboardOptions>? configure = null)` | `IServiceCollection` | Registers the services the dashboard components need: `DashboardPersistence` (scoped), the `KlyrooDashboardOptions`, Klyroo.Charts through `AddKlyrooCharts()` for `KlyDashboardPlot`, and Klyroo.UI through `AddKlyrooUi()`, so a second call to either is not needed. |
 
 ### Classes
 

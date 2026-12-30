@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- `KlyDashboardPlot`, Blazor and native: any chart of [Klyroo.Charts](https://github.com/klyroo/klyroo-charts) as a block (heatmap, histogram, box plot, radar, treemap, flows, several marks in one plot). `Definition` takes the chart, and the block brings the skeleton, the error and the empty state of its `Source`, View as table and Download CSV with every value at full precision, Expand, and `OnSelect` (`Selected` in the native view) with the row of your own data. `Klyroo.Dashboard` now depends on `Klyroo.Charts`, and `Klyroo.Dashboard.Maui` on `Klyroo.Charts.Maui`; `AddKlyrooDashboard()` registers it and `klyroo-dashboard.css` holds its classes. `Klyroo.Dashboard.Core` still has no dependency. See Show any chart of Klyroo.Charts in the guides.
 - Guides that name every public type: the options and presets of the filter bar, a layout edited in code, the columns of an export and a block of your own.
 - `examples/HeadlessDashboardExample` is a complete scenario: two loading stages, a filter kept in a URL, a query that fails, a comparison and a CSV file, without a page. CI publishes it with NativeAOT, with the whole library, and runs it, and the getting started guide points to it.
 

@@ -30,7 +30,13 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Klyroo.Dashboard.Core\Klyroo.Dashboard.Core.csproj" />
+    <ProjectReference Include="..\..\..\klyroo-charts\src\Klyroo.Charts.Maui\Klyroo.Charts.Maui.csproj" />
     <ProjectReference Include="..\..\..\klyroo-ui\src\Klyroo.UI.Maui\Klyroo.UI.Maui.csproj" />
+  </ItemGroup>
+
+  <!-- What a block knows of a chart besides its drawing, shared with the Blazor blocks. It is not in the Core library, which does not depend on Klyroo.Charts. -->
+  <ItemGroup>
+    <Compile Include="..\Klyroo.Dashboard\Internal\DashboardPlotData.cs" Link="DashboardPlotData.cs" />
   </ItemGroup>
 
   <ItemGroup>
