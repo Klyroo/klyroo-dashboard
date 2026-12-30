@@ -1,6 +1,6 @@
 # DashboardCharts
 
-A chart of series by category (KlyDashboardChart: bars, lines, areas or a donut) and a list of horizontal bars (KlyDashboardBars) with a funnel variant. The chart is drawn by KlyChart of Klyroo.UI as SVG, without a charting library.
+A chart of series by category (KlyDashboardChart: bars, lines, areas or a donut), any chart of Klyroo.Charts (KlyDashboardPlot) and a list of horizontal bars (KlyDashboardBars) with a funnel variant. The charts are drawn as SVG, without a JavaScript charting library.
 
 ## Examples
 
@@ -144,6 +144,50 @@ Type Scatter draws one dot per value: XValues places it across (a number, here t
 }
 ```
 
+### Any chart of Klyroo.Charts
+
+KlyDashboardPlot takes a ChartDefinition of Klyroo.Charts, here a heatmap, and gives it the frame of a block: the states of its Source, View as table, Download CSV and Expand. The table and the CSV hold the values behind the chart, not the texts of the axes. OnSelect receives a ChartSelection, whose Row&lt;T>() is the row of your own data. Build the definition when the data changes, not in the markup.
+
+```razor demo="DashboardPlotExample"
+@* A chart that KlyDashboardChart does not draw: a heatmap of Klyroo.Charts (Mark.Cell) in the frame of a block, with its table view, its CSV and its selection.
+   The definition is built once, outside the markup: a render of the page for another reason does not lay the chart out again. *@
+<div class="w-full" data-testid="dashboard-plot">
+    <KlyDashboardGrid>
+        <KlyDashboardPlot Title="Orders by hour" Subtitle="Last week" Span="12" Definition="_heatmap" Menu="true" OnSelect="Pick" />
+    </KlyDashboardGrid>
+    <p class="mt-3 text-sm text-(--klyroo-text-muted)" data-testid="dashboard-plot-picked">@_picked</p>
+</div>
+
+@code {
+    private sealed record Slot(string Day, string Hour, int Orders);
+
+    private static readonly string[] Days = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+    private static readonly string[] Hours = ["08:00", "10:00", "12:00", "14:00", "16:00", "18:00"];
+    private static readonly int[][] Orders =
+    [
+        [12, 31, 46, 38, 27, 9],
+        [15, 34, 52, 41, 30, 14],
+        [11, 29, 49, 44, 33, 12],
+        [18, 37, 58, 47, 39, 21],
+        [21, 42, 63, 51, 28, 7],
+    ];
+
+    private static readonly ChartDefinition _heatmap = new()
+    {
+        Marks = [Mark.Cell(Days.SelectMany((day, d) => Hours.Select((hour, h) => new Slot(day, hour, Orders[d][h]))), s => s.Hour, s => s.Day, s => s.Orders)],
+        X = new() { Label = "Hour" },
+        Color = new() { Label = "Orders" },
+    };
+
+    private string _picked = "Pick a cell.";
+
+    private void Pick(ChartSelection selection)
+    {
+        if (selection.Row<Slot>() is { } slot) _picked = $"{slot.Day} at {slot.Hour}: {slot.Orders} orders";
+    }
+}
+```
+
 ### Bars, top N and funnel
 
 A bar can carry a Tag, a Meta text that replaces its formatted value and Selected. With OnSelect every bar is a button (aria-pressed follows Selected), but the block does not keep the selection: the page rebuilds the items. Limit keeps the first bars, Emphasis First colors only the first, and the scale always includes zero. The funnel variant scales every bar to the first one and shows its share of the previous step.
@@ -224,6 +268,34 @@ A chart over categories, times or numbers without a charting dependency: grouped
 | Name | Type | Description |
 | :--- | :--- | :--- |
 | `OnSelect` | `EventCallback<DashboardChartSelection>` | Called with the category, the series key and the value when the user picks a data point. In the drawing of KlyChart (every chart except the compact one described at Type ) the bars, points and slices themselves are the choice: a click on one, or Enter or Space on the one the arrow keys are on, with a pointer cursor and the same keyboard hint as KlyChart.OnSelect . A pick is reported for the series it landed on, a comparison series included (its own key and value); from the keyboard, or for a series with no value in that category, it is the first series that is not a comparison and has a value, and a category with nothing to pick is ignored. The compact drawing, which KlyChart cannot draw (a bar chart with a line series, or with ShowLabels ), has no selectable marks, so it shows a group of buttons under the drawing instead, one per category and series (one per slice for a donut, comparison series left out), which works with the keyboard and with a screen reader too. Use it to drill down, for example by setting a filter of the DashboardController . |
+
+### `KlyDashboardPlot`
+
+Any chart of Klyroo.Charts in the frame of a block: a ChartDefinition composed of marks, scales and transforms, with the loading, error and empty states, the table view, the CSV and the dialog of the other blocks. For bars, lines, areas or a donut of series by category, KlyDashboardChart takes less code.
+
+#### Parameters
+
+| Name | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `Card` | `bool` | `true` | Whether the block draws its own surface (border, background and shadow; only the background in a panels grid). Defaults to true . |
+| `Class` | `string` |  | Classes added to the root element, merged last so they win over the theme. |
+| `Definition` | `ChartDefinition` |  | The chart: any ChartDefinition of Klyroo.Charts. Keep it in a field and replace it when the data changes: the same instance is not laid out again when the page renders for another reason. The block shows its empty state when it is null , or when its marks have nothing to draw. |
+| `Freshness` | `bool?` |  | Shows an Updated footer built from Source.UpdatedAt . When null , the value of the enclosing KlyDashboardGrid.Freshness applies, or false outside a grid. |
+| `Height` | `int` | `220` | The height of the drawing in pixels, without the legend. The drawing takes the width of the card. Defaults to 220, as KlyDashboardChart . |
+| `LegendToggle` | `bool` | `true` | Lets the reader hide and show a series from the legend ( true by default). The table view and the CSV keep every series. It needs an interactive render mode. |
+| `Menu` | `bool?` |  | Shows the View as table, Download CSV and Expand buttons in the header once the content is displayed. Download CSV saves the data of the chart as a CSV file named after the title, with full precision. When null , the value of the enclosing KlyDashboardGrid.Menu applies, or false outside a grid. |
+| `RenderKey` | `object` |  | Opt-in: a value that changes whenever the data of the block changes, such as a version number your page increments, the UpdatedAt of the source the data comes from, or a record of the values shown. While it is set, a render of the parent (the page that re-renders when any of its sources changes, a timer, an unrelated field) renders the block again only when the key is not equal to the one of the last render ( Object) ), or when its Source changed state, its locale, its culture or its Class changed. The rest of the parameters (the values, the items, the formatter...) are not compared: change the key when they change, or the block keeps showing the previous values. The block always renders for its own events, such as a sort, the table view or the expand dialog. , the default, renders the block on every render of its parent, as Blazor does. A key of a mutable collection compares by reference: pass a version, a date or a record, not the list you change in place. The Updated footer of a card is written when the card renders, so with a key it is refreshed when the source loads again, not by the other renders of the page. |
+| `Skeleton` | `DashboardSkeletonKind` | `DashboardSkeletonKind.Bars` | The shape shown while the source loads. Defaults to Bars . Values: `Rows`, `Stat`, `Stats`, `Gauge`, `Details`, `Bars`, `Paired`, `Funnel`, `Stack`, `Table`, `Feed`, `Lines`, `Donut`. |
+| `Source` | `IDashboardSource` |  | The resource whose state drives the block: a skeleton while it loads, an error message with a retry button, then the content. The block does not read Data from it, so pass the data through Definition . Without a source the content renders immediately. |
+| `Span` | `int` | `8` | Width of the block in columns of the grid, clamped between 1 and the Columns of the enclosing KlyDashboardGrid (12 outside a grid). Defaults to 8. |
+| `Subtitle` | `string` |  | A secondary line under the title. |
+| `Title` | `string` |  | The heading of the block, and the name of the chart for a screen reader. |
+
+#### Events
+
+| Name | Type | Description |
+| :--- | :--- | :--- |
+| `OnSelect` | `EventCallback<ChartSelection>` | Raised by a click, a tap, or Enter or Space on the group the arrow keys are on, with the group and the value under the pointer, whose Datum is your own row. Use it to drill down, for example by setting a filter of the DashboardController . It needs an interactive render mode. |
 
 ### `KlyDashboardBars`
 

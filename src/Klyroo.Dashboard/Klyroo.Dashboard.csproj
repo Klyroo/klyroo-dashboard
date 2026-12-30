@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Klyroo.Dashboard.Core\Klyroo.Dashboard.Core.csproj" />
+    <ProjectReference Include="..\..\..\klyroo-charts\src\Klyroo.Charts\Klyroo.Charts.csproj" />
     <ProjectReference Include="..\..\..\klyroo-ui\src\Klyroo.UI\Klyroo.UI.csproj" />
   </ItemGroup>
   <ItemGroup>

@@ -27,6 +27,9 @@ public partial class KlyDashboardBars;
 /// <summary>A chart over categories, times or numbers without a charting dependency: grouped bars, lines, areas, bars with line series over them, a donut of the first series, or a scatter of dots and bubbles, with reference lines and bands, a legend and optional totals.</summary>
 public partial class KlyDashboardChart;
 
+/// <summary>Any chart of Klyroo.Charts in the frame of a block: a <c>ChartDefinition</c> composed of marks, scales and transforms, with the loading, error and empty states, the table view, the CSV and the dialog of the other blocks. For bars, lines, areas or a donut of series by category, <see cref="KlyDashboardChart"/> takes less code.</summary>
+public partial class KlyDashboardPlot;
+
 /// <summary>A definition list of labelled values, with optional hints, links and copy buttons.</summary>
 public partial class KlyDashboardDetails;
 
