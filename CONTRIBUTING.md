@@ -13,7 +13,7 @@ You do not need to write C# to make a difference here, and none of these needs p
 | Improve the docs | `README.md` and `docs/` | Every page of [dashboard.klyroo.xyz](https://dashboard.klyroo.xyz/) links to its source with "Edit this page". A clearer sentence, a missing step or a fixed example all count. |
 | Add a test | `tests/Klyroo.Dashboard.Tests` (bUnit and xUnit) and `tests/Klyroo.Dashboard.Maui.Tests` | A test that pins down a behavior the docs promise but no test checks is always welcome. |
 | Bring the native MAUI views closer to Blazor | `src/Klyroo.Dashboard.Maui` | The native controls mirror the Blazor blocks, and [their README](src/Klyroo.Dashboard.Maui/README.md) lists the known differences. A missing property or a different behavior that is not on that list is a good issue to open, then fix. |
-| Help someone else | [Discussions](https://github.com/Klyroo/klyroo-dashboard/discussions) and open issues | Reproducing a reported bug, or answering a question you know the answer to, saves a maintainer time. |
+| Help someone else | [Discord](https://klyroo.xyz/discord/), [Discussions](https://github.com/Klyroo/klyroo-dashboard/discussions) and open issues | Reproducing a reported bug, or answering a question you know the answer to, saves a maintainer time. |
 
 For anything larger than a bug fix (a new block, a new parameter, a change of behavior), open an issue or a discussion first so the design is agreed before you write code. That conversation avoids a pull request that cannot be merged as written.
 
@@ -164,7 +164,7 @@ Klyroo.Dashboard follows [Semantic Versioning](https://semver.org/). While the v
 - **Feature**: use the feature template and describe the problem before the solution.
 - **Documentation**: use the documentation template, with the page and what is wrong or missing.
 - **Security**: never in a public issue; follow [SECURITY.md](./SECURITY.md).
-- **Question**: use [GitHub Discussions](https://github.com/Klyroo/klyroo-dashboard/discussions).
+- **Question**: ask on [Discord](https://klyroo.xyz/discord/) for a quick answer, or in [GitHub Discussions](https://github.com/Klyroo/klyroo-dashboard/discussions) when the answer should stay findable.
 
 ## Recognition
 
