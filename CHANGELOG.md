@@ -14,6 +14,7 @@ All notable changes to this project are documented in this file. The format is b
 ### Fixed
 
 - Download CSV writes a warning in the log when the browser refuses to save the file (a Content-Security-Policy that blocks the module, for example). It did nothing and said nothing.
+- `Klyroo.Dashboard.Maui`: the text, number and date filters no longer show the line (Android) or the frame (iOS, Mac Catalyst, with the next `Klyroo.UI.Maui`) of the native control inside the pill that already draws a border, and the text and number filters are at least 40 high, like the date ones.
 
 ## [0.1.0-preview.4]
 

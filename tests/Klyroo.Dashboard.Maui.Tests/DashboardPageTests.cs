@@ -425,6 +425,8 @@ public class DashboardPageTests
         var entry = page.ViewOf(query)!.Entry!;
         Assert.Equal("Any customer", entry.Placeholder);
         Assert.Equal("Customer", SemanticProperties.GetDescription(entry));
+        // The native padding is removed with the native border: the box keeps a height a finger can hit.
+        Assert.Equal(40, entry.MinimumHeightRequest);
 
         entry.Text = "ada";
         Assert.Null(query.Value);
