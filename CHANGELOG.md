@@ -9,6 +9,7 @@ All notable changes to this project are documented in this file. The format is b
 ### Added
 
 - Guides that name every public type: the options and presets of the filter bar, a layout edited in code, the columns of an export and a block of your own.
+- `examples/HeadlessDashboardExample` is a complete scenario: two loading stages, a filter kept in a URL, a query that fails, a comparison and a CSV file, without a page. CI publishes it with NativeAOT, with the whole library, and runs it, and the getting started guide points to it.
 
 ## [0.1.0-preview.4]
 

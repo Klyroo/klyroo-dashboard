@@ -166,6 +166,7 @@ When a component shows but does nothing, look at the log of the app first: in De
 
 ## Next steps
 
+- A complete program to run from a clone of the repository, `dotnet run --project examples/HeadlessDashboardExample`: [`HeadlessDashboardExample`](https://github.com/Klyroo/klyroo-dashboard/tree/main/examples/HeadlessDashboardExample) shows two loading stages, a filter kept in a URL, a query that fails, a comparison and a CSV file, without a page.
 - [Guides](guides.md): filters that reload data, lazy tabs, comparisons, CSV export and tests.
 - [Concepts](concepts.md): how the controller, resources and blocks fit together.
 - [Platforms](platforms.md): render modes, .NET MAUI Blazor Hybrid and NativeAOT.
