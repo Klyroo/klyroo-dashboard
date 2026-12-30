@@ -13,7 +13,7 @@
 - [DashboardStats](components/dashboard-engine-stats.md)\
   Blocks for numbers: one metric with a change and a goal (KlyDashboardStat), several metrics in a block (KlyDashboardStats) and a value inside a range (KlyDashboardGauge).
 - [DashboardCharts](components/dashboard-engine-charts.md)\
-  A chart of series by category (KlyDashboardChart: bars, lines, areas or a donut) and a list of horizontal bars (KlyDashboardBars) with a funnel variant.
+  A chart of series by category (KlyDashboardChart: bars, lines, areas or a donut), any chart of Klyroo.Charts (KlyDashboardPlot) and a list of horizontal bars (KlyDashboardBars) with a funnel variant.
 - [DashboardTable](components/dashboard-engine-table.md)\
   A sortable table of rows of your own type (KlyDashboardTable&lt;TRow>) and a ranked list (KlyDashboardList) with a value, a percentage and a change per row.
 - [DashboardAlerts](components/dashboard-engine-alerts.md)\
