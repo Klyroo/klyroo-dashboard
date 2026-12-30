@@ -19,11 +19,11 @@ For anything larger than a bug fix (a new block, a new parameter, a change of be
 
 ## Your first pull request
 
-1. **Clone the repository next to its siblings.** Projects reference `klyroo-ui` by relative path (`../klyroo-ui`), CI checks out every sibling the same way, and the documentation preview needs `klyroo-stack`, so the simplest setup is the whole family in one folder:
+1. **Clone the repository next to its siblings.** Projects reference `klyroo-ui` and `klyroo-charts` by relative path (`../klyroo-ui`), CI checks out every sibling the same way, and the documentation preview needs `klyroo-stack`, so the simplest setup is the whole family in one folder:
 
    ```bash
    mkdir klyroo && cd klyroo
-   for r in ui query table form dashboard display spreadsheet agent hotkey stack; do
+   for r in ui charts query table form dashboard display spreadsheet agent hotkey stack; do
      git clone https://github.com/klyroo/klyroo-$r.git
    done
    cd klyroo-dashboard
@@ -50,11 +50,13 @@ For anything larger than a bug fix (a new block, a new parameter, a change of be
 flowchart LR
     DC["Klyroo.Dashboard.Core<br/>controller, resources, filters, formatting, texts"] --> D["Klyroo.Dashboard<br/>Blazor blocks"]
     UI["Klyroo.UI<br/>(klyroo-ui)"] --> D
+    CH["Klyroo.Charts<br/>(klyroo-charts)"] --> D
     DC --> DM["Klyroo.Dashboard.Maui<br/>native MAUI views"]
     UIM["Klyroo.UI.Maui<br/>(klyroo-ui)"] --> DM
+    CHM["Klyroo.Charts.Maui<br/>(klyroo-charts)"] --> DM
 ```
 
-`Klyroo.Dashboard.Core` has no package dependency and is checked by the NativeAOT and trimming analyzers in CI, so code there must not use reflection that the trimmer cannot see. `Klyroo.Dashboard` holds the Razor components and depends on Klyroo.UI for the base component class, badges, skeletons and `KlyChart`. `Klyroo.Dashboard.Maui` draws the same blocks with the native controls of Klyroo.UI.Maui, over the same Core.
+`Klyroo.Dashboard.Core` has no package dependency and is checked by the NativeAOT and trimming analyzers in CI, so code there must not use reflection that the trimmer cannot see. `Klyroo.Dashboard` holds the Razor components and depends on Klyroo.UI for the base component class, badges, skeletons and `KlyChart`, and on Klyroo.Charts for the drawing of `KlyDashboardPlot`. `Klyroo.Dashboard.Maui` draws the same blocks with the native controls of Klyroo.UI.Maui, over the same Core.
 
 | Path | What lives there |
 | :--- | :--- |
@@ -63,7 +65,8 @@ flowchart LR
 | `src/Klyroo.Dashboard.Core/DashboardTexts.cs`, `Localization/` | `DashboardTexts` (every built-in text of the blocks) and one set per locale in `DashboardLocales`, with `ReviewedCodes`. |
 | `src/Klyroo.Dashboard/KlyDashboardPage.razor`, `KlyDashboardGrid.razor` | The page (title, refresh, view tabs, filter controls, `SyncUrl`) and the grid (12 columns by default). |
 | `src/Klyroo.Dashboard/KlyDashboardCard.razor` | The frame of every block: header, menu (View as table, Download CSV, Expand), skeleton, error with retry, empty state. |
-| `src/Klyroo.Dashboard/KlyDashboard*.razor` | The ten blocks: stat, stats, gauge, bars, chart, list, table, details, feed and alerts. |
+| `src/Klyroo.Dashboard/KlyDashboard*.razor` | The eleven blocks: stat, stats, gauge, bars, chart, plot, list, table, details, feed and alerts. |
+| `src/Klyroo.Dashboard/Internal/DashboardPlotData.cs` | The empty state and the table of `KlyDashboardPlot`, compiled in the native views too. |
 | `src/Klyroo.Dashboard/DashboardPersistence.cs` | The hand-over of prerendered data to the interactive render. |
 | `src/Klyroo.Dashboard/KlyrooDashboardOptions.cs`, `KlyrooDashboardServiceCollectionExtensions.cs` | `AddKlyrooDashboard()` and the options, including `Texts`. |
 | `src/Klyroo.Dashboard/DashboardComponentDocs.cs` | The XML documentation summaries of the Razor components. |
@@ -103,7 +106,7 @@ dotnet run --project ../../tests/Klyroo.Dashboard.Maui.Tests -c Release
 
 ## The stylesheet and the browser module
 
-`src/Klyroo.Dashboard/wwwroot/klyroo-dashboard.css` is generated: the Tailwind CSS v4 theme variables and the utility classes that the sources of `src/Klyroo.Dashboard` use, so an app needs no Tailwind build of its own. Do not edit it by hand. When your change adds or removes a utility class, run `build/build-css.sh` and commit the stylesheet with the change. The script compiles with the Tailwind CLI 4.3.5 that the Klyroo.UI build caches under `~/.klyroo/tailwind/` (building the documentation site fetches it), and its header explains how to point it at another binary. `klyroo-dashboard.js` is plain readable source (the download helper behind Download CSV).
+`src/Klyroo.Dashboard/wwwroot/klyroo-dashboard.css` is generated: the Tailwind CSS v4 theme variables and the utility classes that the sources of `src/Klyroo.Dashboard` and of Klyroo.Charts (`../klyroo-charts`) use, so an app needs no Tailwind build of its own. Do not edit it by hand. When your change adds or removes a utility class, run `build/build-css.sh` and commit the stylesheet with the change. The script compiles with the Tailwind CLI 4.3.5 that the Klyroo.UI build caches under `~/.klyroo/tailwind/` (building the documentation site fetches it), and its header explains how to point it at another binary. `klyroo-dashboard.js` is plain readable source (the download helper behind Download CSV).
 
 ## Documentation site
 

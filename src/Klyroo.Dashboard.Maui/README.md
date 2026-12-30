@@ -15,6 +15,7 @@ The state stays in `Klyroo.Dashboard.Core`: a `DashboardController` with its fil
 | `KlyDashboardStat` | `KlyDashboardCard` + `KlyBadge` | Value, delta, sparkline, goal bar, status. |
 | `KlyDashboardStats` | `KlyDashboardCard` | Metrics in 4, 2 or 1 columns by width, `Plain` or `Tiles`. |
 | `KlyDashboardChart` | `KlyChart` | Bar, line, area, donut, scatter (bubbles with `Sizes`); `Times` and `XValues` for a time or number axis, `References` and `IndexReferences` for lines and bands. A bar chart with a line series, or with `ShowLabels`, has a compact drawing of its own (`KlyChart` draws one kind per chart). |
+| `KlyDashboardPlot` | `KlyPlot` | Any `ChartDefinition` of Klyroo.Charts, the same one as in Blazor, drawn by Klyroo.Charts.Maui. `PlotHeight`, `LegendToggle`, `ChartTexts`, and `Selected` with the row of your data. |
 | `KlyDashboardBars` | `KlyDashboardCard` | Ranking bars or a funnel; the scale always includes zero. |
 | `KlyDashboardGauge` | `KlyDashboardCard` | Ring or bar, with a target. |
 | `KlyDashboardList`, `KlyDashboardFeed`, `KlyDashboardAlerts`, `KlyDashboardDetails` | `KlyDashboardCard` + `KlyBadge`, `KlyIcon` | Ranked rows, a timeline grouped by day, alerts by severity, a definition list with copy buttons. |
@@ -74,8 +75,8 @@ The user edits the layout at the full `Columns`. Below 640 units of grid width i
 
 ## Differences from the Blazor controls
 
-- `EventCallback<T>` parameters are events: `OnSelect` is `Selected` (chart, bars), `OnRowClick` is `RowClicked` (list, table), `OnAction` is `ActionInvoked`, `OnCsvExported` is `CsvExported`. A block that listens becomes tappable, as in Blazor.
-- `KlyDashboardChart.Height` is `PlotHeight`, because a native view already has a `Height`. The drawing fills the width of the card instead of being capped at 640.
+- `EventCallback<T>` parameters are events: `OnSelect` is `Selected` (chart, plot, bars), `OnRowClick` is `RowClicked` (list, table), `OnAction` is `ActionInvoked`, `OnCsvExported` is `CsvExported`. A block that listens becomes tappable, as in Blazor.
+- `KlyDashboardChart.Height` and `KlyDashboardPlot.Height` are `PlotHeight`, because a native view already has a `Height`. The drawing fills the width of the card instead of being capped at 640.
 - `KlyDashboardPage` scrolls its body itself (`Scrollable`), and with `Sticky` the header and the toolbar stay at the top, where the web page lets the header scroll away. The option lists of the filters open under the filters, in the toolbar.
 - `SyncUrl` and `UrlPrefix` (filters in the URL) have no native equivalent and are not ported; `DashboardController.ToQuery` and `ApplyQuery` stay available for a deep link of your own. `Class` and `AdditionalAttributes` are web-only.
 - A child of `KlyDashboardGrid` that is not a block takes one column, as an element of a CSS grid does (a full row below 640). A block that hides itself (a disabled source) or is hidden by the app leaves no gap.
@@ -86,7 +87,7 @@ The user edits the layout at the full `Columns`. Below 640 units of grid width i
 
 ## Build
 
-This project is not part of `Klyroo.Dashboard.slnx`: it needs the MAUI workload. It targets `net11.0` (the unit tests run on it) and `net11.0-android`, plus iOS and Mac Catalyst outside Linux and Windows on Windows. It references `../../../klyroo-ui/src/Klyroo.UI.Maui`, so the two repositories must sit side by side.
+This project is not part of `Klyroo.Dashboard.slnx`: it needs the MAUI workload. It targets `net11.0` (the unit tests run on it) and `net11.0-android`, plus iOS and Mac Catalyst outside Linux and Windows on Windows. It references `../../../klyroo-ui/src/Klyroo.UI.Maui` and `../../../klyroo-charts/src/Klyroo.Charts.Maui`, so the three repositories must sit side by side.
 
 ```bash
 dotnet build -f net11.0

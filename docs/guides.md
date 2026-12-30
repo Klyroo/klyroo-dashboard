@@ -13,6 +13,7 @@ Task-oriented recipes. They assume the setup from [Getting started](getting-star
 - [Plot values over time](#plot-values-over-time)
 - [Show the relation between two measures](#show-the-relation-between-two-measures)
 - [Mark a target, a range or a date on a chart](#mark-a-target-a-range-or-a-date-on-a-chart)
+- [Show any chart of Klyroo.Charts](#show-any-chart-of-klyroocharts)
 - [Let users arrange the blocks](#let-users-arrange-the-blocks)
 - [Export a block to CSV](#export-a-block-to-csv)
 - [Refresh on a timer](#refresh-on-a-timer)
@@ -407,6 +408,38 @@ Give an index reference the position the axis uses: `Time` on a chart with `Time
 
 The native `KlyDashboardChart` of Klyroo.Dashboard.Maui has the same `Times`, `XValues`, `TimeGap`, `Sizes`, `References` and `IndexReferences`.
 
+## Show any chart of Klyroo.Charts
+
+Goal: a chart that `KlyDashboardChart` does not draw (a heatmap, a histogram, a box plot, a radar, two kinds of marks in one plot) as a block like the others.
+
+`KlyDashboardPlot` takes a `ChartDefinition` of [Klyroo.Charts](https://github.com/klyroo/klyroo-charts), a chart composed of marks, scales and transforms, and puts it in the frame of a block: the skeleton, the error and the empty state of its `Source`, View as table, Download CSV and Expand. Klyroo.Charts comes with Klyroo.Dashboard, `AddKlyrooDashboard()` registers it and `klyroo-dashboard.css` holds its classes, so there is nothing else to set up. Build the definition when the data changes, not in the markup, so that a render of the page for another reason does not lay the chart out again:
+
+```razor
+@using Klyroo.Charts
+
+<KlyDashboardPlot Title="Orders by hour" Menu="true" Source="_orders" Definition="_heatmap" Skeleton="DashboardSkeletonKind.Table" OnSelect="PickHour" />
+
+@code {
+    private ChartDefinition? _heatmap;
+
+    // Called once the resource has loaded.
+    private void Draw() => _heatmap = new()
+    {
+        Marks = [Mark.Cell(_orders.Data ?? [], o => o.Hour, o => o.Day, o => o.Count)],
+        X = new() { Label = "Hour" },
+        Color = new() { Label = "Orders" },
+    };
+
+    private void PickHour(ChartSelection picked) => _dashboard.Controls.First(c => c.Key == "day").Value = picked.Row<OrdersByHour>()?.Day;
+}
+```
+
+`OnSelect` receives a `ChartSelection`: `Row<T>()` is the row of your own data under the pointer, or the first one of the column when Enter picks it from the keyboard. The table view and the CSV hold every value of the chart with full precision, whatever the axis `Format` shows, with dates in ISO 8601. The reader can hide a series from the legend, and the table and the CSV keep it. A chart whose marks have no row shows the empty state of the block.
+
+The marks, the scales and the transforms are described in the [guides of Klyroo.Charts](https://charts.klyroo.xyz/). For bars, lines, areas or a donut of series by category, `KlyDashboardChart` takes less code and has totals, comparison series and the number presets of the other blocks.
+
+In .NET MAUI, `KlyDashboardPlot` of Klyroo.Dashboard.Maui takes the same definition. Its height is `PlotHeight` and it raises `Selected`.
+
 ## Let users arrange the blocks
 
 Goal: each user drags and resizes the blocks of their dashboard, and finds them where they left them.
@@ -705,7 +738,7 @@ Two dashboards on one page share one query string: give each page a `UrlPrefix` 
 
 Goal: let the user pick a bar, a row or a chart point and filter the rest of the page by it.
 
-`KlyDashboardBars.OnSelect`, `KlyDashboardTable.OnRowClick`, `KlyDashboardList.OnRowClick` and `KlyDashboardChart.OnSelect` hand the picked item to your code. The blocks do not change a filter themselves: you decide what a pick means, usually by setting a filter of the controller.
+`KlyDashboardBars.OnSelect`, `KlyDashboardTable.OnRowClick`, `KlyDashboardList.OnRowClick`, `KlyDashboardChart.OnSelect` and `KlyDashboardPlot.OnSelect` hand the picked item to your code. The blocks do not change a filter themselves: you decide what a pick means, usually by setting a filter of the controller.
 
 ```razor
 <KlyDashboardBars Title="Revenue by region" Items="_regions" OnSelect="PickRegion" />

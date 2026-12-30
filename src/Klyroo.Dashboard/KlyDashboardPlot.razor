@@ -1,0 +1,53 @@
+@namespace Klyroo.Dashboard
+@using Klyroo.Charts
+@using Klyroo.Dashboard.Internal
+@inherits KlyDashboardBlockBase
+
+@* Any chart of Klyroo.Charts in the frame of a block: the card brings the loading, error and empty states, the table view, the CSV and the dialog, KlyPlot the drawing. *@
+<KlyDashboardCard Source="@Source" RenderKey="@CardRenderKey" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
+                 IsEmpty="@(Ready && Data.IsEmpty)" Skeleton="@Skeleton" Menu="@Menu" Freshness="@Freshness" Tabulate="BuildDataTable" Class="@Class">
+    @if (Definition is not null)
+    {
+        <KlyPlot Definition="@Definition" Height="@Height" OnSelect="@OnSelect" LegendToggle="@LegendToggle" AriaLabel="@(string.IsNullOrEmpty(Title) ? null : Title)" data-slot="dashboard-plot" />
+    }
+</KlyDashboardCard>
+
+@code {
+    private DashboardPlotData? _data;
+
+    private protected override IDashboardSource? RenderSource => Source;
+
+    private DashboardTexts Texts => Options.Extension<KlyrooDashboardOptions>().ResolveTexts(CurrentLocale.Code);
+
+    // Without its data the block shows a skeleton or an error, and a chart built from nothing yet is not laid out.
+    private bool Ready => Source is null or { State: DashboardResourceState.Ready };
+
+    private DashboardPlotData Data => _data = DashboardPlotData.For(_data, Definition, FormatCulture, Texts);
+
+    /// <summary>The resource whose state drives the block: a skeleton while it loads, an error message with a retry button, then the content. The block does not read <c>Data</c> from it, so pass the data through <see cref="Definition"/>. Without a source the content renders immediately.</summary>
+    [Parameter] public IDashboardSource? Source { get; set; }
+    /// <summary>The heading of the block, and the name of the chart for a screen reader.</summary>
+    [Parameter] public string? Title { get; set; }
+    /// <summary>A secondary line under the title.</summary>
+    [Parameter] public string? Subtitle { get; set; }
+    /// <summary>The chart: any <see cref="ChartDefinition"/> of Klyroo.Charts. Keep it in a field and replace it when the data changes: the same instance is not laid out again when the page renders for another reason. The block shows its empty state when it is <see langword="null"/>, or when its marks have nothing to draw.</summary>
+    [Parameter] public ChartDefinition? Definition { get; set; }
+    /// <summary>The height of the drawing in pixels, without the legend. The drawing takes the width of the card. Defaults to 220, as <see cref="KlyDashboardChart"/>.</summary>
+    [Parameter] public int Height { get; set; } = 220;
+    /// <summary>Lets the reader hide and show a series from the legend (<see langword="true"/> by default). The table view and the CSV keep every series. It needs an interactive render mode.</summary>
+    [Parameter] public bool LegendToggle { get; set; } = true;
+    /// <summary>The shape shown while the source loads. Defaults to <see cref="DashboardSkeletonKind.Bars"/>.</summary>
+    [Parameter] public DashboardSkeletonKind Skeleton { get; set; } = DashboardSkeletonKind.Bars;
+    /// <summary>Raised by a click, a tap, or Enter or Space on the group the arrow keys are on, with the group and the value under the pointer, whose <c>Datum</c> is your own row. Use it to drill down, for example by setting a filter of the <see cref="DashboardController"/>. It needs an interactive render mode.</summary>
+    [Parameter] public EventCallback<ChartSelection> OnSelect { get; set; }
+    /// <summary>Width of the block in columns of the grid, clamped between 1 and the <c>Columns</c> of the enclosing <c>KlyDashboardGrid</c> (12 outside a grid). Defaults to 8.</summary>
+    [Parameter] public int Span { get; set; } = 8;
+    /// <summary>Whether the block draws its own surface (border, background and shadow; only the background in a <c>panels</c> grid). Defaults to <see langword="true"/>.</summary>
+    [Parameter] public bool Card { get; set; } = true;
+    /// <summary>Shows the View as table, Download CSV and Expand buttons in the header once the content is displayed. Download CSV saves the data of the chart as a CSV file named after the title, with full precision. When <see langword="null"/>, the value of the enclosing <c>KlyDashboardGrid.Menu</c> applies, or <see langword="false"/> outside a grid.</summary>
+    [Parameter] public bool? Menu { get; set; }
+    /// <summary>Shows an <c>Updated</c> footer built from <c>Source.UpdatedAt</c>. When <see langword="null"/>, the value of the enclosing <c>KlyDashboardGrid.Freshness</c> applies, or <see langword="false"/> outside a grid.</summary>
+    [Parameter] public bool? Freshness { get; set; }
+
+    private DashboardDataTable BuildDataTable() => Data.Table();
+}
