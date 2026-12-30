@@ -120,6 +120,8 @@ Goal: let the user type a customer name, set a minimum amount or pick a period.
 }
 ```
 
+The choices of a filter are `DashboardOption` values: `items: [new("EMEA", "Europe", Description: "24 countries", Icon: "globe")]`, with `Disabled: true` for one that cannot be chosen. A preset is a `DashboardFilterPreset`: a label and the values it selects.
+
 The toolbar picks the control from `Kind`: a text box for `String`, a number box for `Number`, a date picker for `Date`, two date pickers for `DateRange`, your `CustomFilter` template for `Custom`, and the option pill for `Options`, `Enum`, `Remote`, `Boolean` and `Comparison`. A `Boolean` or `Comparison` filter created without items gets built-in options (`true` and `false`, or `none`, `previous` and `year`). Presets show next to the inputs, or in the option menu for the option kinds, with their icon when they have one.
 
 Every kind keeps its selection as strings, so loaders read it the same way: `customer.Value` is the text, `minimum.Value` an invariant-culture number such as `1234.5`, `period.Values` the start and end as `yyyy-MM-dd` (an open bound is an empty string), and `compare.Value` a name that `Enum.TryParse<DashboardComparisonMode>(compare.Value, ignoreCase: true, out var mode)` reads back. Text and number boxes apply their value when they lose focus or the user presses Enter, and clearing a box restores the default values. Change a selection from code with `Value`, `SetValues` or `Reset`; `SetValues` keeps one value for a single-select filter, two for a date range, and at most `Max` in multiple mode. A `Custom` filter is left out of the toolbar when the page has no `CustomFilter` template.
@@ -189,6 +191,8 @@ controller.RegisterResource(new DashboardResource<Summary>("summary", async ct =
     }
 }));
 ```
+
+`KlyDashboardCard.Phase` tells what a card shows. It is a `DashboardBlockPhase`: `Idle` and `Loading` show the skeleton, `Error` the message, `Empty` the empty text and `Content` your content. The same value is on the element as `data-phase`, which a style or a browser test can select.
 
 A `requires` predicate skips the loader while a precondition is missing and puts the default value in `Data`:
 
@@ -435,6 +439,25 @@ Wrap each block in a `KlyDashboardGridItem` with an `Id`, and give the grid a `L
 
 The layout counts in cells: `X` and `Y` from 0, `W` columns of the grid's `Columns` (12) and `H` rows of `RowHeight` pixels (80). A block the layout does not name yet takes the first place where the `W` and `H` of its item fit, so a new block appears without a migration of the saved layouts; a saved block that is no longer on the page is dropped. `MinW`, `MinH`, `MaxW` and `MaxH` bound the resize, and a `Static` block holds its place while the others flow around it.
 
+To start from an arrangement of your own, or to change one from code, build the layout yourself. A `DashboardLayoutItem` is the place of one block:
+
+```csharp
+public static class Layouts
+{
+    public static readonly DashboardLayout Default = new(
+    [
+        new DashboardLayoutItem("revenue", X: 0, Y: 0, W: 4, H: 2) { MinW = 3 },
+        new DashboardLayoutItem("trend", X: 4, Y: 0, W: 8, H: 4),
+        new DashboardLayoutItem("regions", X: 0, Y: 4, W: 12, H: 4),
+    ]);
+
+    /// <summary>The trend across the page, under the revenue.</summary>
+    public static readonly DashboardLayout Wide = Default.Move("trend", x: 0, y: 2).Resize("trend", w: 12, h: 4);
+}
+```
+
+A layout never changes: `Move` and `Resize` return a new one, with the other blocks moved out of the way, and return the same one when a `Static` block is in the way. `Resize` keeps the first column, so a block in the middle of the grid widens up to the last column.
+
 How the user moves a block:
 
 - **Pointer**: drag the handle at the top of the block to move it, drag its bottom corner to resize it. The other blocks move out of the way while you drag, and every block moves up as far as it can.
@@ -481,6 +504,8 @@ Every block with `Menu="true"` has a Download CSV button that saves its table as
         }).ToList());
 }
 ```
+
+Each `DashboardDataColumn` has the key of its cells, a header and whether its cells are numbers.
 
 To save the file another way, for example in a .NET MAUI app whose web view cannot download, handle `OnCsvExported` on the card: it receives the CSV text and the card then starts no download.
 
@@ -556,7 +581,7 @@ Give a block a `RenderKey` that changes whenever its data changes. A render of t
 - The block still renders when its `Source` changes state (loading, error, refreshing, loaded), when the locale, the culture or its `Class` changes, and for its own events: a sort, the table view, the expand dialog. Its card follows the layout of the grid (`Columns`, `Variant`, `Menu`, `Freshness`).
 - The other parameters are not compared. Change the key whenever the values, the items, the formatter or the title change, or the block keeps showing the previous ones. `UpdatedAt` of the source the data comes from is the usual key: it changes with every successful load.
 - The `Updated ... ago` footer of `Freshness` is written when the card renders; with a key it moves on with each load of the source, not with the other renders of the page.
-- Without `RenderKey` (the default) nothing changes. `KlyDashboardCard` takes a `RenderKey` too, for a card with your own content.
+- Without `RenderKey` (the default) nothing changes. `RenderKey` comes from `KlyDashboardBlockBase`, the base of every block, so `KlyDashboardCard` takes one too, for a card with your own content.
 
 The native views of Klyroo.Dashboard.Maui do not need it: a block rebuilds its content only when one of its own properties changes.
 
@@ -746,7 +771,7 @@ The test project mirrors the repository's own: the Razor SDK, an executable outp
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" Version="4.0.4" />
-    <PackageReference Include="bunit" Version="2.15.2" />
+    <PackageReference Include="bunit" Version="2.16.3" />
     <PackageReference Include="Klyroo.Dashboard" Version="0.1.0-preview.4" />
   </ItemGroup>
 </Project>
