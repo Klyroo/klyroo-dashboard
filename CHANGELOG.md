@@ -11,6 +11,10 @@ All notable changes to this project are documented in this file. The format is b
 - Guides that name every public type: the options and presets of the filter bar, a layout edited in code, the columns of an export and a block of your own.
 - `examples/HeadlessDashboardExample` is a complete scenario: two loading stages, a filter kept in a URL, a query that fails, a comparison and a CSV file, without a page. CI publishes it with NativeAOT, with the whole library, and runs it, and the getting started guide points to it.
 
+### Fixed
+
+- Download CSV writes a warning in the log when the browser refuses to save the file (a Content-Security-Policy that blocks the module, for example). It did nothing and said nothing.
+
 ## [0.1.0-preview.4]
 
 ### Added

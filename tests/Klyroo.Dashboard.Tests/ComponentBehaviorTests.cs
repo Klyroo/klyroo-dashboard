@@ -2,6 +2,8 @@ using Bunit;
 using Klyroo.UI;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.JSInterop;
 using Xunit;
 
 namespace Klyroo.Dashboard.Tests;
@@ -32,6 +34,45 @@ public sealed class ComponentBehaviorTests : BunitContext
         Assert.Equal(DashboardFormat.ResolveFileName("Top Regions"), invocation.Arguments[0]);
         Assert.Equal("top-regions.csv", invocation.Arguments[0]);
         Assert.Equal("text/csv;charset=utf-8", invocation.Arguments[2]);
+    }
+
+    [Fact]
+    public void Download_CSV_says_in_the_log_that_the_browser_did_not_save_the_file()
+    {
+        var log = new DashboardLog();
+        Services.AddSingleton<ILoggerFactory>(log);
+        _module.SetupVoid("downloadText", _ => true).SetException(new JSException("blocked by a policy"));
+        var cut = Render<KlyDashboardBars>(p => p
+            .Add(x => x.Title, "Top Regions")
+            .Add(x => x.Menu, true)
+            .Add(x => x.Items, [new DashboardBarItem("EMEA", 12_600)]));
+
+        cut.Find("[data-slot=dashboard-card-csv]").Click();
+
+        var (level, message, error) = Assert.Single(log.Lines);
+        Assert.Equal(LogLevel.Warning, level);
+        Assert.StartsWith("The browser did not save the CSV file of the dashboard block Top Regions.", message);
+        Assert.IsType<JSException>(error);
+    }
+
+    // What Klyroo.Dashboard writes to the log: the lines of the renderer are left out.
+    private sealed class DashboardLog : ILoggerFactory, ILogger
+    {
+        public List<(LogLevel Level, string Message, Exception? Error)> Lines { get; } = [];
+
+        public ILogger CreateLogger(string categoryName) =>
+            categoryName == "Klyroo.Dashboard" ? this : Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+
+        public void AddProvider(ILoggerProvider provider) { }
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Lines.Add((logLevel, formatter(state, exception), exception));
+
+        public void Dispose() { }
     }
 
     [Fact]

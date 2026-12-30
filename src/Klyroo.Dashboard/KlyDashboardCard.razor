@@ -1,4 +1,5 @@
 @namespace Klyroo.Dashboard
+@using Microsoft.Extensions.Logging
 @using Microsoft.JSInterop
 @inherits KlyDashboardBlockBase
 @implements IDisposable
@@ -438,9 +439,15 @@
             await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Klyroo.Dashboard/klyroo-dashboard.js");
             await module.InvokeVoidAsync("downloadText", DashboardFormat.ResolveFileName(Title), csv, "text/csv;charset=utf-8");
         }
-        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+        catch (JSException ex)
         {
-            // Browser interop is unavailable or the circuit disconnected while exporting.
+            // The user pressed the button and got no file: the log says why (a policy of the page that blocks the module or the download, a file that is not served).
+            (Services.GetService(typeof(ILoggerFactory)) as ILoggerFactory)?.CreateLogger("Klyroo.Dashboard")
+                .LogWarning(ex, "The browser did not save the CSV file of the dashboard block {Title}. Set OnCsvExported to save it another way.", Title);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+        {
+            // The page is gone: there is nobody left to save the file for.
         }
     }
 }
