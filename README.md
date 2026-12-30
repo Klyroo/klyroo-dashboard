@@ -4,11 +4,11 @@ Analytical dashboards for .NET developers: a headless controller for filters, vi
 
 [![CI](https://github.com/klyroo/klyroo-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/klyroo/klyroo-dashboard/actions/workflows/ci.yml)
 [![NuGet](https://img.shields.io/nuget/vpre/Klyroo.Dashboard.svg)](https://www.nuget.org/packages/Klyroo.Dashboard)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/klyroo/klyroo-dashboard/blob/main/LICENSE) [![Docs](https://img.shields.io/badge/docs-dashboard.klyroo.xyz-8b5cf6)](https://dashboard.klyroo.xyz/) [![Good first issues](https://img.shields.io/github/issues/Klyroo/klyroo-dashboard/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/Klyroo/klyroo-dashboard/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/klyroo/klyroo-dashboard/blob/main/LICENSE) [![Docs](https://img.shields.io/badge/docs-dashboard.klyroo.xyz-8b5cf6)](https://dashboard.klyroo.xyz/) [![Discord](https://img.shields.io/badge/discord-join%20the%20community-5865F2?logo=discord&logoColor=white)](https://klyroo.xyz/discord/) [![Good first issues](https://img.shields.io/github/issues/Klyroo/klyroo-dashboard/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/Klyroo/klyroo-dashboard/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
 
 [![The Klyroo.Dashboard playground: a sales dashboard with a filter bar, revenue, orders and average order statistics, a monthly revenue chart and revenue by region, the knobs on the left and the Razor code on the right](https://raw.githubusercontent.com/Klyroo/klyroo-dashboard/main/.github/assets/playground-light.png)](https://klyroo.xyz/playground/dashboard/)
 
-**[Documentation](https://dashboard.klyroo.xyz/)** · **[Open the playground](https://klyroo.xyz/playground/dashboard/)** · [Getting started](docs/getting-started.md) · [Guides](docs/guides.md) · [Contributing](CONTRIBUTING.md)
+**[Documentation](https://dashboard.klyroo.xyz/)** · **[Open the playground](https://klyroo.xyz/playground/dashboard/)** · [Getting started](docs/getting-started.md) · [Guides](docs/guides.md) · [Contributing](CONTRIBUTING.md) · **[Discord](https://klyroo.xyz/discord/)**
 
 A dashboard usually fires a dozen queries and one slow or failing query should not blank the page. Klyroo.Dashboard
 tracks each query as a resource with its own state, loads the important ones first, and gives every block its own
@@ -216,6 +216,7 @@ Klyroo.Dashboard is built in the open, and a contribution of any size helps, fro
 - **Pick a [good first issue](https://github.com/Klyroo/klyroo-dashboard/issues?q=is%3Aopen+label%3A%22good+first+issue%22).** Each one names the files to touch and how to check the result, and you can ask questions on the issue itself.
 - **Review a translation.** Only the English, French and German texts have been reviewed by a native speaker (`DashboardLocales.ReviewedCodes`). If you read Arabic, Chinese, Dutch, Italian, Japanese, Portuguese, Russian or Spanish, a review of one file in `src/Klyroo.Dashboard.Core/Localization` is a complete pull request.
 - **Improve the documentation.** Every page of [dashboard.klyroo.xyz](https://dashboard.klyroo.xyz/) has an "Edit this page" link to its Markdown file in `docs/`.
+- **Join the community on [Discord](https://klyroo.xyz/discord/).** Ask for help, show what you build with Klyroo, and talk with the people who write it.
 - **Report what surprised you.** A bug report with a minimal reproduction, or a question in [Discussions](https://github.com/Klyroo/klyroo-dashboard/discussions), shows us where the library or its docs fall short.
 
 [CONTRIBUTING.md](https://github.com/klyroo/klyroo-dashboard/blob/main/CONTRIBUTING.md) walks you from a fresh clone to an open pull request, with a map of the code. Please follow the [code of conduct](https://github.com/klyroo/klyroo-dashboard/blob/main/CODE_OF_CONDUCT.md), and report security issues privately as described in [SECURITY.md](https://github.com/klyroo/klyroo-dashboard/blob/main/SECURITY.md).
