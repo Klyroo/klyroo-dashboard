@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- Guides that name every public type: the options and presets of the filter bar, a layout edited in code, the columns of an export and a block of your own.
+
 ## [0.1.0-preview.4]
 
 ### Added
