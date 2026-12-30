@@ -398,30 +398,28 @@
         _shown = Phase;
         if (_watching || !IsWaiting || Services.GetService(typeof(Internal.DashboardWarnings)) is not Internal.DashboardWarnings { Enabled: true } warnings) return;
         _watching = true;
-        _ = WatchAsync(warnings);
+        Watch(warnings, looks: 10);
     }
 
     private bool IsWaiting => _shown is DashboardBlockPhase.Idle or DashboardBlockPhase.Loading;
 
     // Development only: a block that keeps its skeleton says why in the log. It looks a few times and stops: a load that is slower than that is not a mistake.
-    private async Task WatchAsync(Internal.DashboardWarnings warnings)
+    private void Watch(Internal.DashboardWarnings warnings, int looks) => warnings.Later(() => InvokeAsync(() =>
     {
-        for (var look = 0; look < 10; look++)
+        if (_disposed || !IsWaiting || Source is not { } source) return;
+        if (source is IDashboardFirstLoad { Asked: false } && source is { State: DashboardResourceState.Idle, Active: false })
         {
-            await Task.Delay(warnings.Interval);
-            if (_disposed || !IsWaiting || Source is not { } source) return;
-            if (source is IDashboardFirstLoad { Asked: false } && source is { State: DashboardResourceState.Idle, Active: false })
-            {
-                warnings.NeverLoaded(source.Key, Title);
-                return;
-            }
-            if (source is { State: DashboardResourceState.Ready or DashboardResourceState.Error, Fetching: false })
-            {
-                warnings.NotRendered(source.Key, Title);
-                return;
-            }
+            warnings.NeverLoaded(source.Key, Title);
         }
-    }
+        else if (source is { State: DashboardResourceState.Ready or DashboardResourceState.Error, Fetching: false })
+        {
+            warnings.NotRendered(source.Key, Title);
+        }
+        else if (looks > 1)
+        {
+            Watch(warnings, looks - 1);
+        }
+    }));
 
     /// <summary>Called by Blazor when the block leaves the page.</summary>
     public void Dispose() => _disposed = true;

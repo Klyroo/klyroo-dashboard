@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace Klyroo.Dashboard.Internal;
 
 /// <summary>Says in the log, in Development and once per mistake, what makes a dashboard stay on its skeletons or its buttons do nothing without an error, and how to fix it.</summary>
-internal sealed class DashboardWarnings(ILoggerFactory? loggers, Func<string?> environment, TimeSpan? interval = null)
+internal sealed class DashboardWarnings(ILoggerFactory? loggers, Func<string?> environment, Action<Func<Task>>? later = null)
 {
     private readonly ConcurrentDictionary<string, byte> _said = new(StringComparer.Ordinal);
 
@@ -16,8 +16,18 @@ internal sealed class DashboardWarnings(ILoggerFactory? loggers, Func<string?> e
         services.GetService<ILoggerFactory>(),
         () => Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT"));
 
-    /// <summary>How long a block may show its skeleton before the first look, and between two looks.</summary>
-    public TimeSpan Interval { get; } = interval ?? TimeSpan.FromSeconds(3);
+    /// <summary>Looks at a block after the time it may show its skeleton: for the first look, and between two looks.</summary>
+    public void Later(Func<Task> look)
+    {
+        if (later is null) _ = LaterAsync(look);
+        else later(look);
+    }
+
+    private static async Task LaterAsync(Func<Task> look)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(3)).ConfigureAwait(false);
+        await look().ConfigureAwait(false);
+    }
 
     /// <summary>A page with a refresh button, tabs or filters, without a render mode: they show, and a click does nothing.</summary>
     public void Static(string? title) => Say($"static|{title}",
