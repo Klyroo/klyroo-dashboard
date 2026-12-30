@@ -63,7 +63,9 @@ internal sealed class DashboardFilterView
                     Placeholder = filter.Placeholder,
                     BackgroundColor = Colors.Transparent,
                     VerticalOptions = LayoutOptions.Center,
+                    MinimumHeightRequest = 40,
                 };
+                RemoveNativeBorder(_entry);
                 _entry.SetThemeColor(Entry.TextColorProperty, KlyTheme.Text);
                 _entry.SetThemeColor(Entry.PlaceholderColorProperty, KlyTheme.TextDimmed);
                 SemanticProperties.SetDescription(_entry, filter.Label);
@@ -228,10 +230,14 @@ internal sealed class DashboardFilterView
     private static DatePicker NewPicker(string description)
     {
         var picker = new DatePicker { FontSize = 12, FontAttributes = FontAttributes.Bold, Format = "d", Date = null, VerticalOptions = LayoutOptions.Center, MinimumHeightRequest = 40 };
+        RemoveNativeBorder(picker);
         picker.SetThemeColor(DatePicker.TextColorProperty, KlyTheme.Text);
         if (description.Length > 0) SemanticProperties.SetDescription(picker, description);
         return picker;
     }
+
+    // The pill draws the border and the padding: without this, the native control adds its own inside (a line under the text on Android, a frame on iOS).
+    private static void RemoveNativeBorder(View field) => field.HandlerChanged += (_, _) => PlatformTweaks.RemoveNativeFieldChrome(field);
 
     private static HorizontalStackLayout Row(params View[] views)
     {
