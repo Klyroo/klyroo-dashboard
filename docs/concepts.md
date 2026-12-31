@@ -13,7 +13,8 @@ DashboardController  ---- you pass it --->       KlyDashboardPage     tabs, filt
   |- DashboardFilterControl[]                      KlyDashboardGrid   12 columns by default, Menu and Freshness defaults
   |- DashboardViewMeta[]                             blocks           Stat, Stats, Gauge, Bars, Chart, List,
   `- IDashboardSource[]                                               Table, Details, Feed, Alerts
-       `- DashboardResource<T>  -- Source -->          KlyDashboardCard   skeleton, error, empty, content
+       |- DashboardResource<T>  -- Source -->          KlyDashboardCard   skeleton, error, empty, content
+       `- DashboardLiveSource<T>
 DashboardFormat (numbers, dates, CSV)
 ```
 
@@ -41,6 +42,8 @@ The state tells the story, and two flags refine it. `Fetching` is true whenever 
 Two optional gates control whether the loader runs. `enabled` removes the resource: the state becomes `Disabled`, the data resets to the default value and a card bound to it is not rendered. `requires` skips one load while a precondition is missing: the data resets to the default value, and the state is `Ready` if there is a default value (always the case for value types) or `Idle` if there is none.
 
 A resource without a loader is a plain holder: `RefreshAsync` marks it `Ready` and you feed it with `SetData` or `SetError`.
+
+A `DashboardLiveSource<T>` is the other kind of source: nothing loads it, it reads a value that lives elsewhere and tells the controller each time that value changes. Its `UpdatedAt` is the last change. See [Show data that changes on its own](guides.md#show-data-that-changes-on-its-own).
 
 Only the latest load counts. Each call to `RefreshAsync` gives the loader a fresh `CancellationToken` and cancels the token of the load still running, whose result is then ignored even if its loader never looks at the token. Disabling the resource, closing its `requires` gate, calling `SetData` or `SetError` and disposing the resource cancel the running load the same way. A disabled resource leaves `Disabled` when its predicate returns `true` again and something activates or refreshes it; a card bound to it does that on every render.
 

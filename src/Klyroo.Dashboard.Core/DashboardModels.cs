@@ -154,9 +154,22 @@ public enum DashboardAlertSeverity
     Success,
 }
 
-/// <summary>Common interface implemented by dashboard queries and derived resources.</summary>
+/// <summary>
+/// What drives a block: the state of some data and how to load it. <see cref="DashboardResource{TData}"/> loads it, <see cref="DashboardLiveSource{TData}"/> is pushed from elsewhere, and your own
+/// class can implement it for the rest. Register it with <see cref="DashboardController"/>.
+/// </summary>
 public interface IDashboardSource
 {
+    /// <summary>
+    /// Raised after every change of the state or of the data, on any thread. A source registered with a controller renders the page with it. Raise it in your own source: one that does not implement
+    /// it shows a change only when the page renders for another reason.
+    /// </summary>
+    event Action? Changed
+    {
+        add { }
+        remove { }
+    }
+
     /// <summary>Identifier of the source, unique within a controller by convention.</summary>
     string Key { get; }
     /// <summary>The stage in which <see cref="DashboardController.RefreshAsync"/> loads the source.</summary>
@@ -997,10 +1010,33 @@ public sealed partial class DashboardController : IDisposable
     public DashboardResource<TData> RegisterResource<TData>(DashboardResource<TData> resource)
     {
         ArgumentNullException.ThrowIfNull(resource);
-        resource.Changed += () => Changed?.Invoke();
-        _resources.Add(resource);
+        Add(resource);
         return resource;
     }
+
+    /// <summary>
+    /// Registers any other source, such as a <see cref="DashboardLiveSource{TData}"/> or your own <see cref="IDashboardSource"/>, as a resource: <see cref="RefreshAsync"/> refreshes it, its
+    /// <see cref="IDashboardSource.Changed"/> is forwarded to <see cref="Changed"/>, and <see cref="Dispose"/> stops listening to it and disposes it when it is disposable. A source that several
+    /// dashboards share must therefore not be disposable: give each its own, over what they share.
+    /// </summary>
+    /// <typeparam name="TSource">The type of the source.</typeparam>
+    /// <param name="source">The source to register.</param>
+    /// <returns>The same source.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="source"/> is <see langword="null"/>.</exception>
+    public TSource RegisterResource<TSource>(TSource source) where TSource : class, IDashboardSource
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        Add(source);
+        return source;
+    }
+
+    private void Add(IDashboardSource source)
+    {
+        source.Changed += OnSourceChanged;
+        _resources.Add(source);
+    }
+
+    private void OnSourceChanged() => Changed?.Invoke();
 
     /// <summary>Restores the default values of every enabled filter that is not headless.</summary>
     public void ResetFilters()
@@ -1066,6 +1102,7 @@ public sealed partial class DashboardController : IDisposable
         _autoRefresh = 0;
         foreach (var resource in _resources)
         {
+            resource.Changed -= OnSourceChanged;
             (resource as IDisposable)?.Dispose();
         }
         foreach (var control in _controls)

@@ -18,6 +18,7 @@ Task-oriented recipes. They assume the setup from [Getting started](getting-star
 - [Let users arrange the blocks](#let-users-arrange-the-blocks)
 - [Export a block to CSV](#export-a-block-to-csv)
 - [Refresh on a timer](#refresh-on-a-timer)
+- [Show data that changes on its own](#show-data-that-changes-on-its-own)
 - [Render only the blocks whose data changed](#render-only-the-blocks-whose-data-changed)
 - [Hand the prerendered data to the interactive render](#hand-the-prerendered-data-to-the-interactive-render)
 - [Keep the filters in the URL](#keep-the-filters-in-the-url)
@@ -635,6 +636,89 @@ Goal: keep a wall display up to date.
 `AutoRefresh` is a number of seconds: a positive value starts a timer that calls `RefreshAsync`, and `0` stops it. A tick waits for its refresh to finish, so the timer never stacks refreshes, and it resumes on the synchronization context that set the value, so in Blazor the refresh runs on the renderer like a click would. Disposing the controller stops the timer and cancels the loads in progress, which is why the page implements `IDisposable`: without it the timer keeps the controller alive after the user leaves, and a prerendered page would leave one timer behind on the server.
 
 A refresh of data that is already loaded keeps the old data on screen, shows a thin progress bar on the card while it runs, and `Freshness="true"` adds an `Updated ... ago` footer. A resource that failed on the previous tick goes through `Loading` again. In tests, pass a fake `TimeProvider` to the `DashboardController` constructor to drive the timer.
+
+## Show data that changes on its own
+
+Goal: a block that follows a live query, a price feed or a hub connection, with nothing to load and no timer.
+
+`DashboardLiveSource.Create` makes a source from two things: how to read the current value, and how to know that it changed. Register it like a resource, and each change renders the page. A live query of [Klyroo.DB](https://db.klyroo.xyz/) has both, `Rows` and `Changed`, so one extension method serves every query of the app:
+
+```csharp
+using System.Collections.ObjectModel;
+using Klyroo.Dashboard;
+using Klyroo.DB;
+
+public static class LiveViewExtensions
+{
+    public static DashboardLiveSource<ReadOnlyCollection<T>> ToDashboardSource<T>(this LiveView<T> view, string key) =>
+        DashboardLiveSource.Create(
+            key,
+            value: () => view.Rows,
+            subscribe: changed =>
+            {
+                void OnChanged(object? sender, LiveViewChangedEventArgs<T> e) => changed();
+                view.Changed += OnChanged;
+                return () => view.Changed -= OnChanged;
+            },
+            state: () => view.Status switch
+            {
+                LiveStatus.Loading => DashboardResourceState.Loading,
+                LiveStatus.Error => DashboardResourceState.Error,
+                _ => DashboardResourceState.Ready,
+            },
+            error: () => view.Error?.Message);
+}
+```
+
+The page observes the query, and the blocks read `Data`:
+
+```razor
+@using System.Collections.ObjectModel
+@using Klyroo.DB
+@implements IDisposable
+@inject ShopDb Db
+
+<KlyDashboardPage Dashboard="_dashboard" Title="Orders" ShowRefresh="false">
+    <KlyDashboardGrid>
+        <KlyDashboardStat Source="_regions" Label="Open orders" Value="_regions.Data.Sum(r => r.Orders)" />
+        <KlyDashboardBars Source="_regions" Title="Open orders by region" Span="8"
+                          Items="_regions.Data.Select(r => new DashboardBarItem(r.Region, r.Orders)).ToList()" />
+    </KlyDashboardGrid>
+</KlyDashboardPage>
+
+@code {
+    private sealed record RegionOrders(string Region, int Orders);
+
+    private readonly DashboardController _dashboard = new("orders");
+    private LiveView<RegionOrders> _view = default!;
+    private DashboardLiveSource<ReadOnlyCollection<RegionOrders>> _regions = default!;
+
+    protected override void OnInitialized()
+    {
+        _view = (from o in Db.Orders
+                 where !o.Shipped
+                 group o by o.Region into g
+                 select new RegionOrders(g.Key, g.Count())).Observe();
+        _regions = _dashboard.RegisterResource(_view.ToDashboardSource("regions"));
+    }
+
+    public void Dispose()
+    {
+        _dashboard.Dispose();
+        _view.Dispose();
+    }
+}
+```
+
+An order that is inserted, here or on another device, updates both blocks. While the query loads they show their skeleton, and its failure is their error.
+
+- `changed` can be called on any thread. The page goes back to its own to render, so on Blazor Server the change of one user reaches the circuits of the others. The value is read during that render: give a list that no longer changes, as `Rows` is, and not one that another thread may be filling.
+- Disposing the controller ends the subscription. What it listens to is yours: the page disposes its own view, and a feed that the whole app shares goes on.
+- The source has nothing to load, so the refresh button does nothing. Give `refresh: ct => ...` to fetch again from it and from the Retry button of a block.
+- Each change renders the page. For a feed that changes many times a second, raise `changed` less often, and [render only the blocks whose data changed](#render-only-the-blocks-whose-data-changed).
+- `subscribe` returns what stops listening. For an API that returns an `IDisposable`, that is its `Dispose`: `changed => monitor.OnChange(_ => changed())!.Dispose` for an `IOptionsMonitor<T>`.
+
+To push values from your own code, a `DashboardResource<T>` without a loader is enough: call `SetData`. And when a state of your own does not fit in a value and an event, implement `IDashboardSource`, raise its `Changed`, and register it in the same way: `RegisterResource` takes any source, refreshes it with the others and disposes it with the controller.
 
 ## Render only the blocks whose data changed
 
