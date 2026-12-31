@@ -16,7 +16,7 @@ Each KlyDashboardGridItem has an Id, a Label for its handle and the announcement
 <div class="flex w-full flex-col gap-3" data-testid="dashboard-layout">
     <div class="flex flex-wrap items-center gap-4">
         <KlySwitch @bind-Value="_editing" Label="Arrange the blocks" data-testid="dashboard-layout-edit" />
-        <KlyButton Size="KlySize.Sm" Variant="ButtonVariant.Outline" Color="KlyColor.Neutral" OnClick="Reset" data-testid="dashboard-layout-reset">Reset the layout</KlyButton>
+        <KlyButton Size="KlySize.Sm" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" OnClick="Reset" data-testid="dashboard-layout-reset">Reset the layout</KlyButton>
     </div>
     <KlyDashboardGrid @bind-Layout="_layout" @bind-Layout:after="Saved" Editable="_editing">
         <KlyDashboardGridItem Id="status" Label="Shop status" W="12" H="2" Static="true">

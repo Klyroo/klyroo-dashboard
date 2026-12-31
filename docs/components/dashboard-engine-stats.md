@@ -65,7 +65,7 @@ Both stats show the same value. Render the page again only re-renders the stat w
 ```razor demo="DashboardRenderKeyExample"
 <div class="flex w-full flex-col gap-3" data-testid="dashboard-render-key">
     <div class="flex flex-wrap gap-2">
-        <KlyButton Size="KlySize.Sm" Variant="ButtonVariant.Outline" Color="KlyColor.Neutral" OnClick="RenderAgain" data-testid="dashboard-render-key-render">Render the page again</KlyButton>
+        <KlyButton Size="KlySize.Sm" Variant="KlyButtonVariant.Outline" Color="KlyColor.Neutral" OnClick="RenderAgain" data-testid="dashboard-render-key-render">Render the page again</KlyButton>
         <KlyButton Size="KlySize.Sm" OnClick="NewData" data-testid="dashboard-render-key-data">New data</KlyButton>
     </div>
     <KlyDashboardGrid>
