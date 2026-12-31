@@ -52,7 +52,7 @@ internal sealed class DashboardGaugeRing : ThemedGraphicsView
         var centerX = dirtyRect.Center.X;
         var centerY = dirtyRect.Center.Y;
         canvas.StrokeSize = StrokeWidth * scale;
-        canvas.StrokeColor = KlyTheme.BackgroundMuted.Resolve();
+        canvas.StrokeColor = KlyMauiTheme.BackgroundMuted.Resolve();
         canvas.DrawCircle(centerX, centerY, Radius * scale);
         if (_share <= 0) return;
         canvas.StrokeColor = DashboardParts.PrimaryFill.Resolve();

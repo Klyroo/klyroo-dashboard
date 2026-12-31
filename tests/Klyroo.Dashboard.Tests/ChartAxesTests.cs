@@ -1,3 +1,4 @@
+using Klyroo.Charts;
 using System.Globalization;
 using Bunit;
 using Klyroo.UI;
@@ -16,6 +17,7 @@ public sealed class ChartAxesTests : BunitContext
     public ChartAxesTests()
     {
         Services.AddKlyrooDashboard();
+        SetRendererInfo(new Microsoft.AspNetCore.Components.RendererInfo("Server", true));
     }
 
     private IRenderedComponent<KlyDashboardChart> Chart(Action<ComponentParameterCollectionBuilder<KlyDashboardChart>> parameters) =>
@@ -175,12 +177,12 @@ public sealed class ChartAxesTests : BunitContext
     }
 
     [Fact]
-    public void The_compact_drawing_and_a_donut_leave_the_references_out()
+    public void Labeled_bars_keep_references_and_a_donut_omits_them()
     {
         var compact = Chart(p => p.Add(x => x.Categories, ["a", "b", "c"]).Add(x => x.ShowLabels, true)
             .Add(x => x.Series, [Visits with { Type = DashboardChartSeriesType.Bar }]).Add(x => x.References, [new DashboardChartReference(50, "Target")]));
-        Assert.Empty(compact.FindComponents<KlyChart<int, string>>());
-        Assert.DoesNotContain("Target", compact.Markup);
+        Assert.Single(compact.FindComponents<KlyChart<int, string>>());
+        Assert.Contains("Target", compact.Markup);
 
         var donut = Chart(p => p.Add(x => x.Type, DashboardChartType.Donut).Add(x => x.Categories, ["a", "b", "c"]).Add(x => x.Series, [Visits])
             .Add(x => x.References, [new DashboardChartReference(50, "Target")]));

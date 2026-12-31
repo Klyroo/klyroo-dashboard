@@ -150,8 +150,8 @@ public class DashboardPageTests
 
         Assert.Equal("b", controller.CurrentView);
         Assert.Equal(["a", "b", "c"], page.TabViews.Select(t => t.View.Key));
-        Assert.Equal(KlyTheme.TextHighlighted.Light, LabelIn(page.TabViews[1].Area, "Alerts").TextColor);
-        Assert.Equal(KlyTheme.TextMuted.Light, LabelIn(page.TabViews[0].Area, "Overview").TextColor);
+        Assert.Equal(KlyMauiTheme.TextHighlighted.Light, LabelIn(page.TabViews[1].Area, "Alerts").TextColor);
+        Assert.Equal(KlyMauiTheme.TextMuted.Light, LabelIn(page.TabViews[0].Area, "Overview").TextColor);
     }
 
     private static Label LabelIn(View root, string text) => All<Label>(root).First(l => l.Text == text);
@@ -234,7 +234,7 @@ public class DashboardPageTests
         Assert.Equal(1, All<KlyIcon>(view.Menu!).Count(i => i.Name == KlyIconNames.Check));
         var rows = view.Options!.Children.Cast<DashboardTapArea>().ToList();
         Assert.Equal(["EMEA", "United States", "APAC"], rows.Select(r => r.Description));
-        Assert.Equal(KlyTheme.TextHighlighted.Light, LabelIn(rows[1], "United States").TextColor);
+        Assert.Equal(KlyMauiTheme.TextHighlighted.Light, LabelIn(rows[1], "United States").TextColor);
     }
 
     [Fact]
@@ -251,7 +251,7 @@ public class DashboardPageTests
         Assert.False(region.Open);
         Assert.Empty(page.MenuHost.Children);
         Assert.Equal("United States", page.ViewOf(region)!.Display.Text);
-        Assert.Equal(KlyTheme.TextHighlighted.Light, page.ViewOf(region)!.Display.TextColor);
+        Assert.Equal(KlyMauiTheme.TextHighlighted.Light, page.ViewOf(region)!.Display.TextColor);
         Assert.Equal(DashboardParts.PrimaryText.Light, page.ViewOf(region)!.PillFrame.Stroke is SolidColorBrush brush ? brush.Color : null);
     }
 

@@ -259,6 +259,7 @@ public sealed class ComponentBehaviorTests : BunitContext
     [Fact]
     public void Chart_export_carries_every_series_as_raw_numbers()
     {
+        SetRendererInfo(new RendererInfo("Server", true));
         var cut = Render<KlyDashboardChart>(p => p
             .Add(x => x.Title, "Revenue")
             .Add(x => x.Menu, true)

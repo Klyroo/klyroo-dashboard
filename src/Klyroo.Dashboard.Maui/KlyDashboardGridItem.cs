@@ -189,7 +189,7 @@ public class KlyDashboardGridItem : ContentView
     {
         _outline = new Border { StrokeThickness = 2, InputTransparent = true, IsVisible = false, BackgroundColor = Colors.Transparent };
         _outline.SetStroke(DashboardParts.PrimaryFill);
-        _outline.SetRadius(KlyTheme.RadiusOf(0.75));
+        _outline.SetRadius(KlyMauiTheme.RadiusOf(0.75));
         AutomationProperties.SetIsInAccessibleTree(_outline, false);
 
         _button = new DashboardTapArea(Icon(KlyIconNames.Ellipsis)) { WidthRequest = 40, HeightRequest = 40 };
@@ -204,16 +204,16 @@ public class KlyDashboardGridItem : ContentView
             VerticalOptions = LayoutOptions.Start,
             Content = new HorizontalStackLayout { Children = { _button, Grip } },
         };
-        _tools.SetThemeColor(BackgroundColorProperty, KlyTheme.Background);
-        _tools.SetStroke(KlyTheme.Border);
-        _tools.SetRadius(KlyTheme.RadiusOf(1));
+        _tools.SetThemeColor(BackgroundColorProperty, KlyMauiTheme.Background);
+        _tools.SetStroke(KlyMauiTheme.Border);
+        _tools.SetRadius(KlyMauiTheme.RadiusOf(1));
 
         // Two lines across the corner, the usual mark of a size that can be dragged.
         var mark = new Grid { WidthRequest = 16, HeightRequest = 16, Margin = new Thickness(4), HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.End };
         foreach (var (length, offset) in new[] { (14d, 0d), (6d, 3d) })
         {
             var line = new BoxView { WidthRequest = length, HeightRequest = 1.5, Rotation = -45, TranslationX = offset, TranslationY = offset, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
-            line.SetThemeColor(BoxView.ColorProperty, KlyTheme.TextMuted);
+            line.SetThemeColor(BoxView.ColorProperty, KlyMauiTheme.TextMuted);
             mark.Add(line);
         }
         Corner = new DashboardGridGrip(mark, (status, x, y) => ParentGrid?.Pan(this, true, status, x, y)) { HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.End };
@@ -223,5 +223,5 @@ public class KlyDashboardGridItem : ContentView
         _root.Add(_tools);
     }
 
-    private static KlyIcon Icon(string name) => new() { Name = name, Size = KlySize.Sm, IconColor = KlyTheme.TextMuted, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+    private static KlyIcon Icon(string name) => new() { Name = name, Size = KlySize.Sm, IconColor = KlyMauiTheme.TextMuted, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
 }

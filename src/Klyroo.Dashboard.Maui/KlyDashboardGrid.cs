@@ -163,9 +163,9 @@ public partial class KlyDashboardGrid : Border
             _grid.RowSpacing = 1;
             _grid.ColumnSpacing = 1;
             StrokeThickness = 1;
-            this.SetStroke(KlyTheme.Border);
-            this.SetThemeColor(BackgroundColorProperty, KlyTheme.Border);
-            this.SetRadius(KlyTheme.RadiusOf(0.75));
+            this.SetStroke(KlyMauiTheme.Border);
+            this.SetThemeColor(BackgroundColorProperty, KlyMauiTheme.Border);
+            this.SetRadius(KlyMauiTheme.RadiusOf(0.75));
         }
         else
         {

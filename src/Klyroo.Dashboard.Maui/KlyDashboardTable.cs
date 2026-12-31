@@ -161,7 +161,7 @@ public class KlyDashboardTable<TRow> : KlyDashboardCard
             if (_rowClicked is not null && columns.Count > 0)
             {
                 // The whole row is one native button laid over its cells; it is named by the first cell.
-                var button = new KlyButton { Block = true, Variant = ButtonVariant.Ghost, Color = KlyColor.Neutral, Padding = new Thickness(0), MinimumHeightRequest = 40, Text = string.Empty };
+                var button = new KlyButton { Block = true, Variant = KlyButtonVariant.Ghost, Color = KlyColor.Neutral, Padding = new Thickness(0), MinimumHeightRequest = 40, Text = string.Empty };
                 SemanticProperties.SetDescription(button, columns[0].IsMissing(row) ? DashboardFormat.MissingValue : columns[0].Display(row, FormatCulture) ?? string.Empty);
                 var current = row;
                 button.Clicked += (_, _) => _rowClicked?.Invoke(this, current);
@@ -192,13 +192,13 @@ public class KlyDashboardTable<TRow> : KlyDashboardCard
 
     private View BuildHeader(DashboardTableColumn<TRow> column)
     {
-        if (!column.Sortable) return DashboardTableView.Cell(column.Label, column.IsNumeric, KlyTheme.TextMuted, FontAttributes.Bold);
+        if (!column.Sortable) return DashboardTableView.Cell(column.Label, column.IsNumeric, KlyMauiTheme.TextMuted, FontAttributes.Bold);
         var arrow = Sort?.Key == column.Key ? (Sort.Descending ? " ↓" : " ↑") : string.Empty;
         var button = new KlyButton
         {
             Text = column.Label + arrow,
             Color = KlyColor.Neutral,
-            Variant = ButtonVariant.Ghost,
+            Variant = KlyButtonVariant.Ghost,
             Size = KlySize.Xs,
             MinimumHeightRequest = 40,
             FontAttributes = FontAttributes.Bold,
@@ -211,7 +211,7 @@ public class KlyDashboardTable<TRow> : KlyDashboardCard
     private View BuildCell(DashboardTableColumn<TRow> column, TRow row)
     {
         var numeric = column.IsNumeric;
-        if (column.IsMissing(row)) return DashboardTableView.Cell(DashboardFormat.MissingValue, numeric, KlyTheme.TextDimmed, FontAttributes.None);
+        if (column.IsMissing(row)) return DashboardTableView.Cell(DashboardFormat.MissingValue, numeric, KlyMauiTheme.TextDimmed, FontAttributes.None);
         if (column.Number(row) is { } number)
         {
             switch (column.Kind)
@@ -222,14 +222,14 @@ public class KlyDashboardTable<TRow> : KlyDashboardCard
                     return DashboardTableView.Cell(DashboardFormat.Format(number, DashboardFormatPreset.Delta, FormatCulture), numeric, DashboardParts.DeltaText(number, good), FontAttributes.Bold);
                 }
                 case DashboardTableColumnKind.Percent:
-                    return DashboardTableView.Cell(DashboardFormat.Format(number, DashboardFormatPreset.Percent, FormatCulture), numeric, KlyTheme.Text, FontAttributes.None);
+                    return DashboardTableView.Cell(DashboardFormat.Format(number, DashboardFormatPreset.Percent, FormatCulture), numeric, KlyMauiTheme.Text, FontAttributes.None);
                 case DashboardTableColumnKind.Bar:
                     return BuildBarCell(column, number);
                 case DashboardTableColumnKind.Number:
-                    return DashboardTableView.Cell(DashboardFormat.FormatWith(number, column.Formatter, column.Format, FormatCulture, column.Currency, Texts.CompactSuffixes), numeric, KlyTheme.Text, FontAttributes.None);
+                    return DashboardTableView.Cell(DashboardFormat.FormatWith(number, column.Formatter, column.Format, FormatCulture, column.Currency, Texts.CompactSuffixes), numeric, KlyMauiTheme.Text, FontAttributes.None);
             }
         }
-        return DashboardTableView.Cell(column.Display(row, FormatCulture) ?? DashboardFormat.MissingValue, numeric, KlyTheme.Text, FontAttributes.None);
+        return DashboardTableView.Cell(column.Display(row, FormatCulture) ?? DashboardFormat.MissingValue, numeric, KlyMauiTheme.Text, FontAttributes.None);
     }
 
     // A number with a bar of 64 by 6: the scale includes zero, so a zero has no bar and a negative value extends to the left of a zero line.
@@ -238,7 +238,7 @@ public class KlyDashboardTable<TRow> : KlyDashboardCard
         var (lo, hi) = ColumnScale(column);
         var (left, width) = DashboardBarGeometry.Segment(number, lo, hi);
         var cell = new HorizontalStackLayout { Spacing = 8, Padding = new Thickness(10, 6), HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center };
-        var text = DashboardParts.NewLabel(12, KlyTheme.Text, lineBreak: LineBreakMode.NoWrap);
+        var text = DashboardParts.NewLabel(12, KlyMauiTheme.Text, lineBreak: LineBreakMode.NoWrap);
         text.Text = DashboardFormat.FormatWith(number, column.Formatter, column.Format, FormatCulture, column.Currency, Texts.CompactSuffixes);
         text.VerticalOptions = LayoutOptions.Center;
         cell.Add(text);

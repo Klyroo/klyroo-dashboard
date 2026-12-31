@@ -9,8 +9,8 @@ internal sealed class DashboardFilterView
     private readonly DashboardFilterControl _filter;
     private readonly Action<DashboardFilterControl> _toggle;
     private readonly Border _pill = new() { StrokeThickness = 1, Padding = new Thickness(12, 0), HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Center };
-    private readonly Label _label = DashboardParts.NewLabel(12, KlyTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
-    private readonly Label _display = DashboardParts.NewLabel(12, KlyTheme.Text, FontAttributes.Bold, LineBreakMode.NoWrap);
+    private readonly Label _label = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
+    private readonly Label _display = DashboardParts.NewLabel(12, KlyMauiTheme.Text, FontAttributes.Bold, LineBreakMode.NoWrap);
     private readonly HorizontalStackLayout _row = new() { Spacing = 4, VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.Start };
     private readonly FlexLayout _presets = new() { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, VerticalOptions = LayoutOptions.Center };
     private readonly DashboardTapArea _clear;
@@ -37,7 +37,7 @@ internal sealed class DashboardFilterView
         _pill.SetRadius(DashboardParts.Pill);
         _pill.MinimumHeightRequest = 40;
 
-        _clear = new DashboardTapArea(new KlyIcon { Name = KlyIconNames.Close, Size = KlySize.Sm, IconColor = KlyTheme.TextMuted, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center })
+        _clear = new DashboardTapArea(new KlyIcon { Name = KlyIconNames.Close, Size = KlySize.Sm, IconColor = KlyMauiTheme.TextMuted, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center })
         {
             WidthRequest = 40,
             HeightRequest = 40,
@@ -66,8 +66,8 @@ internal sealed class DashboardFilterView
                     MinimumHeightRequest = 40,
                 };
                 RemoveNativeBorder(_entry);
-                _entry.SetThemeColor(Entry.TextColorProperty, KlyTheme.Text);
-                _entry.SetThemeColor(Entry.PlaceholderColorProperty, KlyTheme.TextDimmed);
+                _entry.SetThemeColor(Entry.TextColorProperty, KlyMauiTheme.Text);
+                _entry.SetThemeColor(Entry.PlaceholderColorProperty, KlyMauiTheme.TextDimmed);
                 SemanticProperties.SetDescription(_entry, filter.Label);
                 _entry.Completed += (_, _) => Commit();
                 _entry.Unfocused += (_, _) => Commit();
@@ -87,7 +87,7 @@ internal sealed class DashboardFilterView
                 _end = NewPicker(string.Empty);
                 _start.DateSelected += (_, e) => Write(() => DashboardFilterInput.SetRangeBound(_filter, 0, e.NewDate is { } date ? DashboardFilterInput.FormatDate(date) : null));
                 _end.DateSelected += (_, e) => Write(() => DashboardFilterInput.SetRangeBound(_filter, 1, e.NewDate is { } date ? DashboardFilterInput.FormatDate(date) : null));
-                var dash = DashboardParts.NewLabel(12, KlyTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
+                var dash = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
                 dash.Text = "–";
                 dash.VerticalOptions = LayoutOptions.Center;
                 AutomationProperties.SetIsInAccessibleTree(dash, false);
@@ -161,10 +161,10 @@ internal sealed class DashboardFilterView
             }
             else
             {
-                _pill.SetStroke(KlyTheme.Border);
-                _pill.SetThemeColor(VisualElement.BackgroundColorProperty, KlyTheme.Background);
+                _pill.SetStroke(KlyMauiTheme.Border);
+                _pill.SetThemeColor(VisualElement.BackgroundColorProperty, KlyMauiTheme.Background);
             }
-            _display.SetThemeColor(Label.TextColorProperty, changed ? KlyTheme.TextHighlighted : KlyTheme.Text);
+            _display.SetThemeColor(Label.TextColorProperty, changed ? KlyMauiTheme.TextHighlighted : KlyMauiTheme.Text);
         }
         _clear.IsVisible = changed && _filter.Kind != DashboardFilterKind.Custom;
 
@@ -231,7 +231,7 @@ internal sealed class DashboardFilterView
     {
         var picker = new DatePicker { FontSize = 12, FontAttributes = FontAttributes.Bold, Format = "d", Date = null, VerticalOptions = LayoutOptions.Center, MinimumHeightRequest = 40 };
         RemoveNativeBorder(picker);
-        picker.SetThemeColor(DatePicker.TextColorProperty, KlyTheme.Text);
+        picker.SetThemeColor(DatePicker.TextColorProperty, KlyMauiTheme.Text);
         if (description.Length > 0) SemanticProperties.SetDescription(picker, description);
         return picker;
     }
@@ -249,11 +249,11 @@ internal sealed class DashboardFilterView
     private View PresetChip(DashboardFilterPreset preset)
     {
         var content = new Border { StrokeThickness = 0, Padding = new Thickness(8, 2), VerticalOptions = LayoutOptions.Center };
-        content.SetRadius(KlyTheme.RadiusOf(1));
-        content.SetThemeColor(VisualElement.BackgroundColorProperty, KlyTheme.BackgroundMuted);
+        content.SetRadius(KlyMauiTheme.RadiusOf(1));
+        content.SetThemeColor(VisualElement.BackgroundColorProperty, KlyMauiTheme.BackgroundMuted);
         var row = new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center };
-        if (!string.IsNullOrEmpty(preset.Icon)) row.Add(new KlyIcon { Name = preset.Icon, Size = KlySize.Sm, Scale = 0.75, IconColor = KlyTheme.Text, VerticalOptions = LayoutOptions.Center });
-        var text = DashboardParts.NewLabel(11, KlyTheme.Text, FontAttributes.Bold, LineBreakMode.NoWrap);
+        if (!string.IsNullOrEmpty(preset.Icon)) row.Add(new KlyIcon { Name = preset.Icon, Size = KlySize.Sm, Scale = 0.75, IconColor = KlyMauiTheme.Text, VerticalOptions = LayoutOptions.Center });
+        var text = DashboardParts.NewLabel(11, KlyMauiTheme.Text, FontAttributes.Bold, LineBreakMode.NoWrap);
         text.Text = preset.Label;
         text.VerticalOptions = LayoutOptions.Center;
         row.Add(text);
@@ -266,17 +266,17 @@ internal sealed class DashboardFilterView
     private (Border Menu, Entry? Search, VerticalStackLayout Options) BuildMenu()
     {
         var menu = new Border { StrokeThickness = 1, Padding = new Thickness(8), WidthRequest = 240, HorizontalOptions = LayoutOptions.Start, IsVisible = false };
-        menu.SetRadius(KlyTheme.RadiusOf(0.75));
-        menu.SetStroke(KlyTheme.Border);
-        menu.SetThemeColor(VisualElement.BackgroundColorProperty, KlyTheme.BackgroundElevated);
+        menu.SetRadius(KlyMauiTheme.RadiusOf(0.75));
+        menu.SetStroke(KlyMauiTheme.Border);
+        menu.SetThemeColor(VisualElement.BackgroundColorProperty, KlyMauiTheme.BackgroundElevated);
         var stack = new VerticalStackLayout { Spacing = 6 };
 
         Entry? search = null;
         if (_filter.Searchable)
         {
             search = new Entry { FontSize = 12, Placeholder = "Search…", MinimumHeightRequest = 40, ReturnType = ReturnType.Search };
-            search.SetThemeColor(Entry.TextColorProperty, KlyTheme.Text);
-            search.SetThemeColor(Entry.PlaceholderColorProperty, KlyTheme.TextDimmed);
+            search.SetThemeColor(Entry.TextColorProperty, KlyMauiTheme.Text);
+            search.SetThemeColor(Entry.PlaceholderColorProperty, KlyMauiTheme.TextDimmed);
             search.TextChanged += (_, e) =>
             {
                 if (_syncing) return;
@@ -310,24 +310,24 @@ internal sealed class DashboardFilterView
             row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
             var left = new HorizontalStackLayout { Spacing = 8, VerticalOptions = LayoutOptions.Center };
-            if (!string.IsNullOrEmpty(option.Icon)) left.Add(new KlyIcon { Name = option.Icon, Size = KlySize.Sm, IconColor = KlyTheme.TextMuted, VerticalOptions = LayoutOptions.Center });
+            if (!string.IsNullOrEmpty(option.Icon)) left.Add(new KlyIcon { Name = option.Icon, Size = KlySize.Sm, IconColor = KlyMauiTheme.TextMuted, VerticalOptions = LayoutOptions.Center });
             var texts = new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center };
-            var label = DashboardParts.NewLabel(12, selected ? KlyTheme.TextHighlighted : KlyTheme.Text, selected ? FontAttributes.Bold : FontAttributes.None, LineBreakMode.TailTruncation);
+            var label = DashboardParts.NewLabel(12, selected ? KlyMauiTheme.TextHighlighted : KlyMauiTheme.Text, selected ? FontAttributes.Bold : FontAttributes.None, LineBreakMode.TailTruncation);
             label.Text = option.Label;
             texts.Add(label);
             if (!string.IsNullOrEmpty(option.Description))
             {
-                var description = DashboardParts.NewLabel(11, KlyTheme.TextMuted, lineBreak: LineBreakMode.TailTruncation);
+                var description = DashboardParts.NewLabel(11, KlyMauiTheme.TextMuted, lineBreak: LineBreakMode.TailTruncation);
                 description.Text = option.Description;
                 texts.Add(description);
             }
             left.Add(texts);
             row.Add(left, 0);
-            if (selected) row.Add(new KlyIcon { Name = KlyIconNames.Check, Size = KlySize.Sm, IconColor = KlyTheme.TextHighlighted, VerticalOptions = LayoutOptions.Center }, 1);
+            if (selected) row.Add(new KlyIcon { Name = KlyIconNames.Check, Size = KlySize.Sm, IconColor = KlyMauiTheme.TextHighlighted, VerticalOptions = LayoutOptions.Center }, 1);
 
             var frame = new Border { StrokeThickness = 0, Padding = 0, Content = row };
-            frame.SetRadius(KlyTheme.RadiusOf(1));
-            frame.SetThemeColor(VisualElement.BackgroundColorProperty, selected ? KlyTheme.BackgroundMuted : KlyThemeColor.Transparent);
+            frame.SetRadius(KlyMauiTheme.RadiusOf(1));
+            frame.SetThemeColor(VisualElement.BackgroundColorProperty, selected ? KlyMauiTheme.BackgroundMuted : KlyThemeColor.Transparent);
             var area = new DashboardTapArea(frame) { Description = option.Label, MinimumTarget = 40, IsEnabled = !(option.Disabled || maxReached) };
             area.Opacity = area.IsEnabled ? 1 : 0.4;
             var value = option.Value;

@@ -76,7 +76,7 @@ public class KlyDashboardDetails : KlyDashboardCard
     private static View BuildItem(DashboardTexts texts, DashboardDetailsItem item)
     {
         var stack = new VerticalStackLayout { Spacing = 2 };
-        var term = DashboardParts.NewLabel(12, KlyTheme.TextMuted, FontAttributes.Bold);
+        var term = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted, FontAttributes.Bold);
         term.Text = item.Label;
         stack.Add(term);
 
@@ -84,7 +84,7 @@ public class KlyDashboardDetails : KlyDashboardCard
         var empty = string.IsNullOrWhiteSpace(item.Value);
         // An address that would run script (javascript:, vbscript:) or open a document of its own (data:) is no link.
         var href = DashboardLinks.Safe(item.Href);
-        var value = DashboardParts.NewLabel(14, empty ? KlyTheme.TextDimmed : href is not null ? DashboardParts.PrimaryText : KlyTheme.TextHighlighted, item.Mono ? FontAttributes.None : FontAttributes.Bold);
+        var value = DashboardParts.NewLabel(14, empty ? KlyMauiTheme.TextDimmed : href is not null ? DashboardParts.PrimaryText : KlyMauiTheme.TextHighlighted, item.Mono ? FontAttributes.None : FontAttributes.Bold);
         value.Text = empty ? DashboardFormat.MissingValue : item.Value;
         value.VerticalOptions = LayoutOptions.Center;
         if (item.Mono) value.FontFamily = DashboardParts.MonoFont();
@@ -102,7 +102,7 @@ public class KlyDashboardDetails : KlyDashboardCard
         if (item.Copy && !empty)
         {
             var toCopy = item.Value;
-            var copy = new DashboardTapArea(new KlyIcon { Name = KlyIconNames.Copy, Size = KlySize.Sm, IconColor = KlyTheme.TextMuted, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center })
+            var copy = new DashboardTapArea(new KlyIcon { Name = KlyIconNames.Copy, Size = KlySize.Sm, IconColor = KlyMauiTheme.TextMuted, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center })
             {
                 Description = texts.CopyValue(item.Label),
                 WidthRequest = 40,
@@ -115,7 +115,7 @@ public class KlyDashboardDetails : KlyDashboardCard
 
         if (!string.IsNullOrEmpty(item.Hint))
         {
-            var hint = DashboardParts.NewLabel(12, KlyTheme.TextMuted);
+            var hint = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted);
             hint.Text = item.Hint;
             stack.Add(hint);
         }

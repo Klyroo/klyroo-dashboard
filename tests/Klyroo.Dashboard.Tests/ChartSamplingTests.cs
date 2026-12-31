@@ -1,3 +1,4 @@
+using Klyroo.Charts;
 using System.Globalization;
 using Bunit;
 using Klyroo.UI;
@@ -21,6 +22,7 @@ public sealed class ChartSamplingTests : BunitContext
     public ChartSamplingTests()
     {
         Services.AddKlyrooDashboard();
+        SetRendererInfo(new Microsoft.AspNetCore.Components.RendererInfo("Server", true));
     }
 
     // --- DashboardSampling ----------------------------------------------------------------------------------------------------------------
@@ -146,16 +148,17 @@ public sealed class ChartSamplingTests : BunitContext
     }
 
     [Fact]
-    public void The_compact_drawing_draws_a_column_per_kept_category_and_reports_the_right_pick()
+    public async Task The_labeled_plot_draws_a_column_per_kept_category_and_reports_the_right_pick()
     {
         var bars = new DashboardChartSeries("orders", "Orders", Wave.Values, DashboardChartSeriesType.Bar);
         var picks = new List<DashboardChartSelection>();
         var cut = Chart(100, DashboardChartType.Bar, [bars], more: p => p.Add(x => x.ShowLabels, true).Add(x => x.OnSelect, (DashboardChartSelection s) => picks.Add(s)));
 
-        Assert.Equal(100, cut.FindAll("[data-slot=dashboard-chart-column]").Count);
-        Assert.Equal(100, cut.FindAll("[data-slot=dashboard-chart-label]").Count);
-
-        cut.Find($"[data-slot=dashboard-chart-select-point][data-category=d{Spike}]").Click();
+        var groups = cut.FindComponent<KlyPlot>().Instance.Definition.Render(640, 320).Groups;
+        Assert.Equal(100, groups.Count);
+        var index = groups.ToList().FindIndex(g => g.Title == $"d{Spike}");
+        Assert.True(index >= 0);
+        await cut.Find("kly-plot").TriggerEventAsync("onklypick", new KlyPickEventArgs { Row = index, Series = 0 });
         Assert.Equal(new DashboardChartSelection($"d{Spike}", "orders", 500), Assert.Single(picks));
     }
 

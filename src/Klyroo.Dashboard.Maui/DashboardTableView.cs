@@ -13,7 +13,7 @@ internal static class DashboardTableView
         for (var c = 0; c < table.Columns.Count; c++)
         {
             var column = table.Columns[c];
-            grid.Add(Cell(column.Label, column.Numeric, KlyTheme.TextMuted, FontAttributes.Bold), c, headerRow);
+            grid.Add(Cell(column.Label, column.Numeric, KlyMauiTheme.TextMuted, FontAttributes.Bold), c, headerRow);
         }
         AddDivider(grid, table.Columns.Count);
         for (var r = 0; r < table.Rows.Count; r++)
@@ -23,7 +23,7 @@ internal static class DashboardTableView
             {
                 var column = table.Columns[c];
                 table.Rows[r].TryGetValue(column.Key, out var value);
-                grid.Add(Cell(value ?? DashboardFormat.MissingValue, column.Numeric, KlyTheme.Text, FontAttributes.None), c, row);
+                grid.Add(Cell(value ?? DashboardFormat.MissingValue, column.Numeric, KlyMauiTheme.Text, FontAttributes.None), c, row);
             }
             if (r < table.Rows.Count - 1) AddDivider(grid, table.Columns.Count);
         }

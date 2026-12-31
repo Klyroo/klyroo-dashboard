@@ -40,7 +40,7 @@ internal sealed class DashboardGaugeBar : ThemedGraphicsView
     {
         const float trackHeight = 10;
         var top = (dirtyRect.Height - trackHeight) / 2;
-        canvas.FillColor = KlyTheme.BackgroundMuted.Resolve();
+        canvas.FillColor = KlyMauiTheme.BackgroundMuted.Resolve();
         canvas.FillRoundedRectangle(0, top, dirtyRect.Width, trackHeight, trackHeight / 2);
         if (_share > 0)
         {
@@ -49,7 +49,7 @@ internal sealed class DashboardGaugeBar : ThemedGraphicsView
         }
         if (_target is { } target)
         {
-            canvas.FillColor = KlyTheme.TextHighlighted.Resolve();
+            canvas.FillColor = KlyMauiTheme.TextHighlighted.Resolve();
             canvas.FillRoundedRectangle((float)(dirtyRect.Width * target) - 1, 0, 2, dirtyRect.Height, 1);
         }
     }

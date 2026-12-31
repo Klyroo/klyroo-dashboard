@@ -94,8 +94,8 @@ public class KlyDashboardList : KlyDashboardCard
         {
             var circle = new Border { WidthRequest = 28, HeightRequest = 28, StrokeThickness = 0, Padding = 0, VerticalOptions = LayoutOptions.Center };
             circle.SetRadius(DashboardParts.Pill);
-            circle.SetThemeColor(BackgroundColorProperty, KlyTheme.BackgroundMuted);
-            var initials = DashboardParts.NewLabel(12, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
+            circle.SetThemeColor(BackgroundColorProperty, KlyMauiTheme.BackgroundMuted);
+            var initials = DashboardParts.NewLabel(12, KlyMauiTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
             initials.Text = item.LeadingText;
             initials.HorizontalOptions = LayoutOptions.Center;
             initials.VerticalOptions = LayoutOptions.Center;
@@ -103,7 +103,7 @@ public class KlyDashboardList : KlyDashboardCard
             left.Add(circle);
         }
         var texts = new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center };
-        var label = DashboardParts.NewLabel(12, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.TailTruncation);
+        var label = DashboardParts.NewLabel(12, KlyMauiTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.TailTruncation);
         label.Text = item.Label;
         if (href is not null)
         {
@@ -119,7 +119,7 @@ public class KlyDashboardList : KlyDashboardCard
         texts.Add(label);
         if (!string.IsNullOrEmpty(item.Description))
         {
-            var description = DashboardParts.NewLabel(11, KlyTheme.TextMuted, lineBreak: LineBreakMode.TailTruncation);
+            var description = DashboardParts.NewLabel(11, KlyMauiTheme.TextMuted, lineBreak: LineBreakMode.TailTruncation);
             description.Text = item.Description;
             texts.Add(description);
         }
@@ -129,7 +129,7 @@ public class KlyDashboardList : KlyDashboardCard
         var right = new HorizontalStackLayout { Spacing = 8, VerticalOptions = LayoutOptions.Center };
         if (item.Percent is { } percent)
         {
-            var text = DashboardParts.NewLabel(12, KlyTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
+            var text = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
             text.Text = DashboardFormat.Format(percent, DashboardFormatPreset.Percent, FormatCulture);
             right.Add(text);
         }
@@ -141,14 +141,14 @@ public class KlyDashboardList : KlyDashboardCard
         }
         if (item.Value.HasValue)
         {
-            var text = DashboardParts.NewLabel(12, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
+            var text = DashboardParts.NewLabel(12, KlyMauiTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
             text.Text = FormatValue(item.Value);
             right.Add(text);
         }
         row.Add(right, 1);
 
         var frame = new Border { StrokeThickness = 0, Padding = 0, Content = row };
-        frame.SetThemeColor(BackgroundColorProperty, item.Selected ? KlyTheme.BackgroundMuted.WithAlpha(0.5f) : KlyThemeColor.Transparent);
+        frame.SetThemeColor(BackgroundColorProperty, item.Selected ? KlyMauiTheme.BackgroundMuted.WithAlpha(0.5f) : KlyThemeColor.Transparent);
         if (!clickable) return frame;
 
         var area = new DashboardTapArea(frame) { Description = SummaryOf(item), MinimumTarget = 40 };

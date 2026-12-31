@@ -279,7 +279,7 @@ public class DashboardBlocksTests
         Color Of(string text) => LabelWith(stats, text).TextColor;
         Assert.Equal(DashboardParts.TextOf(KlyColor.Success).Light, Of("+12.5%"));
         Assert.Equal(DashboardParts.TextOf(KlyColor.Success).Light, Of("-0.4%"));
-        Assert.Equal(KlyTheme.TextMuted.Light, Of("0%"));
+        Assert.Equal(KlyMauiTheme.TextMuted.Light, Of("0%"));
 
         stats.Items = [new("x", "Cost", 1, Delta: 4, InvertDelta: true)];
         Assert.Equal(DashboardParts.TextOf(KlyColor.Error).Light, Of("+4%"));

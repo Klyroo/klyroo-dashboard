@@ -14,11 +14,11 @@ internal static class DashboardChartColors
     {
         try
         {
-            return KlyTheme.Resolve(color);
+            return KlyMauiTheme.Resolve(color);
         }
         catch (InvalidOperationException) when (Fallback(color) is { } fallback)
         {
-            return KlyTheme.Resolve(fallback);
+            return KlyMauiTheme.Resolve(fallback);
         }
     }
 

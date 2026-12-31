@@ -63,7 +63,7 @@ public class DashboardListsTests
 
         Assert.Equal(DashboardParts.TextOf(KlyColor.Success).Light, LabelWith(list, "+12.5%").TextColor);
         Assert.Equal(DashboardParts.TextOf(KlyColor.Error).Light, LabelWith(list, "-3%").TextColor);
-        Assert.Equal(KlyTheme.TextMuted.Light, All<Label>(list).Last(l => l.Text == "0%").TextColor);
+        Assert.Equal(KlyMauiTheme.TextMuted.Light, All<Label>(list).Last(l => l.Text == "0%").TextColor);
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public class DashboardListsTests
         var list = new KlyDashboardList { Items = [new("A", Selected: true), new("B")] };
 
         var frames = All<Border>(PhaseOf(list)).Where(b => b.Content is Grid).ToList();
-        Assert.Equal(KlyTheme.BackgroundMuted.WithAlpha(0.5f).Light, frames[0].BackgroundColor);
+        Assert.Equal(KlyMauiTheme.BackgroundMuted.WithAlpha(0.5f).Light, frames[0].BackgroundColor);
         Assert.NotEqual(frames[0].BackgroundColor, frames[1].BackgroundColor);
     }
 
@@ -463,7 +463,7 @@ public class DashboardListsTests
 
         var amer = All<Label>(PhaseOf(table)).Where(l => Grid.GetRow(l) == 6).ToDictionary(Grid.GetColumn, l => l.Text);
         Assert.Equal(DashboardFormat.MissingValue, amer[2]);
-        Assert.Equal(KlyTheme.TextDimmed.Light, All<Label>(PhaseOf(table)).First(l => Grid.GetRow(l) == 6 && Grid.GetColumn(l) == 2).TextColor);
+        Assert.Equal(KlyMauiTheme.TextDimmed.Light, All<Label>(PhaseOf(table)).First(l => Grid.GetRow(l) == 6 && Grid.GetColumn(l) == 2).TextColor);
     }
 
     [Fact]
@@ -475,7 +475,7 @@ public class DashboardListsTests
         Color Of(string text) => LabelWith(PhaseOf(table), text).TextColor;
         Assert.Equal(DashboardParts.TextOf(KlyColor.Success).Light, Of("+12.5%"));
         Assert.Equal(DashboardParts.TextOf(KlyColor.Error).Light, Of("-4%"));
-        Assert.Equal(KlyTheme.TextMuted.Light, All<Label>(PhaseOf(table)).First(l => l.Text == "0%" && l.FontAttributes == FontAttributes.Bold).TextColor);
+        Assert.Equal(KlyMauiTheme.TextMuted.Light, All<Label>(PhaseOf(table)).First(l => l.Text == "0%" && l.FontAttributes == FontAttributes.Bold).TextColor);
 
         table.Columns = [DashboardTableColumn.For<Region, double?>("change", "Change", r => r.Change, kind: DashboardTableColumnKind.Delta, invertDelta: true)];
         Assert.Equal(DashboardParts.TextOf(KlyColor.Error).Light, Of("+12.5%"));

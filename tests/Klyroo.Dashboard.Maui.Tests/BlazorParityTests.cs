@@ -287,7 +287,7 @@ public class BlazorParityTests
         var value = LabelWith(PhaseOf(details), "Example");
         Assert.Equal(TextDecorations.None, value.TextDecorations);
         Assert.Empty(value.GestureRecognizers);
-        Assert.Equal(KlyTheme.TextHighlighted.Light, value.TextColor);
+        Assert.Equal(KlyMauiTheme.TextHighlighted.Light, value.TextColor);
     }
 
     [Theory]

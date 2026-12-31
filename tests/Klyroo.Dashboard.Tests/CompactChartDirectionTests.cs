@@ -11,10 +11,11 @@ public sealed class CompactChartDirectionTests : BunitContext
     public CompactChartDirectionTests()
     {
         Services.AddKlyrooDashboard();
+        SetRendererInfo(new Microsoft.AspNetCore.Components.RendererInfo("Server", true));
     }
 
     [Fact]
-    public void The_compact_drawing_keeps_a_left_to_right_order_in_a_right_to_left_page()
+    public void The_mixed_plot_keeps_a_left_to_right_order_in_a_right_to_left_page()
     {
         var cut = Render<KlyDashboardChart>(p => p
             .Add(x => x.Type, DashboardChartType.Bar)
@@ -24,7 +25,7 @@ public sealed class CompactChartDirectionTests : BunitContext
                 new DashboardChartSeries("target", "Target", [15, 15, 15], Type: DashboardChartSeriesType.Line),
             ]));
 
-        Assert.NotEmpty(cut.FindAll("[data-slot=dashboard-chart-point]"));
-        Assert.Equal("ltr", cut.Find("[data-slot=dashboard-chart-canvas]").GetAttribute("dir"));
+        Assert.NotEmpty(cut.FindAll("kly-plot svg [data-point]"));
+        Assert.Equal("ltr", cut.Find("kly-plot svg").GetAttribute("direction"));
     }
 }

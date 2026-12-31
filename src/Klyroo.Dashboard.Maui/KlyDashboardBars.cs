@@ -111,16 +111,16 @@ public class KlyDashboardBars : KlyDashboardCard
         head.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         head.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
         var name = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
-        var label = DashboardParts.NewLabel(12, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.TailTruncation);
+        var label = DashboardParts.NewLabel(12, KlyMauiTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.TailTruncation);
         label.Text = item.Label;
         label.VerticalOptions = LayoutOptions.Center;
         name.Add(label);
         if (!string.IsNullOrEmpty(item.Tag))
         {
             var tag = new Border { StrokeThickness = 0, Padding = new Thickness(6, 2), VerticalOptions = LayoutOptions.Center };
-            tag.SetRadius(KlyTheme.RadiusOf(1));
-            tag.SetThemeColor(BackgroundColorProperty, KlyTheme.BackgroundMuted);
-            var text = DashboardParts.NewLabel(10, KlyTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
+            tag.SetRadius(KlyMauiTheme.RadiusOf(1));
+            tag.SetThemeColor(BackgroundColorProperty, KlyMauiTheme.BackgroundMuted);
+            var text = DashboardParts.NewLabel(10, KlyMauiTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
             text.Text = item.Tag;
             text.FontFamily = DashboardParts.MonoFont();
             tag.Content = text;
@@ -131,12 +131,12 @@ public class KlyDashboardBars : KlyDashboardCard
         var figures = new HorizontalStackLayout { Spacing = 8, VerticalOptions = LayoutOptions.Center };
         if (funnelNote is not null)
         {
-            var note = DashboardParts.NewLabel(11, KlyTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
+            var note = DashboardParts.NewLabel(11, KlyMauiTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
             note.Text = funnelNote;
             note.VerticalOptions = LayoutOptions.Center;
             figures.Add(note);
         }
-        var value = DashboardParts.NewLabel(12, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
+        var value = DashboardParts.NewLabel(12, KlyMauiTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
         value.Text = item.Meta ?? FormatValue(item.Value);
         value.VerticalOptions = LayoutOptions.Center;
         figures.Add(value);
@@ -149,7 +149,7 @@ public class KlyDashboardBars : KlyDashboardCard
             Left = left,
             Length = width,
             ZeroPercent = lo < 0 ? DashboardBarGeometry.Zero(lo, hi) : null,
-            Fill = muted ? KlyTheme.TextMuted.WithAlpha(0.5f) : DashboardParts.PrimaryFill,
+            Fill = muted ? KlyMauiTheme.TextMuted.WithAlpha(0.5f) : DashboardParts.PrimaryFill,
         });
 
         if (_selected is null) return Wrap(content, item);
@@ -179,8 +179,8 @@ public class KlyDashboardBars : KlyDashboardCard
     {
         // The highlight of the selected bar, which the web theme draws from data-selected.
         var frame = new Border { StrokeThickness = 0, Padding = new Thickness(6, 4), Content = content };
-        frame.SetRadius(KlyTheme.RadiusOf(1));
-        frame.SetThemeColor(BackgroundColorProperty, item.Selected ? KlyTheme.BackgroundMuted.WithAlpha(0.5f) : KlyThemeColor.Transparent);
+        frame.SetRadius(KlyMauiTheme.RadiusOf(1));
+        frame.SetThemeColor(BackgroundColorProperty, item.Selected ? KlyMauiTheme.BackgroundMuted.WithAlpha(0.5f) : KlyThemeColor.Transparent);
         return frame;
     }
 

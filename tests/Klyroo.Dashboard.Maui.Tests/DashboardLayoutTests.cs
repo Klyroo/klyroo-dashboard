@@ -234,7 +234,7 @@ public class DashboardLayoutTests
         Assert.Equal(1, grid.Inner.RowSpacing);
         Assert.Equal(1, grid.Inner.ColumnSpacing);
         Assert.Equal(1, grid.StrokeThickness);
-        Assert.Equal(KlyTheme.Radius * 0.75, ((Microsoft.Maui.Controls.Shapes.RoundRectangle)grid.StrokeShape!).CornerRadius.TopLeft);
+        Assert.Equal(KlyMauiTheme.Radius * 0.75, ((Microsoft.Maui.Controls.Shapes.RoundRectangle)grid.StrokeShape!).CornerRadius.TopLeft);
 
         grid.Variant = DashboardGridVariant.Cards;
         Assert.Equal(16, grid.Inner.RowSpacing);
@@ -364,54 +364,24 @@ public class DashboardLayoutTests
     }
 
     [Fact]
-    public void The_bar_of_a_value_in_a_category_is_centered_in_its_column_and_never_wider_than_48()
-    {
-        float Y(double v) => (float)(100 - v);
-
-        var rect = DashboardCompactChart.BarRect(40, category: 1, count: 4, barIndex: 0, barCount: 1, width: 400, Y, zeroY: 100)!.Value;
-        Assert.Equal(100 + (100 - 48) / 2f, rect.X);
-        Assert.Equal(48, rect.Width);
-        Assert.Equal(60, rect.Y);
-        Assert.Equal(40, rect.Height);
-
-        var negative = DashboardCompactChart.BarRect(-20, 0, 4, 0, 1, 400, Y, 100)!.Value;
-        Assert.Equal(100, negative.Y);
-        Assert.Equal(20, negative.Height);
-
-        Assert.Null(DashboardCompactChart.BarRect(null, 0, 4, 0, 1, 400, Y, 100));
-    }
-
-    [Fact]
-    public void Two_bars_of_a_category_sit_side_by_side_with_a_gap()
-    {
-        float Y(double v) => (float)(100 - v);
-
-        var first = DashboardCompactChart.BarRect(10, 0, 2, 0, 2, 200, Y, 100)!.Value;
-        var second = DashboardCompactChart.BarRect(10, 0, 2, 1, 2, 200, Y, 100)!.Value;
-
-        Assert.Equal(first.Right + 2, second.Left);
-        Assert.Equal(first.Width, second.Width);
-    }
-
-    [Fact]
     public void Chart_colors_follow_the_tokens_and_fall_back_to_the_semantic_colors()
     {
         Assert.Equal(["chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "chart-6", "neutral"], DashboardChartColors.Palette);
         Assert.Equal("chart-1", DashboardChartColors.ColorOf(7).Value);
         Assert.Equal("neutral", DashboardChartColors.ColorOf(6).Value);
-        Assert.Equal(KlyTheme.Resolve(KlyColor.Primary), DashboardChartColors.Resolve("chart-1"));
-        Assert.Equal(KlyTheme.Resolve(KlyColor.Warning), DashboardChartColors.Resolve("chart-6"));
+        Assert.Equal(KlyMauiTheme.Resolve(KlyColor.Primary), DashboardChartColors.Resolve("chart-1"));
+        Assert.Equal(KlyMauiTheme.Resolve(KlyColor.Warning), DashboardChartColors.Resolve("chart-6"));
         Assert.Throws<InvalidOperationException>(() => DashboardChartColors.Resolve("not-registered-anywhere"));
     }
 
     [Fact]
     public void Tones_of_a_change_are_muted_for_zero_and_success_or_error_otherwise()
     {
-        Assert.Equal(KlyTheme.TextMuted, DashboardParts.DeltaText(0, true));
-        Assert.Equal(KlyTheme.TextMuted, DashboardParts.DeltaText(0.00001, false));
+        Assert.Equal(KlyMauiTheme.TextMuted, DashboardParts.DeltaText(0, true));
+        Assert.Equal(KlyMauiTheme.TextMuted, DashboardParts.DeltaText(0.00001, false));
         Assert.Equal(DashboardParts.TextOf(KlyColor.Success), DashboardParts.DeltaText(5, true));
         Assert.Equal(DashboardParts.TextOf(KlyColor.Error), DashboardParts.DeltaText(-5, false));
-        Assert.Equal(KlyTheme.BackgroundMuted, DashboardParts.DeltaTone(0, true).Background);
+        Assert.Equal(KlyMauiTheme.BackgroundMuted, DashboardParts.DeltaTone(0, true).Background);
         Assert.Equal(DashboardParts.FillOf(KlyColor.Success).WithAlpha(0.15f), DashboardParts.DeltaTone(2, true).Background);
         Assert.Equal(DashboardParts.TextOf(KlyColor.Error), DashboardParts.DeltaTone(2, false).Text);
     }
@@ -419,7 +389,7 @@ public class DashboardLayoutTests
     [Fact]
     public void A_progress_bar_has_a_filled_share_of_its_track()
     {
-        var bar = Assert.IsType<Border>(DashboardParts.ProgressBar(25, 6, KlyTheme.Border));
+        var bar = Assert.IsType<Border>(DashboardParts.ProgressBar(25, 6, KlyMauiTheme.Border));
         var grid = Assert.IsType<Grid>(bar.Content);
 
         Assert.Equal(6, bar.HeightRequest);
@@ -427,7 +397,7 @@ public class DashboardLayoutTests
         Assert.Equal(75, grid.ColumnDefinitions[1].Width.Value);
         Assert.True(((View)grid.Children[0]).IsVisible);
 
-        var empty = Assert.IsType<Grid>(Assert.IsType<Border>(DashboardParts.ProgressBar(0, 6, KlyTheme.Border)).Content);
+        var empty = Assert.IsType<Grid>(Assert.IsType<Border>(DashboardParts.ProgressBar(0, 6, KlyMauiTheme.Border)).Content);
         Assert.False(((View)empty.Children[0]).IsVisible);
         Assert.Equal("43%", DashboardParts.PercentText(42.6));
     }

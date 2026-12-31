@@ -15,6 +15,7 @@ public sealed class LocalizationTests : BunitContext
     public LocalizationTests()
     {
         Services.AddKlyrooDashboard();
+        SetRendererInfo(new Microsoft.AspNetCore.Components.RendererInfo("Server", true));
     }
 
     private IRenderedComponent<CascadingValue<KlyLocale>> InLocale<TComponent>(KlyLocale locale, Action<ComponentParameterCollectionBuilder<TComponent>> parameters)

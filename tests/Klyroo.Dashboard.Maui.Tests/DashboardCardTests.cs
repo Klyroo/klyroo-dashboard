@@ -360,7 +360,7 @@ public class DashboardCardTests
     {
         var card = new KlyDashboardCard();
         Assert.Equal(1, card.StrokeThickness);
-        Assert.Equal(KlyTheme.Radius * 0.75, ((Microsoft.Maui.Controls.Shapes.RoundRectangle)card.StrokeShape!).CornerRadius.TopLeft);
+        Assert.Equal(KlyMauiTheme.Radius * 0.75, ((Microsoft.Maui.Controls.Shapes.RoundRectangle)card.StrokeShape!).CornerRadius.TopLeft);
 
         card.Card = false;
         Assert.Equal(0, card.StrokeThickness);

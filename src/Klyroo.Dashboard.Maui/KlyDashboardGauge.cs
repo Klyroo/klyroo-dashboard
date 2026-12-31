@@ -98,7 +98,7 @@ public class KlyDashboardGauge : KlyDashboardCard
         stack.Add(IsBar ? BuildBar() : BuildRing());
         if (Target.HasValue)
         {
-            var target = DashboardParts.NewLabel(12, KlyTheme.TextMuted);
+            var target = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted);
             target.Text = texts.Target(FormatValue(Target));
             target.HorizontalTextAlignment = IsBar ? TextAlignment.Start : TextAlignment.Center;
             stack.Add(target);
@@ -114,13 +114,13 @@ public class KlyDashboardGauge : KlyDashboardCard
         var grid = new Grid { WidthRequest = 140, HeightRequest = 140, HorizontalOptions = LayoutOptions.Center };
         grid.Add(new DashboardGaugeRing { Share = Share });
         var center = new VerticalStackLayout { Spacing = 0, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center, InputTransparent = true };
-        var value = DashboardParts.NewLabel(20, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
+        var value = DashboardParts.NewLabel(20, KlyMauiTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
         value.Text = FormattedValue;
         value.HorizontalTextAlignment = TextAlignment.Center;
         center.Add(value);
         if (!string.IsNullOrEmpty(Caption))
         {
-            var caption = DashboardParts.NewLabel(12, KlyTheme.TextMuted);
+            var caption = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted);
             caption.Text = Caption;
             caption.HorizontalTextAlignment = TextAlignment.Center;
             center.Add(caption);
@@ -135,12 +135,12 @@ public class KlyDashboardGauge : KlyDashboardCard
         var head = new Grid { ColumnSpacing = 8 };
         head.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
         head.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-        var value = DashboardParts.NewLabel(20, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
+        var value = DashboardParts.NewLabel(20, KlyMauiTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
         value.Text = FormattedValue;
         head.Add(value, 0);
         if (!string.IsNullOrEmpty(Caption))
         {
-            var caption = DashboardParts.NewLabel(12, KlyTheme.TextMuted);
+            var caption = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted);
             caption.Text = Caption;
             caption.HorizontalTextAlignment = TextAlignment.End;
             caption.VerticalOptions = LayoutOptions.End;
@@ -152,9 +152,9 @@ public class KlyDashboardGauge : KlyDashboardCard
         var scale = new Grid();
         scale.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         scale.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-        var min = DashboardParts.NewLabel(11, KlyTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
+        var min = DashboardParts.NewLabel(11, KlyMauiTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
         min.Text = FormatValue(Min);
-        var max = DashboardParts.NewLabel(11, KlyTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
+        var max = DashboardParts.NewLabel(11, KlyMauiTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
         max.Text = FormatValue(Max);
         max.HorizontalTextAlignment = TextAlignment.End;
         scale.Add(min, 0);

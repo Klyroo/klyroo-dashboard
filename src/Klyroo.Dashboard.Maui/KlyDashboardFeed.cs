@@ -58,7 +58,7 @@ public class KlyDashboardFeed : KlyDashboardCard
                 if (heading != lastDay)
                 {
                     lastDay = heading;
-                    var day = DashboardParts.NewLabel(11, KlyTheme.TextMuted, FontAttributes.Bold, LineBreakMode.NoWrap);
+                    var day = DashboardParts.NewLabel(11, KlyMauiTheme.TextMuted, FontAttributes.Bold, LineBreakMode.NoWrap);
                     day.Text = heading;
                     day.TextTransform = TextTransform.Uppercase;
                     day.CharacterSpacing = 0.8;
@@ -79,8 +79,8 @@ public class KlyDashboardFeed : KlyDashboardCard
 
         var avatar = new Border { WidthRequest = 24, HeightRequest = 24, StrokeThickness = 0, Padding = 0, VerticalOptions = LayoutOptions.Start, Margin = new Thickness(0, 2, 0, 0) };
         avatar.SetRadius(DashboardParts.Pill);
-        avatar.SetThemeColor(BackgroundColorProperty, KlyTheme.BackgroundMuted);
-        var initials = DashboardParts.NewLabel(10, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
+        avatar.SetThemeColor(BackgroundColorProperty, KlyMauiTheme.BackgroundMuted);
+        var initials = DashboardParts.NewLabel(10, KlyMauiTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
         initials.Text = item.AvatarText ?? "•";
         initials.HorizontalOptions = LayoutOptions.Center;
         initials.VerticalOptions = LayoutOptions.Center;
@@ -92,9 +92,9 @@ public class KlyDashboardFeed : KlyDashboardCard
         var head = new Grid { ColumnSpacing = 8 };
         head.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         head.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-        var label = DashboardParts.NewLabel(12, KlyTheme.TextHighlighted, FontAttributes.Bold);
+        var label = DashboardParts.NewLabel(12, KlyMauiTheme.TextHighlighted, FontAttributes.Bold);
         label.Text = item.Label;
-        var time = DashboardParts.NewLabel(11, KlyTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
+        var time = DashboardParts.NewLabel(11, KlyMauiTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
         time.Text = DashboardFormat.FormatRelativeTime(item.Time, Now, texts.RelativeTime);
         time.VerticalOptions = LayoutOptions.Start;
         SemanticProperties.SetDescription(time, $"{time.Text}, {item.Time:u}");
@@ -103,7 +103,7 @@ public class KlyDashboardFeed : KlyDashboardCard
         body.Add(head);
         if (!string.IsNullOrEmpty(item.Description))
         {
-            var description = DashboardParts.NewLabel(12, KlyTheme.TextMuted);
+            var description = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted);
             description.Text = item.Description;
             body.Add(description);
         }

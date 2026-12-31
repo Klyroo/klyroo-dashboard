@@ -37,17 +37,17 @@ public class KlyDashboardPage : ContentView
     private readonly Grid _root = new();
     private readonly VerticalStackLayout _headerBox = new() { Spacing = 0 };
     private readonly Grid _header = new() { ColumnSpacing = 16 };
-    private readonly Label _title = DashboardParts.NewLabel(20, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.TailTruncation);
-    private readonly Label _description = DashboardParts.NewLabel(12, KlyTheme.TextMuted);
+    private readonly Label _title = DashboardParts.NewLabel(20, KlyMauiTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.TailTruncation);
+    private readonly Label _description = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted);
     private readonly HorizontalStackLayout _actions = new() { Spacing = 8, VerticalOptions = LayoutOptions.Start, HorizontalOptions = LayoutOptions.End };
-    private readonly KlyButton _refresh = new() { Color = KlyColor.Neutral, Variant = ButtonVariant.Outline, Size = KlySize.Sm, MinimumHeightRequest = 40 };
+    private readonly KlyButton _refresh = new() { Color = KlyColor.Neutral, Variant = KlyButtonVariant.Outline, Size = KlySize.Sm, MinimumHeightRequest = 40 };
     private readonly VerticalStackLayout _toolbarStack = new() { Spacing = 8 };
     private readonly Border _toolbar = new() { StrokeThickness = 0, Padding = 0 };
     private readonly ScrollView _tabsScroll = new() { Orientation = ScrollOrientation.Horizontal, HorizontalScrollBarVisibility = ScrollBarVisibility.Never };
     private readonly HorizontalStackLayout _tabs = new() { Spacing = 8 };
     private readonly FlexLayout _filters = new() { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Center };
     private readonly VerticalStackLayout _menus = new() { Spacing = 0 };
-    private readonly KlyButton _resetFilters = new() { Color = KlyColor.Primary, Variant = ButtonVariant.Link, Size = KlySize.Sm, MinimumHeightRequest = 40 };
+    private readonly KlyButton _resetFilters = new() { Color = KlyColor.Primary, Variant = KlyButtonVariant.Link, Size = KlySize.Sm, MinimumHeightRequest = 40 };
     private readonly ContentView _bodyHost = new();
     private readonly ScrollView _scroll = new();
     private readonly VerticalStackLayout _flow = new() { Spacing = 0 };
@@ -60,7 +60,7 @@ public class KlyDashboardPage : ContentView
     /// <summary>Creates a page.</summary>
     public KlyDashboardPage()
     {
-        this.SetThemeColor(BackgroundColorProperty, KlyTheme.BackgroundMuted);
+        this.SetThemeColor(BackgroundColorProperty, KlyMauiTheme.BackgroundMuted);
         SemanticProperties.SetHeadingLevel(_title, SemanticHeadingLevel.Level1);
 
         var texts = new VerticalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Start };
@@ -70,7 +70,7 @@ public class KlyDashboardPage : ContentView
         _header.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
         _header.Add(texts, 0);
         _header.Add(_actions, 1);
-        _header.SetThemeColor(BackgroundColorProperty, KlyTheme.Background);
+        _header.SetThemeColor(BackgroundColorProperty, KlyMauiTheme.Background);
         _headerBox.Add(_header);
         _headerBox.Add(DashboardParts.Divider());
 
@@ -82,7 +82,7 @@ public class KlyDashboardPage : ContentView
         toolbar.Add(_toolbarStack);
         toolbar.Add(DashboardParts.Divider());
         _toolbar.Content = toolbar;
-        _toolbar.SetThemeColor(BackgroundColorProperty, KlyTheme.Background.WithAlpha(0.95f));
+        _toolbar.SetThemeColor(BackgroundColorProperty, KlyMauiTheme.Background.WithAlpha(0.95f));
 
         _refresh.Clicked += async (_, _) => await RefreshAsync();
         _resetFilters.Clicked += (_, _) => _subscribed?.ResetFilters();
@@ -394,10 +394,10 @@ public class KlyDashboardPage : ContentView
         {
             var active = string.Equals(dashboard.CurrentView, view.Key, StringComparison.Ordinal);
             var tab = new Border { StrokeThickness = 0, Padding = new Thickness(12, 0), VerticalOptions = LayoutOptions.Center };
-            tab.SetRadius(KlyTheme.RadiusOf(1));
-            tab.SetThemeColor(BackgroundColorProperty, active ? KlyTheme.BackgroundMuted : KlyThemeColor.Transparent);
+            tab.SetRadius(KlyMauiTheme.RadiusOf(1));
+            tab.SetThemeColor(BackgroundColorProperty, active ? KlyMauiTheme.BackgroundMuted : KlyThemeColor.Transparent);
             var row = new HorizontalStackLayout { Spacing = 6, VerticalOptions = LayoutOptions.Center };
-            var label = DashboardParts.NewLabel(12, active ? KlyTheme.TextHighlighted : KlyTheme.TextMuted, FontAttributes.Bold, LineBreakMode.NoWrap);
+            var label = DashboardParts.NewLabel(12, active ? KlyMauiTheme.TextHighlighted : KlyMauiTheme.TextMuted, FontAttributes.Bold, LineBreakMode.NoWrap);
             label.Text = view.Label;
             label.VerticalOptions = LayoutOptions.Center;
             row.Add(label);

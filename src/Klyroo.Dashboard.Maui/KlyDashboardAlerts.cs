@@ -106,12 +106,12 @@ public class KlyDashboardAlerts : KlyDashboardCard
         var left = new HorizontalStackLayout { Spacing = 10, VerticalOptions = LayoutOptions.Center };
         left.Add(new KlyBadge { Text = LabelOf(texts, item.Severity), Color = ColorOf(item.Severity), Variant = KlyVariant.Subtle, Size = KlySize.Sm });
         var names = new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center };
-        var label = DashboardParts.NewLabel(12, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.TailTruncation);
+        var label = DashboardParts.NewLabel(12, KlyMauiTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.TailTruncation);
         label.Text = item.Label;
         names.Add(label);
         if (!string.IsNullOrEmpty(item.Description))
         {
-            var description = DashboardParts.NewLabel(11, KlyTheme.TextMuted, lineBreak: LineBreakMode.TailTruncation);
+            var description = DashboardParts.NewLabel(11, KlyMauiTheme.TextMuted, lineBreak: LineBreakMode.TailTruncation);
             description.Text = item.Description;
             names.Add(description);
         }
@@ -121,7 +121,7 @@ public class KlyDashboardAlerts : KlyDashboardCard
         var right = new HorizontalStackLayout { Spacing = 8, VerticalOptions = LayoutOptions.Center };
         if (!string.IsNullOrEmpty(item.Value))
         {
-            var value = DashboardParts.NewLabel(12, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
+            var value = DashboardParts.NewLabel(12, KlyMauiTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
             value.Text = item.Value;
             value.VerticalOptions = LayoutOptions.Center;
             right.Add(value);

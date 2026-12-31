@@ -11,9 +11,9 @@ internal sealed class DashboardGridSteps : Border
         StrokeThickness = 1;
         VerticalOptions = LayoutOptions.Start;
         ZIndex = 10;
-        this.SetThemeColor(BackgroundColorProperty, KlyTheme.Background);
-        this.SetStroke(KlyTheme.Border);
-        this.SetRadius(KlyTheme.RadiusOf(1));
+        this.SetThemeColor(BackgroundColorProperty, KlyMauiTheme.Background);
+        this.SetStroke(KlyMauiTheme.Border);
+        this.SetRadius(KlyMauiTheme.RadiusOf(1));
 
         MoveLeft = Step("←", () => grid.MoveStep(-1, 0));
         MoveRight = Step("→", () => grid.MoveStep(1, 0));
@@ -62,7 +62,7 @@ internal sealed class DashboardGridSteps : Border
 
     private static KlyButton Step(string? glyph, Action act)
     {
-        var button = new KlyButton { Text = glyph, Variant = ButtonVariant.Ghost, Color = KlyColor.Neutral, Size = KlySize.Sm, MinimumHeightRequest = 40, MinimumWidthRequest = 40 };
+        var button = new KlyButton { Text = glyph, Variant = KlyButtonVariant.Ghost, Color = KlyColor.Neutral, Size = KlySize.Sm, MinimumHeightRequest = 40, MinimumWidthRequest = 40 };
         button.Clicked += (_, _) => act();
         return button;
     }

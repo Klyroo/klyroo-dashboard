@@ -56,7 +56,7 @@ internal sealed class DashboardBarView : ThemedGraphicsView
     public override void Draw(ICanvas canvas, RectF dirtyRect)
     {
         var radius = dirtyRect.Height / 2;
-        canvas.FillColor = KlyTheme.BackgroundMuted.Resolve();
+        canvas.FillColor = KlyMauiTheme.BackgroundMuted.Resolve();
         canvas.FillRoundedRectangle(dirtyRect, radius);
         if (_width > 0)
         {
@@ -67,7 +67,7 @@ internal sealed class DashboardBarView : ThemedGraphicsView
         }
         if (_zero is { } zero)
         {
-            canvas.StrokeColor = KlyTheme.TextMuted.Resolve();
+            canvas.StrokeColor = KlyMauiTheme.TextMuted.Resolve();
             canvas.StrokeSize = 1;
             var x = (float)(dirtyRect.Width * zero / 100);
             canvas.DrawLine(x, 0, x, dirtyRect.Height);

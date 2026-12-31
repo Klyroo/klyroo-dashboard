@@ -1,3 +1,4 @@
+using Klyroo.Charts.Maui;
 using System.Reflection;
 using static Klyroo.Dashboard.Maui.Tests.TestHelpers;
 
@@ -78,7 +79,6 @@ public class DashboardChartTests
         var chart = Chart();
         var native = Native(chart);
 
-        Assert.False(chart.UsesCompactDrawing);
         Assert.Equal(KlyChartType.Bar, native.Type);
         Assert.Equal([0, 1, 2], native.Data);
         Assert.Equal(["Mon", "Tue", "Wed"], native.Data!.Select(native.Index!));
@@ -135,7 +135,6 @@ public class DashboardChartTests
     {
         var chart = Chart(series: [new("a", "A", [1, 2, 3], DashboardChartSeriesType.Line), new("b", "B", [3, 2, 1], DashboardChartSeriesType.Line)]);
 
-        Assert.False(chart.UsesCompactDrawing);
         Assert.Equal(KlyChartType.Line, Native(chart).Type);
     }
 
@@ -202,43 +201,39 @@ public class DashboardChartTests
         Assert.Empty(All<KlyChart<int, string>>(chart));
     }
 
-    // --- the compact drawing ---------------------------------------------------------------------------------------------------------------
+    // --- the shared plot ---------------------------------------------------------------------------------------------------------------
 
     [Fact]
-    public void Bars_with_a_line_over_them_use_the_compact_drawing()
+    public void Bars_with_a_line_over_them_use_the_shared_plot()
     {
         var chart = Chart(series: [new("sales", "Sales", [10, 20, 30]), new("trend", "Trend", [12, 18, 28], DashboardChartSeriesType.Line)]);
 
-        Assert.True(chart.UsesCompactDrawing);
-        Assert.Empty(All<KlyChart<int, string>>(chart));
-        Assert.Contains(chart.Compact, All<DashboardCompactChart>(chart));
-        Assert.Contains("Sales: Mon 10, Tue 20, Wed 30; Trend: Mon 12, Tue 18, Wed 28", SemanticProperties.GetDescription(chart.Compact));
+        Assert.True(Native(chart).Categories[1].OverlayLine);
+        Assert.Single(All<KlyPlot>(chart));
+        Assert.Contains("Sales: Mon 10, Tue 20, Wed 30; Trend: Mon 12, Tue 18, Wed 28", SemanticProperties.GetDescription(Native(chart)));
     }
 
     [Fact]
-    public void Value_labels_also_use_the_compact_drawing_and_so_do_not_a_line_chart_with_labels()
+    public void Value_labels_also_use_the_shared_plot_and_so_do_not_a_line_chart_with_labels()
     {
         var chart = Chart();
         chart.ShowLabels = true;
-        Assert.True(chart.UsesCompactDrawing);
+        Assert.True(Native(chart).ShowLabels);
 
         chart.Type = DashboardChartType.Line;
-        Assert.False(chart.UsesCompactDrawing);
         Assert.Single(All<KlyChart<int, string>>(chart));
     }
 
     [Fact]
-    public void The_compact_legend_has_an_entry_per_series_with_a_dashed_swatch_for_a_comparison()
+    public void The_plot_legend_has_an_entry_per_series_with_a_muted_color_for_a_comparison()
     {
         var chart = Chart(series: [new("sales", "Sales", [1, 2, 3]), new("prev", "Previous", [1, 1, 1], IsComparison: true), new("t", "Trend", [1, 2, 3], DashboardChartSeriesType.Line)]);
 
-        var texts = Texts(PhaseOf(chart));
-        Assert.Equal(["Sales", "Previous", "Trend"], texts);
-        var dashed = All<Border>(PhaseOf(chart)).Where(b => b.StrokeDashArray is { Count: > 0 }).ToList();
-        Assert.Single(dashed);
-
+        Assert.Equal(["Sales", "Previous", "Trend"], Native(chart).Categories.Select(c => c.Label));
+        Assert.True(Native(chart).Legend);
+        Assert.Equal(KlyColor.Neutral, Native(chart).Colors![1]);
         chart.ShowLegend = false;
-        Assert.Empty(Texts(PhaseOf(chart)));
+        Assert.False(Native(chart).Legend);
     }
 
     // --- selection -------------------------------------------------------------------------------------------------------------------------
@@ -309,7 +304,7 @@ public class DashboardChartTests
     }
 
     [Fact]
-    public void The_compact_drawing_offers_a_button_per_data_point_once_something_listens()
+    public void The_shared_plot_offers_a_button_per_data_point_once_something_listens()
     {
         var chart = Chart(series: [new("sales", "Sales", [10, 20, double.NaN]), new("prev", "Previous", [1, 2, 3], IsComparison: true), new("t", "Trend", [4, 5, 6], DashboardChartSeriesType.Line)]);
         Assert.Empty(All<KlyButton>(chart));
