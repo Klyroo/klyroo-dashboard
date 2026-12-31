@@ -118,7 +118,7 @@ public sealed record DashboardTexts
     /// <summary>The title of an empty block (<c>"No data for this period"</c>).</summary>
     public string NoData { get; init; } = "No data for this period";
 
-    /// <summary>The accessible name of the group of buttons that select a data point of the compact chart drawing (<c>"Select a data point"</c>); the drawing of <c>KlyChart</c> makes its own bars, points and slices selectable instead.</summary>
+    /// <summary>The accessible name of a group of buttons that select a data point (<c>"Select a data point"</c>), for a drawing of your own. The blocks no longer use it: the bars, points and slices of their charts are selectable themselves.</summary>
     public string SelectPoint { get; init; } = "Select a data point";
 
     // Blocks

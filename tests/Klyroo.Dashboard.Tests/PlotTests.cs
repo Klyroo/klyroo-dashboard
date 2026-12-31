@@ -205,6 +205,59 @@ public sealed class PlotTests : BunitContext
         Assert.False(Plot(Lines).Find("kly-plot").HasAttribute("data-selectable"));
     }
 
+    private static readonly ChartDefinition Zoomed = Lines with { Zoom = ChartAxes.X, Brush = ChartAxes.X };
+
+    [Fact]
+    public async Task What_the_reader_zooms_to_and_selects_reaches_the_page_without_a_render_of_the_block()
+    {
+        ChartViewport? view = null;
+        ChartBrush? brush = null;
+        var cut = Plot(Zoomed, p => p.Add(x => x.ViewportChanged, (ChartViewport? v) => view = v).Add(x => x.BrushChanged, (ChartBrush? b) => brush = b));
+        // Each render of the block gives its card a new delegate.
+        var rendered = cut.FindComponent<KlyDashboardCard>().Instance.Tabulate;
+
+        await cut.Find("kly-plot").TriggerEventAsync("onklyview", new KlyViewEventArgs { Left = 0.2, Right = 0.6, Request = 1, Done = true });
+        Assert.NotNull(view?.X);
+        Assert.True(cut.Find("kly-plot").HasAttribute("data-zoomed"));
+
+        await cut.Find("kly-plot").TriggerEventAsync("onklybrush", new KlyBrushEventArgs { X1 = 100, X2 = 400, Y1 = 20, Y2 = 60, Request = 2 });
+        Assert.NotNull(brush?.X);
+        await cut.Find("kly-plot").TriggerEventAsync("onklybrush", new KlyBrushEventArgs { Clear = true, Request = 3 });
+        Assert.Null(brush);
+        Assert.Same(rendered, cut.FindComponent<KlyDashboardCard>().Instance.Tabulate);
+    }
+
+    [Fact]
+    public async Task The_zoom_stays_in_the_dialog_after_the_table_and_when_the_page_renders()
+    {
+        var cut = Plot(Zoomed, p => p.Add(x => x.Menu, true));
+        await cut.Find("kly-plot").TriggerEventAsync("onklyview", new KlyViewEventArgs { Left = 0.2, Right = 0.6, Request = 1, Done = true });
+
+        cut.Find("[data-slot=dashboard-card-expand]").Click();
+        Assert.True(cut.Find("dialog kly-plot").HasAttribute("data-zoomed"));
+        cut.Find("[data-slot=dashboard-card-table-toggle]").Click();
+        Assert.Empty(cut.FindAll("kly-plot"));
+        cut.Find("[data-slot=dashboard-card-table-toggle]").Click();
+        Assert.True(cut.Find("kly-plot").HasAttribute("data-zoomed"));
+
+        cut.Render(p => p.Add(x => x.Title, "Sales"));
+        Assert.True(cut.Find("kly-plot").HasAttribute("data-zoomed"));
+    }
+
+    [Fact]
+    public void The_page_chooses_the_part_that_shows_and_the_table_keeps_every_value()
+    {
+        var march2 = new ChartViewport { X = new(new DateTime(2026, 3, 2), new DateTime(2026, 3, 2, 12, 0, 0)) };
+        var cut = Plot(Zoomed, p => p.Add(x => x.Viewport, march2).Add(x => x.Brush, new ChartBrush { X = march2.X }));
+        Assert.Same(march2, cut.FindComponent<KlyPlot>().Instance.Viewport);
+        Assert.Same(march2.X, cut.FindComponent<KlyPlot>().Instance.Brush!.X);
+        Assert.True(cut.Find("kly-plot").HasAttribute("data-zoomed"));
+        Assert.Equal(2, TableOf(cut).Rows.Count);
+
+        cut.Render(p => p.Add(x => x.Viewport, null));
+        Assert.False(cut.Find("kly-plot").HasAttribute("data-zoomed"));
+    }
+
     [Fact]
     public void The_words_of_the_table_follow_the_locale()
     {

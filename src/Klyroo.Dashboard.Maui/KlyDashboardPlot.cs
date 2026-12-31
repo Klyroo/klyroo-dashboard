@@ -18,10 +18,16 @@ public class KlyDashboardPlot : KlyDashboardCard
     public static readonly BindableProperty LegendToggleProperty = Prop(nameof(LegendToggle), true);
     /// <summary>Identifies <see cref="ChartTexts"/>.</summary>
     public static readonly BindableProperty ChartTextsProperty = Prop<ChartTexts?>(nameof(ChartTexts), null);
+    /// <summary>Identifies <see cref="Viewport"/>.</summary>
+    public static readonly BindableProperty ViewportProperty = BindableProperty.Create(nameof(Viewport), typeof(ChartViewport), typeof(KlyDashboardPlot), null, BindingMode.TwoWay, propertyChanged: (b, _, v) => ((KlyDashboardPlot)b).OnViewportChanged((ChartViewport?)v));
+    /// <summary>Identifies <see cref="Brush"/>.</summary>
+    public static readonly BindableProperty BrushProperty = BindableProperty.Create(nameof(Brush), typeof(ChartBrush), typeof(KlyDashboardPlot), null, BindingMode.TwoWay, propertyChanged: (b, _, v) => ((KlyDashboardPlot)b).OnBrushChanged((ChartBrush?)v));
 
     private DashboardPlotData? _data;
     // The chart of the refresh that runs, when finding out whether it is empty has already drawn it.
     private KlyPlot? _drawn;
+    // The chart on screen. A gesture changes it without building the block again.
+    private KlyPlot? _plot;
 
     /// <summary>Creates an empty chart: set <see cref="Definition"/>.</summary>
     public KlyDashboardPlot()
@@ -37,6 +43,12 @@ public class KlyDashboardPlot : KlyDashboardCard
     /// </summary>
     public event EventHandler<ChartSelection>? Selected;
 
+    /// <summary>Raised when <see cref="Viewport"/> changes: during a gesture, it follows the fingers.</summary>
+    public event EventHandler<ChartViewport?>? ViewportChanged;
+
+    /// <summary>Raised when <see cref="Brush"/> changes: the user selected a part of the chart, or cleared it (<see langword="null"/>).</summary>
+    public event EventHandler<ChartBrush?>? BrushChanged;
+
     /// <summary>The chart: any <see cref="ChartDefinition"/> of Klyroo.Charts, the same one as in Blazor. The block shows its empty state when it is <see langword="null"/>, or when its marks have nothing to draw.</summary>
     public ChartDefinition? Definition { get => (ChartDefinition?)GetValue(DefinitionProperty); set => SetValue(DefinitionProperty, value); }
 
@@ -46,8 +58,17 @@ public class KlyDashboardPlot : KlyDashboardCard
     /// <summary>Whether a tap on the legend hides and shows a series (<see langword="true"/> by default). The table view and the CSV keep every series.</summary>
     public bool LegendToggle { get => (bool)GetValue(LegendToggleProperty); set => SetValue(LegendToggleProperty, value); }
 
-    /// <summary>The words the chart writes by itself, such as its description for a screen reader. They are in English by default, as in <see cref="KlyPlot"/>; the words of the block follow the locale.</summary>
+    /// <summary>
+    /// The words the chart writes by itself, such as its description for a screen reader. When <see langword="null"/>, the default, they are the ones of <see cref="KlyDashboardTexts.ResolveChart"/>
+    /// for the UI culture. Start from those to change one.
+    /// </summary>
     public ChartTexts? ChartTexts { get => (ChartTexts?)GetValue(ChartTextsProperty); set => SetValue(ChartTextsProperty, value); }
+
+    /// <summary>The part of the chart to show, or <see langword="null"/> for all of it. The user changes it when the <see cref="Definition"/> has a <c>Zoom</c>, so it binds both ways. The table view and the CSV keep every value.</summary>
+    public ChartViewport? Viewport { get => (ChartViewport?)GetValue(ViewportProperty); set => SetValue(ViewportProperty, value); }
+
+    /// <summary>What is selected, or <see langword="null"/>. The user changes it when the <see cref="Definition"/> has a <c>Brush</c>, so it binds both ways.</summary>
+    public ChartBrush? Brush { get => (ChartBrush?)GetValue(BrushProperty); set => SetValue(BrushProperty, value); }
 
     private DashboardPlotData Data => _data = DashboardPlotData.For(_data, Definition, FormatCulture, Texts);
 
@@ -75,10 +96,25 @@ public class KlyDashboardPlot : KlyDashboardCard
         // The definition is last: each property set after it would lay the chart out again.
         var plot = new KlyPlot
         {
-            PlotHeight = PlotHeight, LegendToggle = LegendToggle, Culture = FormatCulture, Texts = ChartTexts, AccessibleName = Title, EmptyContent = new ContentView(), Definition = Definition,
+            PlotHeight = PlotHeight, LegendToggle = LegendToggle, Culture = FormatCulture, Texts = ChartTexts ?? KlyDashboardTexts.ResolveChart(), AccessibleName = Title, EmptyContent = new ContentView(),
+            Viewport = Viewport, Brush = Brush, Definition = Definition,
         };
         plot.Selected += (_, e) => Selected?.Invoke(this, e.Selection);
-        return plot;
+        plot.ViewportChanged += (_, view) => Viewport = view;
+        plot.BrushChanged += (_, brush) => Brush = brush;
+        return _plot = plot;
+    }
+
+    private void OnViewportChanged(ChartViewport? view)
+    {
+        if (_plot is not null) _plot.Viewport = view;
+        ViewportChanged?.Invoke(this, view);
+    }
+
+    private void OnBrushChanged(ChartBrush? brush)
+    {
+        if (_plot is not null) _plot.Brush = brush;
+        BrushChanged?.Invoke(this, brush);
     }
 
     // KlyPlot shows its EmptyContent when it has nothing to draw, and hides the view that holds it otherwise.

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using Klyroo.Charts;
 using Klyroo.Charts.Maui;
@@ -136,4 +137,72 @@ public class DashboardPlotTests
         ((EventHandler<KlyPlotSelectedEventArgs>?)field.GetValue(native))?.Invoke(native, new(new ChartSelection(group, group.Points[1])));
         Assert.Same(Sales[1], picked!.Row<Sale>());
     }
+
+    [Fact]
+    public void The_zoom_and_the_selection_go_both_ways_without_building_the_chart_again()
+    {
+        var plot = new KlyDashboardPlot { Definition = Bars with { Zoom = ChartAxes.X, Brush = ChartAxes.X } };
+        var native = Native(plot);
+        var (views, brushes) = (new List<ChartViewport?>(), new List<ChartBrush?>());
+        plot.ViewportChanged += (_, view) => views.Add(view);
+        plot.BrushChanged += (_, brush) => brushes.Add(brush);
+
+        // From the user.
+        var january = new ChartRange("Jan", "Jan");
+        native.Viewport = new() { X = january };
+        native.Brush = new() { X = january };
+        Assert.Same(native.Viewport, plot.Viewport);
+        Assert.Same(native.Brush, plot.Brush);
+
+        // From the app.
+        plot.Viewport = null;
+        plot.Brush = null;
+        Assert.Null(native.Viewport);
+        Assert.Null(native.Brush);
+        Assert.Equal([january, null], views.Select(v => v?.X));
+        Assert.Equal([january, null], brushes.Select(b => b?.X));
+        Assert.Same(native, Native(plot));
+    }
+
+    [Fact]
+    public void A_chart_that_is_built_again_keeps_the_part_that_shows()
+    {
+        var view = new ChartViewport { X = new("Jan", "Jan") };
+        var plot = new KlyDashboardPlot { Viewport = view, Definition = Bars with { Zoom = ChartAxes.X } };
+        var native = Native(plot);
+        Assert.Same(view, native.Viewport);
+        Assert.Equal(2, plot.Tabulate!().Rows.Count);
+
+        plot.PlotHeight = 300;
+        Assert.NotSame(native, Native(plot));
+        Assert.Same(view, Native(plot).Viewport);
+    }
+
+    [Fact]
+    public void The_words_of_the_chart_are_in_the_ui_culture_unless_the_app_gives_its_own()
+    {
+        var before = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("fr-FR");
+            var texts = Native(new KlyDashboardPlot { Definition = Bars }).Texts!;
+            Assert.Equal("Graphique à barres", texts.Bar);
+            Assert.Equal("Catégorie", texts.Category);
+            Assert.Equal(DashboardLocales.Fr.NoData, texts.NoData);
+            Assert.Equal(DashboardLocales.Fr.MoveLeft, texts.MoveLeft);
+            Assert.Contains("Séries", SemanticProperties.GetDescription(All<View>(Native(new KlyDashboardPlot { Definition = Bars })).First(v => SemanticProperties.GetDescription(v) is { Length: > 0 })));
+
+            var mine = KlyDashboardTexts.ResolveChart() with { ZoomIn = "Zoomer" };
+            Assert.Same(mine, Native(new KlyDashboardPlot { Definition = Bars, ChartTexts = mine }).Texts);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = before;
+        }
+        Assert.Equal(new ChartTexts() with { NoData = DashboardLocales.En.NoData }, KlyDashboardTexts.ResolveChart(CultureInfo.GetCultureInfo("en-US")));
+    }
+
+    [Fact]
+    public void The_package_tells_the_trimmer_it_can_be_trimmed() =>
+        Assert.Contains(typeof(KlyDashboardPlot).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>(), a => a is { Key: "IsTrimmable", Value: "True" or "true" });
 }

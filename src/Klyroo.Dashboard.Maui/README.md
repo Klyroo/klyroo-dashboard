@@ -14,8 +14,8 @@ The state stays in `Klyroo.Dashboard.Core`: a `DashboardController` with its fil
 | `KlyDashboardCard` | `Border` | The frame of every block: header, menu, skeleton, error with retry, empty state, filter chips, footer. `Body` takes any view. The other blocks derive from it. |
 | `KlyDashboardStat` | `KlyDashboardCard` + `KlyBadge` | Value, delta, sparkline, goal bar, status. |
 | `KlyDashboardStats` | `KlyDashboardCard` | Metrics in 4, 2 or 1 columns by width, `Plain` or `Tiles`. |
-| `KlyDashboardChart` | `KlyChart` | Bar, line, area, donut, scatter (bubbles with `Sizes`); `Times` and `XValues` for a time or number axis, `References` and `IndexReferences` for lines and bands. A bar chart with a line series, or with `ShowLabels`, has a compact drawing of its own (`KlyChart` draws one kind per chart). |
-| `KlyDashboardPlot` | `KlyPlot` | Any `ChartDefinition` of Klyroo.Charts, the same one as in Blazor, drawn by Klyroo.Charts.Maui. `PlotHeight`, `LegendToggle`, `ChartTexts`, and `Selected` with the row of your data. |
+| `KlyDashboardChart` | `KlyChart` | Bar, line, area, donut, scatter (bubbles with `Sizes`); `Times` and `XValues` for a time or number axis, `References` and `IndexReferences` for lines and bands. A bar chart with a line series, or with `ShowLabels`, also has a button for each point when `Selected` is used. |
+| `KlyDashboardPlot` | `KlyPlot` | Any `ChartDefinition` of Klyroo.Charts, the same one as in Blazor, drawn by Klyroo.Charts.Maui. `PlotHeight`, `LegendToggle`, `ChartTexts`, `Viewport` and `Brush` (both ways, for a definition with `Zoom` or `Brush`), and `Selected` with the row of your data. |
 | `KlyDashboardBars` | `KlyDashboardCard` | Ranking bars or a funnel; the scale always includes zero. |
 | `KlyDashboardGauge` | `KlyDashboardCard` | Ring or bar, with a target. |
 | `KlyDashboardList`, `KlyDashboardFeed`, `KlyDashboardAlerts`, `KlyDashboardDetails` | `KlyDashboardCard` + `KlyBadge`, `KlyIcon` | Ranked rows, a timeline grouped by day, alerts by severity, a definition list with copy buttons. |
@@ -70,7 +70,7 @@ The user edits the layout at the full `Columns`. Below 640 units of grid width i
 ## What the app provides
 
 - Wrap the page content in a `KlyOverlayHost` of Klyroo.UI.Maui to get the Expand button of a block (it opens the content in a `KlyModal`). Without a host the button is not offered.
-- Nothing to register in the service collection. Texts are picked from the UI culture of the app (`KlyCulture.Set` of Klyroo.UI.Maui, or `CultureInfo`); `KlyDashboardTexts.Configure("fr", t => t with { Refresh = "..." })` changes a set at startup.
+- Nothing to register in the service collection. Texts are picked from the UI culture of the app (`KlyCulture.Set` of Klyroo.UI.Maui, or `CultureInfo`); `KlyDashboardTexts.Configure("fr", t => t with { Refresh = "..." })` changes a set at startup. `KlyDashboardTexts.ResolveChart` gives the words the charts of `KlyDashboardPlot` use.
 - Download CSV raises `KlyDashboardCard.CsvExported` with the CSV text. Without a subscriber the card writes the file to the cache folder and offers it to the share sheet of the device.
 
 ## Differences from the Blazor controls

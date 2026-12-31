@@ -14,6 +14,8 @@
     <Description>Native .NET MAUI dashboard blocks (no WebView): page, grid, cards, stats, charts, bars, gauges, lists, feeds, alerts, details and tables over Klyroo.Dashboard.Core, with the Klyroo.UI design tokens.</Description>
     <PackageTags>klyroo;maui;dotnet-maui;android;ios;dashboard;kpi;charts;analytics</PackageTags>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- No reflection: an app that publishes with trimming removes the blocks it does not use. -->
+    <IsTrimmable>true</IsTrimmable>
     <!-- The linked texts of Klyroo.Dashboard (see below) mention Blazor types in their summaries: those references cannot resolve here. -->
     <NoWarn>$(NoWarn);CS1574</NoWarn>
 

@@ -2166,7 +2166,7 @@ public sealed record DashboardChartSeries(
 /// <summary>
 /// A line at a value of the value axis of a <c>KlyDashboardChart</c> (a target, a limit), or a band between two values (a normal range) when <see cref="To"/> is set.
 /// The value axis stretches to include it, a band lies behind the series and a dashed line over them, its label is drawn at the end, and the description of the chart
-/// names it with its value for a screen reader. The compact drawing (bars with a line series, or with <c>ShowLabels</c>) and a donut have no value axis and leave it out.
+/// names it with its value for a screen reader. A donut has no value axis and leaves it out.
 /// </summary>
 /// <param name="Value">The value of the line, or one end of the band.</param>
 /// <param name="Label">The text drawn at the line and read with it, <c>"Target"</c>. <see langword="null"/> reads as Reference.</param>

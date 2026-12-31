@@ -16,6 +16,7 @@ Task-oriented recipes. They assume the setup from [Getting started](getting-star
 - [Mark a target, a range or a date on a chart](#mark-a-target-a-range-or-a-date-on-a-chart)
 - [Show a value against its target](#show-a-value-against-its-target)
 - [Show any chart of Klyroo.Charts](#show-any-chart-of-klyroocharts)
+- [Zoom in a chart and filter by a selection](#zoom-in-a-chart-and-filter-by-a-selection)
 - [Let users arrange the blocks](#let-users-arrange-the-blocks)
 - [Export a block to CSV](#export-a-block-to-csv)
 - [Refresh on a timer](#refresh-on-a-timer)
@@ -385,7 +386,7 @@ Give `KlyDashboardChart` the time of each category with `Times`. The bars, lines
 }
 ```
 
-`Categories` become optional: give them to name the rows (in the table view and in `OnSelect`), or leave them out and each row is named by its time. `TimeGap` breaks a line or an area between two days farther apart than it, so a week without data shows as a hole rather than a straight line. The table view and Download CSV write each time in ISO 8601 (`2026-03-02`, or `2026-03-02T09:30:00` when a time has a time of day). `MaxPoints` samples a time chart as it does any other. The compact drawing (a bar chart with a line series, or with `ShowLabels`) and a donut keep their even slots.
+`Categories` become optional: give them to name the rows (in the table view and in `OnSelect`), or leave them out and each row is named by its time. `TimeGap` breaks a line or an area between two days farther apart than it, so a week without data shows as a hole rather than a straight line. The table view and Download CSV write each time in ISO 8601 (`2026-03-02`, or `2026-03-02T09:30:00` when a time has a time of day). `MaxPoints` samples a time chart as it does any other. A donut keeps its even slots.
 
 `XValues` does the same with a number per category, on nice ticks: a line of a measure against a temperature or a distance, for instance.
 
@@ -444,7 +445,7 @@ Goal: a target line, the normal range as a band, and the day of a release.
 }
 ```
 
-Give an index reference the position the axis uses: `Time` on a chart with `Times`, `X` with `XValues`, `Category` otherwise (it sits in the middle of that category). One whose position is not on the axis is left out. `Color` takes a Klyroo color name (`success`, `warning`, `chart-3`); neutral by default. The compact drawing and a donut have no value axis and draw no references.
+Give an index reference the position the axis uses: `Time` on a chart with `Times`, `X` with `XValues`, `Category` otherwise (it sits in the middle of that category). One whose position is not on the axis is left out. `Color` takes a Klyroo color name (`success`, `warning`, `chart-3`); neutral by default. A donut has no value axis and draws no references.
 
 The native `KlyDashboardChart` of Klyroo.Dashboard.Maui has the same `Times`, `XValues`, `TimeGap`, `Sizes`, `References` and `IndexReferences`.
 
@@ -493,7 +494,53 @@ Goal: a chart that `KlyDashboardChart` does not draw (a heatmap, a histogram, a 
 
 The marks, the scales and the transforms are described in the [guides of Klyroo.Charts](https://charts.klyroo.xyz/). For bars, lines, areas or a donut of series by category, `KlyDashboardChart` takes less code and has totals, comparison series and the number presets of the other blocks.
 
-In .NET MAUI, `KlyDashboardPlot` of Klyroo.Dashboard.Maui takes the same definition. Its height is `PlotHeight` and it raises `Selected`.
+In .NET MAUI, `KlyDashboardPlot` of Klyroo.Dashboard.Maui takes the same definition. Its height is `PlotHeight` and it raises `Selected`. The words the chart writes by itself (its description for a screen reader, the headers of its table) follow the UI culture. Those of the zoom, the selection, the panels and the second axis are still in English there: change them with `ChartTexts`, starting from the others.
+
+```csharp
+plot.ChartTexts = KlyDashboardTexts.ResolveChart() with { ZoomIn = "Zoomer", ZoomOut = "Dézoomer" };
+```
+
+## Zoom in a chart and filter by a selection
+
+Goal: let the reader look closer at a part of a chart, and load the rest of the page for the days they select on it.
+
+`Zoom` and `Brush` of a `ChartDefinition` say on which axes the reader zooms and selects. `KlyDashboardPlot` passes on what they do: `Viewport` is the part that shows, `Brush` what is selected, both `null` when there is none.
+
+```razor
+@using System.Globalization
+@using Klyroo.Charts
+
+<KlyDashboardPlot Title="Orders per day" Definition="_chart" @bind-Viewport="_shown"
+                  Brush="_picked" BrushChanged="PickDays" />
+
+@code {
+    private ChartDefinition? _chart;
+    private ChartViewport? _shown;
+    private ChartBrush? _picked;
+
+    // Called once the resource has loaded.
+    private void Draw() => _chart = new()
+    {
+        Marks = [Mark.LineY(_orders.Data ?? [], o => o.Day, o => o.Count)],
+        Zoom = ChartAxes.X,
+        Brush = ChartAxes.X,
+    };
+
+    private void PickDays(ChartBrush? brush)
+    {
+        _picked = brush;
+        var period = _dashboard.Controls.First(c => c.Key == "period");
+        if (brush?.X is { } days) period.SetValues([Day(days.From), Day(days.To)]);
+        else period.Reset();
+    }
+
+    private static string Day(ChartValue value) => value.Time.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}
+```
+
+`period` is a filter of kind `DashboardFilterKind.DateRange`, so the pill of the filter bar shows the selected days and every query that reads it loads again. Leave the parameters out when the page has no use for them: the block keeps the zoom by itself, also when the reader opens the block with Expand or looks at its table. Give two plots the same `@bind-Viewport` to move them together. View as table and Download CSV always hold every value.
+
+In .NET MAUI, `Viewport` and `Brush` are bindable both ways, and the block raises `ViewportChanged` and `BrushChanged`.
 
 ## Let users arrange the blocks
 
@@ -914,7 +961,7 @@ Every pick control takes the focus, works with Enter and Space, and has an acces
 - A bar of `KlyDashboardBars` becomes a button as a whole, with `aria-pressed` following `DashboardBarItem.Selected`.
 - In `KlyDashboardTable`, the first cell of each row holds a button, and a click anywhere on the row does the same for the pointer. The row passed to `OnRowClick` is the item of `Rows`, whatever the sort.
 - In `KlyDashboardList`, the label of a row becomes a button, and a click on the row does the same. A row with an `Href` keeps its link and raises nothing.
-- In `KlyDashboardChart` the bars, points and slices are the choice: a click on one, or Enter or Space on the one the arrow keys are on, raises `OnSelect` (it uses `KlyChart.OnSelect` of Klyroo.UI), the pointer turns into a hand over them and the keyboard hint says Enter selects. A pick is reported for the series it landed on, a comparison series included (its own key and value); from the keyboard (which names no series), or for a series with no value in that category, it is the first series that is not a comparison and has a value, and a category with nothing to pick is ignored. A chart that uses the compact drawing (a bar chart with a `line` series, or with `ShowLabels`, which `KlyChart` cannot draw) has no selectable marks, so it keeps a group of buttons under the drawing instead, one per category and series (one per slice for a donut, comparison series left out).
+- In `KlyDashboardChart` the bars, points and slices are the choice: a click on one, or Enter or Space on the one the arrow keys are on, raises `OnSelect` (it uses `KlyChart.OnSelect` of Klyroo.Charts), the pointer turns into a hand over them and the keyboard hint says Enter selects. A pick is reported for the series it landed on, a comparison series included (its own key and value); from the keyboard (which names no series), or for a series with no value in that category, it is the first series that is not a comparison and has a value, and a category with nothing to pick is ignored. In .NET MAUI, a bar chart with a line series or with `ShowLabels` also has a button under the drawing for each category and series, comparison series left out.
 
 ## Translate or change the built-in texts
 
