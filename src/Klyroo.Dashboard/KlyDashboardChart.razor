@@ -3,7 +3,7 @@
 @using System.Globalization
 @inherits KlyDashboardBlockBase
 
-<KlyDashboardCard Source="@Source" RenderKey="@CardRenderKey" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
+<KlyDashboardCard @attributes="AdditionalAttributes" Source="@Source" RenderKey="@CardRenderKey" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
                  IsEmpty="@(Rows.Count == 0 || Series is not { Count: > 0 })"
                  Skeleton="@(Type == DashboardChartType.Donut ? DashboardSkeletonKind.Donut : Type is DashboardChartType.Line or DashboardChartType.Area or DashboardChartType.Scatter ? DashboardSkeletonKind.Lines : DashboardSkeletonKind.Bars)"
                  Menu="@Menu" Freshness="@Freshness" Tabulate="BuildDataTable" Class="@Class">

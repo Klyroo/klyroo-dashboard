@@ -2,7 +2,7 @@
 @using System.Globalization
 @inherits KlyDashboardBlockBase
 
-<KlyDashboardCard Source="@Source" RenderKey="@CardRenderKey" Title="@Label" Span="@Span" Card="@Card" Skeleton="DashboardSkeletonKind.Stat"
+<KlyDashboardCard @attributes="AdditionalAttributes" Source="@Source" RenderKey="@CardRenderKey" Title="@Label" Span="@Span" Card="@Card" Skeleton="DashboardSkeletonKind.Stat"
                  Menu="@Menu" Freshness="@Freshness" Expandable="false" Tabulate="BuildDataTable" Class="@Class">
     <HeaderRight>
         @if (Status is not null)

@@ -2,7 +2,7 @@
 @using System.Globalization
 @inherits KlyDashboardBlockBase
 
-<KlyDashboardCard Source="@Source" RenderKey="@CardRenderKey" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
+<KlyDashboardCard @attributes="AdditionalAttributes" Source="@Source" RenderKey="@CardRenderKey" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
                  Skeleton="DashboardSkeletonKind.Gauge" Menu="@Menu" Freshness="@Freshness" Tabulate="BuildDataTable" Class="@Class">
     <div class="@(IsBar ? "flex w-full flex-col gap-2 py-2" : "flex flex-col items-center justify-center gap-2 py-2")"
          role="meter"

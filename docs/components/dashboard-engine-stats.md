@@ -170,7 +170,7 @@ A gauge that shows a value between a minimum and a maximum, as a ring or a horiz
 | `Source` | `IDashboardSource` |  | The resource whose state drives the block: a skeleton while it loads, an error message with a retry button, then the content. The block does not read Data from it, so pass the data through the other parameters. Without a source the content renders immediately. |
 | `Span` | `int` | `4` | Width of the block in columns of the grid, clamped between 1 and the Columns of the enclosing KlyDashboardGrid (12 outside a grid). Defaults to 4. |
 | `Subtitle` | `string` |  | A secondary line under the title. |
-| `Target` | `Double?` |  | A target shown as text under the gauge, and as a marker on the bar of the bar variant. |
+| `Target` | `Double?` |  | A target shown as text under the gauge, and as a notch across the ring or a marker on the bar, at its place between Min and Max . A target outside that range is marked at the nearest end. |
 | `Title` | `string` |  | The heading of the block. |
 | `Value` | `Double?` |  | The current value. |
-| `Variant` | `DashboardGaugeVariant` | `DashboardGaugeVariant.Ring` | Ring (the default) draws a circular gauge with the value in the middle. Bar draws a horizontal meter with the value above it, the minimum and maximum under it and a marker at Target . The variant drawn is exposed as data-variant . Values: `Ring`, `Bar`. |
+| `Variant` | `DashboardGaugeVariant` | `DashboardGaugeVariant.Ring` | Ring (the default) draws a circular gauge with the value in the middle and a notch at Target . Bar draws a horizontal meter with the value above it, the minimum and maximum under it and a marker at Target . The variant drawn is exposed as data-variant . Values: `Ring`, `Bar`. |

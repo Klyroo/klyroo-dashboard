@@ -3,7 +3,7 @@
 @typeparam TRow
 @inherits KlyDashboardBlockBase
 
-<KlyDashboardCard Source="@Source" RenderKey="@CardRenderKey" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
+<KlyDashboardCard @attributes="AdditionalAttributes" Source="@Source" RenderKey="@CardRenderKey" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
                  IsEmpty="@(Rows is not { Count: > 0 })" Skeleton="DashboardSkeletonKind.Table"
                  Menu="@Menu" Freshness="@Freshness" ViewAsTable="false" Tabulate="BuildDataTable" Class="@Class">
     @{

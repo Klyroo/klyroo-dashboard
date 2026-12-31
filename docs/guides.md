@@ -1013,6 +1013,8 @@ var shown = compare.DisplayIn(fr);          // Période précédente
 var options = compare.FilteredItemsIn(fr);  // Aucune comparaison, Période précédente, Année précédente
 ```
 
+`RelativeTime` is a `DashboardRelativeTimeTexts`: `JustNow`, `Yesterday`, and a function for the minutes, the hours and the days. Change one with `fr.RelativeTime with { JustNow = "à l'instant" }`, or start from the English words with `new DashboardRelativeTimeTexts()`.
+
 The words do not choose the separators: `Format(fr, 2.1, ...)` without a culture is `+2.1 pts`. See [Formatting and culture](concepts.md#formatting-and-culture) for what follows the culture and what does not.
 
 ## Test a dashboard

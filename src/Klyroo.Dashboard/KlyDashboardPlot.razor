@@ -4,7 +4,7 @@
 @inherits KlyDashboardBlockBase
 
 @* Any chart of Klyroo.Charts in the frame of a block: the card brings the loading, error and empty states, the table view, the CSV and the dialog, KlyPlot the drawing. *@
-<KlyDashboardCard Source="@Source" RenderKey="@CardRenderKey" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
+<KlyDashboardCard @attributes="AdditionalAttributes" Source="@Source" RenderKey="@CardRenderKey" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
                  IsEmpty="@(Ready && Data.IsEmpty == true)" Skeleton="@Skeleton" Menu="@Menu" Freshness="@Freshness" Tabulate="BuildDataTable" Class="@Class">
     @if (Definition is not null)
     {

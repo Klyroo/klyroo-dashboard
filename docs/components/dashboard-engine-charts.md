@@ -277,6 +277,7 @@ Any chart of Klyroo.Charts in the frame of a block: a ChartDefinition composed o
 
 | Name | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
+| `Brush` (`@bind-Brush`) | `ChartBrush` |  | What is selected, or null . Bind it ( @bind-Brush ) to use what the reader selects with the Brush of the Definition , for example as the dates of a filter of the DashboardController . |
 | `Card` | `bool` | `true` | Whether the block draws its own surface (border, background and shadow; only the background in a panels grid). Defaults to true . |
 | `Class` | `string` |  | Classes added to the root element, merged last so they win over the theme. |
 | `Definition` | `ChartDefinition` |  | The chart: any ChartDefinition of Klyroo.Charts. Keep it in a field and replace it when the data changes: the same instance is not laid out again when the page renders for another reason. The block shows its empty state when it is null , or when its marks have nothing to draw. |
@@ -290,6 +291,7 @@ Any chart of Klyroo.Charts in the frame of a block: a ChartDefinition composed o
 | `Span` | `int` | `8` | Width of the block in columns of the grid, clamped between 1 and the Columns of the enclosing KlyDashboardGrid (12 outside a grid). Defaults to 8. |
 | `Subtitle` | `string` |  | A secondary line under the title. |
 | `Title` | `string` |  | The heading of the block, and the name of the chart for a screen reader. |
+| `Viewport` (`@bind-Viewport`) | `ChartViewport` |  | The part of the chart to show, or null for all of it. Bind it ( @bind-Viewport ) to follow what the reader does with the Zoom of the Definition , or set it alone to choose where the chart opens. The table view and the CSV keep every value. |
 
 #### Events
 
