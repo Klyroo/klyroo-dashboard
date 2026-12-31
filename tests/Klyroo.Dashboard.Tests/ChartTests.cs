@@ -1,7 +1,7 @@
-using Klyroo.Charts;
 using System.Globalization;
 using AngleSharp.Dom;
 using Bunit;
+using Klyroo.Charts;
 using Klyroo.UI;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;

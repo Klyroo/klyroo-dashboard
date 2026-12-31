@@ -1,6 +1,6 @@
-using Klyroo.Charts;
 using System.Globalization;
 using Bunit;
+using Klyroo.Charts;
 using Klyroo.UI;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
