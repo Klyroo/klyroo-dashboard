@@ -204,8 +204,8 @@ internal sealed class DashboardFilterView
 
         if (_pillArea is not null)
         {
-            _display.Text = _filter.Display;
-            _pillArea.Description = $"{_filter.Label}: {_filter.Display}";
+            _display.Text = _filter.DisplayIn(_texts);
+            _pillArea.Description = $"{_filter.Label}: {_display.Text}";
             // The rows of a closed list are not on screen: they are built when it opens.
             if (_filter.Open) RebuildOptions();
             else _said = null;
@@ -329,7 +329,7 @@ internal sealed class DashboardFilterView
         _retry.Text = _texts.Retry;
         var status = error is not null ? null
             : _filter.Loading ? _texts.LoadingOptions
-            : _filter.FilteredItems.Count == 0 && (_filter.LoadItems is not null || _filter.Items.Count > 0) ? _texts.NoOptions
+            : _filter.FilteredItemsIn(_texts).Count == 0 && (_filter.LoadItems is not null || _filter.Items.Count > 0) ? _texts.NoOptions
             : null;
         DashboardParts.Show(_status, status);
         // Said once, not at each refresh of the page.
@@ -343,7 +343,7 @@ internal sealed class DashboardFilterView
         if (_options is null) return;
         ShowStatus();
         _options.Children.Clear();
-        foreach (var option in _filter.FilteredItems)
+        foreach (var option in _filter.FilteredItemsIn(_texts))
         {
             var selected = _filter.IsSelected(option.Value);
             var maxReached = _filter.Multiple && !selected && _filter.Max is { } max && _filter.Values.Count >= max;

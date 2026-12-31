@@ -14,6 +14,7 @@ Task-oriented recipes. They assume the setup from [Getting started](getting-star
 - [Plot values over time](#plot-values-over-time)
 - [Show the relation between two measures](#show-the-relation-between-two-measures)
 - [Mark a target, a range or a date on a chart](#mark-a-target-a-range-or-a-date-on-a-chart)
+- [Show a value against its target](#show-a-value-against-its-target)
 - [Show any chart of Klyroo.Charts](#show-any-chart-of-klyroocharts)
 - [Let users arrange the blocks](#let-users-arrange-the-blocks)
 - [Export a block to CSV](#export-a-block-to-csv)
@@ -446,6 +447,21 @@ Goal: a target line, the normal range as a band, and the day of a release.
 Give an index reference the position the axis uses: `Time` on a chart with `Times`, `X` with `XValues`, `Category` otherwise (it sits in the middle of that category). One whose position is not on the axis is left out. `Color` takes a Klyroo color name (`success`, `warning`, `chart-3`); neutral by default. The compact drawing and a donut have no value axis and draw no references.
 
 The native `KlyDashboardChart` of Klyroo.Dashboard.Maui has the same `Times`, `XValues`, `TimeGap`, `Sizes`, `References` and `IndexReferences`.
+
+## Show a value against its target
+
+Goal: show how far a number is from the one you aim for.
+
+```razor
+<KlyDashboardGrid>
+    <KlyDashboardGauge Title="Quota" Value="72" Target="90"
+                       Format="DashboardFormatPreset.Percent" Caption="of quota" Span="4" />
+    <KlyDashboardGauge Title="Orders shipped" Variant="DashboardGaugeVariant.Bar"
+                       Value="1_840" Max="2_500" Target="2_000" Span="4" />
+</KlyDashboardGrid>
+```
+
+`Target` is written under the gauge and marked on it: a notch across the ring, a line across the bar. The mark is at the place of the target between `Min` and `Max`; a target outside that range is marked at the nearest end, and its text still tells the real number. The native `KlyDashboardGauge` draws the same.
 
 ## Show any chart of Klyroo.Charts
 
@@ -920,13 +936,37 @@ builder.Services.AddKlyrooDashboard(o => o
 
 A text that holds a number or a name is a function (`RelativeMinutes`, `ClearFilter`, `Updated`), so a language chooses its own plural forms and word order. The sets become read-only the first time a component renders, and `Texts` then throws `InvalidOperationException`.
 
-The suffixes of the compact numbers are texts too: `CompactSuffixes` holds the ones of thousands, millions, billions and trillions, written right after the number (`12.5K` in English, `12,5 k` and `3,4 Md` in French, `12,5 Tsd.` in German, `4,2 млн` in Russian). Give a suffix its leading no-break space (`"\u00a0k"`) where the language sets one. Japanese and Chinese keep `K`, `M`, `B` and `T`: they group digits by ten thousand (万, 億), which a step of 1,000 cannot write. Outside a block, `DashboardFormat.FormatCompact(value, culture, DashboardLocales.Fr.CompactSuffixes)` and the `Format` overload that takes `compactSuffixes` write the same text.
+The suffixes of the compact numbers are texts too: `CompactSuffixes` holds the ones of thousands, millions, billions and trillions, written right after the number (`12.5K` in English, `12,5 k` and `3,4 Md` in French, `12,5 Tsd.` in German, `4,2 млн` in Russian). Give a suffix its leading no-break space (`"\u00a0k"`) where the language sets one. Japanese and Chinese keep `K`, `M`, `B` and `T`: they group digits by ten thousand (万, 億), which a step of 1,000 cannot write. Outside a block, `DashboardFormat.FormatCompact(value, culture, DashboardLocales.Fr.CompactSuffixes)` writes the same text. `Points` is the text of a difference in percentage points (`+2.1 pts`, `+2,1 PP` in German), given the number and its written form.
 
 ```csharp
 builder.Services.AddKlyrooDashboard(o => o.Texts("en", t => t with { CompactSuffixes = ["k", "M", "G", "T"] }));
 ```
 
-Text you pass to the blocks (titles, labels, filter options) is never translated. `DashboardFormat.FormatRelativeTime` is English unless you pass the words: `DashboardFormat.FormatRelativeTime(at, now, DashboardLocales.Fr.RelativeTime)`. The options `DashboardFilterControl` creates for a `Boolean` or `Comparison` filter (`Yes`, `No`, `No comparison`, ...) are built in `Klyroo.Dashboard.Core`, which has no locale: pass your own `items` to translate them.
+Text you pass to the blocks (titles, labels, filter options, the placeholder of a filter) is never translated. The placeholder is `All` unless you give one, so pass `placeholder: "Toutes"` for a filter shown in French.
+
+The options `DashboardFilterControl` creates for a `Boolean` or `Comparison` filter are texts of the set: `Yes`, `No`, `NoComparison`, `PreviousPeriod` and `PreviousYear`. The filter bar and the chips of a card write them in the locale; the values stay `true`, `false`, `none`, `previous` and `year`.
+
+`Klyroo.Dashboard.Core` has no locale, so outside a block you say which words to use. Without them these methods write English:
+
+```csharp
+using System.Globalization;
+
+var fr = DashboardLocales.Fr;
+var french = CultureInfo.GetCultureInfo("fr-FR");
+
+DashboardFormat.Format(2.1, DashboardFormatPreset.Points);                   // +2.1 pts
+DashboardFormat.Format(fr, 2.1, DashboardFormatPreset.Points, french);       // +2,1 pts
+DashboardFormat.Format(fr, 12_500, DashboardFormatPreset.Compact, french);   // 12,5 k
+DashboardFormat.FormatRelativeTime(at, now, fr.RelativeTime);                // il y a 5 min
+
+var compare = new DashboardFilterControl("compare", "Comparer", DashboardFilterKind.Comparison,
+    defaultValues: ["previous"]);
+var english = compare.Display;              // Previous period
+var shown = compare.DisplayIn(fr);          // Période précédente
+var options = compare.FilteredItemsIn(fr);  // Aucune comparaison, Période précédente, Année précédente
+```
+
+The words do not choose the separators: `Format(fr, 2.1, ...)` without a culture is `+2.1 pts`. See [Formatting and culture](concepts.md#formatting-and-culture) for what follows the culture and what does not.
 
 ## Test a dashboard
 

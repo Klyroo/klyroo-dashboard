@@ -469,7 +469,7 @@ public class KlyDashboardCard : Border
     {
         var active = Filters?.Where(f => f.Changed && f.Enabled).ToList() ?? [];
         _chips.IsVisible = active.Count > 0;
-        var key = string.Join('\u001f', active.Select(f => $"{f.Key}\u001e{f.Label}: {f.Display}"));
+        var key = string.Join('\u001f', active.Select(f => $"{f.Key}\u001e{f.Label}: {f.DisplayIn(texts)}"));
         if (key == _chipsKey) return;
         _chipsKey = key;
         _chips.Children.Clear();
@@ -480,7 +480,7 @@ public class KlyDashboardCard : Border
             chip.SetThemeColor(BackgroundColorProperty, KlyMauiTheme.BackgroundMuted);
             var row = new HorizontalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center };
             var text = DashboardParts.NewLabel(12, KlyMauiTheme.Text, FontAttributes.Bold, LineBreakMode.NoWrap);
-            text.Text = $"{filter.Label}: {filter.Display}";
+            text.Text = $"{filter.Label}: {filter.DisplayIn(texts)}";
             text.VerticalOptions = LayoutOptions.Center;
             var remove = new DashboardTapArea(new KlyIcon { Name = KlyIconNames.Close, Size = KlySize.Sm, IconColor = KlyMauiTheme.TextMuted, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center })
             {

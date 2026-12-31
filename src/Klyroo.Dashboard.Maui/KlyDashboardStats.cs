@@ -80,7 +80,7 @@ public class KlyDashboardStats : KlyDashboardCard
         figures.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         figures.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
         var value = DashboardParts.NewLabel(20, KlyMauiTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
-        value.Text = DashboardFormat.FormatWith(item.Value, item.Formatter, item.Format, FormatCulture, item.Currency, Texts.CompactSuffixes);
+        value.Text = DashboardFormat.FormatWith(item.Value, item.Formatter, item.Format, FormatCulture, item.Currency, Texts);
         value.VerticalOptions = LayoutOptions.Center;
         figures.Add(value, 0);
         if (item.Delta is { } delta && double.IsFinite(delta))

@@ -97,7 +97,18 @@ The controller and the resources raise their events on the thread that made the 
 
 ## Formatting and culture
 
-`DashboardFormat` is static. Its methods default to the invariant culture, not the current one, so `Format(1234.5)` is `1,234.5` everywhere unless you pass a culture. The blocks pass the format culture of Klyroo.UI (the user's regional culture when it matches the active locale), so numbers inside blocks follow the user. Labels such as Refresh, View as table, Retry and the relative times (`5 min ago`) are English only.
+Two things are chosen apart: the culture writes the numbers and the dates, the locale gives the words. What the user reads follows both. What a program reads follows neither.
+
+| | Numbers and dates | Words |
+| --- | --- | --- |
+| Blocks and filter bar, Blazor | Format culture of Klyroo.UI (the user's regional culture when it matches the active locale) | `DashboardTexts` of the locale |
+| Blocks and filter bar, native | `CultureInfo.CurrentCulture` | `DashboardTexts` of `CultureInfo.CurrentUICulture` |
+| `DashboardFormat.Format`, `FormatCompact`, `FormatRelativeTime` in your code | Invariant, unless you pass a culture | English, unless you pass texts |
+| `DashboardFormat.FormatInvariant`, `DashboardDataTable.Rows` and `Raw` | Always invariant, dates in ISO 8601 | None |
+| Values of a filter, in your code and in the URL | Always invariant (`1234.5`, `2026-03-02`, `true`, `previous`) | None |
+| Download CSV | Invariant digits, with a decimal comma and `;` between the cells where the culture uses them | Column headers of the locale |
+
+So `DashboardFormat.Format(1234.5)` is `1,234.5` on every machine, and never depends on the culture of the server. [Translate or change the built-in texts](guides.md#translate-or-change-the-built-in-texts) shows how to pass a culture and texts.
 
 The `Percent`, `Ratio` and `Delta` presets place the percent sign as the culture does, with a no-break space where the culture puts a space: `12.5%` in English and in the invariant culture, `12,5 %` in French and German, as the French texts of the blocks already write `60 %`.
 

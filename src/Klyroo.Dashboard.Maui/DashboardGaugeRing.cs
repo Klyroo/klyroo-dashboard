@@ -1,6 +1,6 @@
 namespace Klyroo.Dashboard.Maui;
 
-/// <summary>The ring of a <see cref="KlyDashboardGauge"/>: a track and an arc of <see cref="Share"/> of the circle from the top, clockwise, with a round cap.</summary>
+/// <summary>The ring of a <see cref="KlyDashboardGauge"/>: a track, an arc of <see cref="Share"/> of the circle from the top, clockwise, with a round cap, and a notch at <see cref="TargetShare"/> that stands out on both sides of the track.</summary>
 internal sealed class DashboardGaugeRing : ThemedGraphicsView
 {
     // The proportions of the web drawing: a box of 100 units, a circle of radius 42 and a stroke of 8.
@@ -8,7 +8,14 @@ internal sealed class DashboardGaugeRing : ThemedGraphicsView
     private const float Radius = 42;
     private const float StrokeWidth = 8;
 
+    // The notch of the target: it passes the stroke by 2 units on each side.
+    private const float NotchStart = 36;
+    private const float NotchEnd = 48;
+    private const float NotchWidth = 1.5f;
+    private const float NotchHalo = 4.5f;
+
     private double _share;
+    private double? _target;
 
     public DashboardGaugeRing()
     {
@@ -28,6 +35,26 @@ internal sealed class DashboardGaugeRing : ThemedGraphicsView
             _share = Math.Clamp(value, 0, 1);
             Invalidate();
         }
+    }
+
+    /// <summary>The position of the target on the circle, from 0 to 1, or <see langword="null"/> for no notch.</summary>
+    public double? TargetShare
+    {
+        get => _target;
+        set
+        {
+            _target = value;
+            Invalidate();
+        }
+    }
+
+    /// <summary>The two ends of the notch at <paramref name="share"/> of the circle, from the inner one, in a ring drawn at <paramref name="scale"/>.</summary>
+    public static (PointF Inner, PointF Outer) Notch(float centerX, float centerY, float scale, double share)
+    {
+        var angle = Math.Clamp(share, 0, 1) * 2 * Math.PI;
+        var (sin, cos) = ((float)Math.Sin(angle), (float)Math.Cos(angle));
+        return (new PointF(centerX + NotchStart * scale * sin, centerY - NotchStart * scale * cos),
+            new PointF(centerX + NotchEnd * scale * sin, centerY - NotchEnd * scale * cos));
     }
 
     /// <summary>The path of an arc: points every 2 degrees from the top, clockwise, so no angle convention of a platform is involved.</summary>
@@ -54,9 +81,24 @@ internal sealed class DashboardGaugeRing : ThemedGraphicsView
         canvas.StrokeSize = StrokeWidth * scale;
         canvas.StrokeColor = KlyMauiTheme.BackgroundMuted.Resolve();
         canvas.DrawCircle(centerX, centerY, Radius * scale);
-        if (_share <= 0) return;
-        canvas.StrokeColor = DashboardParts.PrimaryFill.Resolve();
         canvas.StrokeLineCap = LineCap.Round;
-        canvas.DrawPath(ArcPath(centerX, centerY, Radius * scale, _share));
+        if (_share > 0)
+        {
+            canvas.StrokeColor = DashboardParts.PrimaryFill.Resolve();
+            canvas.DrawPath(ArcPath(centerX, centerY, Radius * scale, _share));
+        }
+        if (_target is { } target)
+        {
+            var (inner, outer) = Notch(centerX, centerY, scale, target);
+            // The wider line in the color of the card sets the notch apart from the fill, which can be as light as it.
+            canvas.StrokeLineCap = LineCap.Butt;
+            canvas.StrokeSize = NotchHalo * scale;
+            canvas.StrokeColor = KlyMauiTheme.Background.Resolve();
+            canvas.DrawLine(inner, outer);
+            canvas.StrokeLineCap = LineCap.Round;
+            canvas.StrokeSize = NotchWidth * scale;
+            canvas.StrokeColor = KlyMauiTheme.TextHighlighted.Resolve();
+            canvas.DrawLine(inner, outer);
+        }
     }
 }

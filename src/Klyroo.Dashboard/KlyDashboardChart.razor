@@ -29,7 +29,7 @@
                         <div class="flex items-baseline gap-1.5" data-slot="dashboard-chart-total">
                             <span class="text-(--klyroo-text-muted)">@s.Label:</span>
                             <span class="font-bold tabular-nums text-(--klyroo-text-highlighted)">
-                                @DashboardFormat.FormatWith(totalVal, Formatter, Format, FormatCulture, Currency, Texts.CompactSuffixes)
+                                @DashboardFormat.FormatWith(totalVal, Formatter, Format, FormatCulture, Currency, Texts)
                             </span>
                         </div>
                     }
@@ -172,7 +172,7 @@
     }
 
     // A value of the chart, written by Formatter when there is one, else by Format.
-    private string FormatValue(double value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency, Texts.CompactSuffixes);
+    private string FormatValue(double value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency, Texts);
 
     private RenderFragment RenderChart(DashboardChartRows rows, IReadOnlyList<string> categories, IReadOnlyList<DashboardChartSeries> series) => __builder =>
     {

@@ -179,6 +179,7 @@ public sealed class LocalizationTests : BunitContext
                     Func<int, string> f => new[] { f(1), f(2), f(5), f(11), f(21) },
                     Func<string, string> f => new[] { f("Region") },
                     Func<string, string, string, string> f => new[] { f("1", "2", "3") },
+                    Func<double, string, string> f => new[] { f(1, "+1"), f(-2.5, "-2.5"), f(4, "+4") },
                     DashboardRelativeTimeTexts => ["ok"],
                     IReadOnlyList<string> list => list.Count == 4 ? list.ToArray() : throw new InvalidOperationException($"{code}.{property.Name} holds {list.Count} entries."),
                     _ => throw new InvalidOperationException($"{property.Name} has an unexpected type."),
@@ -192,6 +193,11 @@ public sealed class LocalizationTests : BunitContext
                 Assert.NotEqual(DashboardLocales.En.NoData, texts.NoData);
                 Assert.NotEqual(DashboardLocales.En.ColumnCategory, texts.ColumnCategory);
                 Assert.NotEqual(DashboardLocales.En.RelativeJustNow, texts.RelativeJustNow);
+                Assert.NotEqual(DashboardLocales.En.Yes, texts.Yes);
+                Assert.NotEqual(DashboardLocales.En.NoComparison, texts.NoComparison);
+                Assert.NotEqual(DashboardLocales.En.PreviousPeriod, texts.PreviousPeriod);
+                Assert.NotEqual(DashboardLocales.En.PreviousYear, texts.PreviousYear);
+                Assert.NotEqual(DashboardLocales.En.Points(4, "+4"), texts.Points(4, "+4"));
             }
         }
     }
@@ -209,6 +215,7 @@ public sealed class LocalizationTests : BunitContext
                     Func<int, string> f => new[] { f(1), f(5) },
                     Func<string, string> f => new[] { f("Region") },
                     Func<string, string, string, string> f => new[] { f("1", "2", "3") },
+                    Func<double, string, string> f => new[] { f(1, "+1"), f(4, "+4") },
                     IReadOnlyList<string> list => list.ToArray(),
                     _ => [],
                 };

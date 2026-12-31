@@ -226,7 +226,7 @@ public class KlyDashboardTable<TRow> : KlyDashboardCard
                 case DashboardTableColumnKind.Bar:
                     return BuildBarCell(column, number);
                 case DashboardTableColumnKind.Number:
-                    return DashboardTableView.Cell(DashboardFormat.FormatWith(number, column.Formatter, column.Format, FormatCulture, column.Currency, Texts.CompactSuffixes), numeric, KlyMauiTheme.Text, FontAttributes.None);
+                    return DashboardTableView.Cell(DashboardFormat.FormatWith(number, column.Formatter, column.Format, FormatCulture, column.Currency, Texts), numeric, KlyMauiTheme.Text, FontAttributes.None);
             }
         }
         return DashboardTableView.Cell(column.Display(row, FormatCulture) ?? DashboardFormat.MissingValue, numeric, KlyMauiTheme.Text, FontAttributes.None);
@@ -239,7 +239,7 @@ public class KlyDashboardTable<TRow> : KlyDashboardCard
         var (left, width) = DashboardBarGeometry.Segment(number, lo, hi);
         var cell = new HorizontalStackLayout { Spacing = 8, Padding = new Thickness(10, 6), HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center };
         var text = DashboardParts.NewLabel(12, KlyMauiTheme.Text, lineBreak: LineBreakMode.NoWrap);
-        text.Text = DashboardFormat.FormatWith(number, column.Formatter, column.Format, FormatCulture, column.Currency, Texts.CompactSuffixes);
+        text.Text = DashboardFormat.FormatWith(number, column.Formatter, column.Format, FormatCulture, column.Currency, Texts);
         text.VerticalOptions = LayoutOptions.Center;
         cell.Add(text);
         cell.Add(new DashboardBarView(6)

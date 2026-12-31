@@ -560,11 +560,11 @@ public sealed partial class DashboardFilterControl
     private IReadOnlyList<DashboardOption> _items;
     private bool _enabled = true;
 
-    /// <summary>The options a <see cref="DashboardFilterKind.Boolean"/> filter gets when it is created without items: <c>true</c> (Yes) and <c>false</c> (No).</summary>
+    /// <summary>The options a <see cref="DashboardFilterKind.Boolean"/> filter gets when it is created without items: <c>true</c> (Yes) and <c>false</c> (No). The labels are English; the filter bar writes <see cref="DashboardTexts.Yes"/> and <see cref="DashboardTexts.No"/> of the locale (<see cref="FilteredItemsIn"/>).</summary>
     public static IReadOnlyList<DashboardOption> BooleanOptions { get; } =
         [new("true", "Yes"), new("false", "No")];
 
-    /// <summary>The options a <see cref="DashboardFilterKind.Comparison"/> filter gets when it is created without items: <c>none</c>, <c>previous</c> and <c>year</c>, the names of the <see cref="DashboardComparisonMode"/> members in lowercase.</summary>
+    /// <summary>The options a <see cref="DashboardFilterKind.Comparison"/> filter gets when it is created without items: <c>none</c>, <c>previous</c> and <c>year</c>, the names of the <see cref="DashboardComparisonMode"/> members in lowercase. The labels are English; the filter bar writes the ones of <see cref="DashboardTexts"/> in the locale (<see cref="FilteredItemsIn"/>).</summary>
     public static IReadOnlyList<DashboardOption> ComparisonOptions { get; } =
         [new("none", "No comparison"), new("previous", "Previous period"), new("year", "Previous year")];
 
@@ -720,32 +720,67 @@ public sealed partial class DashboardFilterControl
         Enabled && !Headless && !_values.SequenceEqual(_defaultValues, StringComparer.Ordinal);
 
     /// <summary>The text of the filter pill: the placeholder when nothing is selected, <c>start – end</c> for a <see cref="DashboardFilterKind.DateRange"/> (with <c>…</c> for an open bound), the labels joined by commas for one or two values, otherwise the first label followed by the number of others (for example <c>EMEA +2</c>).</summary>
-    public string Display
+    public string Display => Show(null);
+
+    /// <summary><see cref="Display"/> with the options of <see cref="BooleanOptions"/> and <see cref="ComparisonOptions"/> in the words of <paramref name="texts"/> (<c>Oui</c>, <c>Période précédente</c>), as the filter bar shows it. The options you gave keep their label, and the placeholder is yours too.</summary>
+    /// <param name="texts">The words, for example a set of <see cref="DashboardLocales.Tables"/>.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="texts"/> is <see langword="null"/>.</exception>
+    public string DisplayIn(DashboardTexts texts)
     {
-        get
+        ArgumentNullException.ThrowIfNull(texts);
+        return Show(texts);
+    }
+
+    private string Show(DashboardTexts? texts)
+    {
+        var current = Values;
+        if (current.Count == 0) return Placeholder;
+        if (Kind == DashboardFilterKind.DateRange)
         {
-            var current = Values;
-            if (current.Count == 0) return Placeholder;
-            if (Kind == DashboardFilterKind.DateRange)
-            {
-                var start = current[0];
-                var end = current.Count > 1 ? current[1] : "";
-                if (string.IsNullOrEmpty(start) && string.IsNullOrEmpty(end)) return Placeholder;
-                return $"{(string.IsNullOrEmpty(start) ? "…" : start)} – {(string.IsNullOrEmpty(end) ? "…" : end)}";
-            }
-            var labels = current
-                .Select(v => LabelOf(v) ?? v)
-                .ToList();
-            if (labels.Count <= 2) return string.Join(", ", labels);
-            return $"{labels[0]} +{labels.Count - 1}";
+            var start = current[0];
+            var end = current.Count > 1 ? current[1] : "";
+            if (string.IsNullOrEmpty(start) && string.IsNullOrEmpty(end)) return Placeholder;
+            return $"{(string.IsNullOrEmpty(start) ? "…" : start)} – {(string.IsNullOrEmpty(end) ? "…" : end)}";
         }
+        var labels = current
+            .Select(v => LabelOf(v, texts) ?? v)
+            .ToList();
+        if (labels.Count <= 2) return string.Join(", ", labels);
+        return $"{labels[0]} +{labels.Count - 1}";
     }
 
     /// <summary>The options whose label contains <see cref="Search"/>, ignoring case; all options when the search is blank, or when <see cref="LoadItems"/> has already searched.</summary>
-    public IReadOnlyList<DashboardOption> FilteredItems =>
+    public IReadOnlyList<DashboardOption> FilteredItems => Matching(Items);
+
+    /// <summary><see cref="FilteredItems"/> with the options of <see cref="BooleanOptions"/> and <see cref="ComparisonOptions"/> in the words of <paramref name="texts"/>, as the menu of the filter bar lists them. <see cref="Search"/> then looks in those words. The options you gave keep their label.</summary>
+    /// <param name="texts">The words, for example a set of <see cref="DashboardLocales.Tables"/>.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="texts"/> is <see langword="null"/>.</exception>
+    public IReadOnlyList<DashboardOption> FilteredItemsIn(DashboardTexts texts)
+    {
+        ArgumentNullException.ThrowIfNull(texts);
+        return Matching(Items.Any(i => BuiltInLabel(i, texts) is not null)
+            ? Items.Select(i => BuiltInLabel(i, texts) is { } label ? i with { Label = label } : i).ToList()
+            : Items);
+    }
+
+    private IReadOnlyList<DashboardOption> Matching(IReadOnlyList<DashboardOption> items) =>
         LoadItems is not null || string.IsNullOrWhiteSpace(Search)
-            ? Items
-            : Items.Where(i => i.Label.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+            ? items
+            : items.Where(i => i.Label.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+
+    // The label of an option of this library in the given words, or null for an option of the app, even one with the same value and the same label.
+    private static string? BuiltInLabel(DashboardOption option, DashboardTexts texts)
+    {
+        if (!BooleanOptions.Any(o => ReferenceEquals(o, option)) && !ComparisonOptions.Any(o => ReferenceEquals(o, option))) return null;
+        return option.Value switch
+        {
+            "true" => texts.Yes,
+            "false" => texts.No,
+            "none" => texts.NoComparison,
+            "previous" => texts.PreviousPeriod,
+            _ => texts.PreviousYear,
+        };
+    }
 
     /// <summary>Whether <paramref name="value"/> is selected.</summary>
     /// <param name="value">The option value to look for (ordinal comparison).</param>
@@ -1242,7 +1277,10 @@ public sealed record DashboardRelativeTimeTexts
     public Func<int, string> DaysAgo { get; init; } = n => $"{n} days ago";
 }
 
-/// <summary>Number, delta, relative-time, comparison-range and CSV helpers. Numbers use the invariant culture unless you pass one; the components pass the format culture of Klyroo.UI.</summary>
+/// <summary>
+/// Number, delta, relative-time, comparison-range and CSV helpers. Numbers use the invariant culture and the words are English unless you pass others, so a result never depends on the machine; the components pass
+/// the format culture of Klyroo.UI (the current culture in .NET MAUI) and the <see cref="DashboardTexts"/> of the locale. <see cref="FormatInvariant"/> is always invariant.
+/// </summary>
 public static class DashboardFormat
 {
     /// <summary>The placeholder shown for a missing, <c>NaN</c> or infinite number: an em dash.</summary>
@@ -1276,6 +1314,31 @@ public static class DashboardFormat
     public static string Format(double? value, DashboardFormatPreset preset, CultureInfo? culture, string? currency, IReadOnlyList<string>? compactSuffixes)
     {
         if (compactSuffixes is not null) CheckSuffixes(compactSuffixes);
+        return Write(value, preset, culture, currency, compactSuffixes ?? DefaultCompactSuffixes, EnglishPoints);
+    }
+
+    /// <summary>
+    /// Formats a number with a preset and the words of a set of texts, as the blocks do: the suffixes of <see cref="DashboardTexts.CompactSuffixes"/> and the points of <see cref="DashboardTexts.Points"/>
+    /// (<c>DashboardFormat.Format(DashboardLocales.Fr, 2.1, DashboardFormatPreset.Points, CultureInfo.GetCultureInfo("fr-FR"))</c> gives <c>+2,1 pts</c>). The texts do not choose the separators: give the culture too.
+    /// A <see langword="null"/>, <c>NaN</c> or infinite value gives <see cref="MissingValue"/>.
+    /// </summary>
+    /// <param name="texts">The words, for example a set of <see cref="DashboardLocales.Tables"/>.</param>
+    /// <param name="value">The number to format.</param>
+    /// <param name="preset">The format to apply.</param>
+    /// <param name="culture">The culture for separators, and for the place of the currency symbol. The invariant culture when <see langword="null"/>, not the current culture.</param>
+    /// <param name="currency">The ISO 4217 code of the currency of the <see cref="DashboardFormatPreset.Currency"/> preset; the other presets ignore it. When <see langword="null"/>, the currency of <paramref name="culture"/>.</param>
+    /// <returns>The formatted text.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="texts"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><see cref="DashboardTexts.CompactSuffixes"/> does not hold four suffixes.</exception>
+    public static string Format(DashboardTexts texts, double? value, DashboardFormatPreset preset = DashboardFormatPreset.Number, CultureInfo? culture = null, string? currency = null)
+    {
+        ArgumentNullException.ThrowIfNull(texts);
+        CheckSuffixes(texts.CompactSuffixes);
+        return Write(value, preset, culture, currency, texts.CompactSuffixes, texts.Points);
+    }
+
+    private static string Write(double? value, DashboardFormatPreset preset, CultureInfo? culture, string? currency, IReadOnlyList<string> suffixes, Func<double, string, string> points)
+    {
         if (value is null || double.IsNaN(value.Value) || double.IsInfinity(value.Value))
         {
             return MissingValue;
@@ -1300,17 +1363,19 @@ public static class DashboardFormat
         {
             DashboardFormatPreset.Integer => Math.Round(v).ToString("#,0", c),
             DashboardFormatPreset.Decimal => v.ToString("#,0.#", c),
-            DashboardFormatPreset.Compact => Compact(v, c, compactSuffixes ?? DefaultCompactSuffixes),
+            DashboardFormatPreset.Compact => Compact(v, c, suffixes),
             DashboardFormatPreset.Percent => FormatPercent(v, c, signed: false),
             DashboardFormatPreset.Ratio => FormatPercent(v * 100.0, c, signed: false),
             DashboardFormatPreset.Delta => FormatPercent(v, c, signed: true),
-            DashboardFormatPreset.Points => (v > 0 ? "+" : "") + v.ToString("0.#", c) + (Math.Abs(Math.Abs(v) - 1.0) < 0.0001 ? " pt" : " pts"),
+            DashboardFormatPreset.Points => points(v, (v > 0 ? "+" : "") + v.ToString("0.#", c)),
             DashboardFormatPreset.Signed => (v > 0 ? "+" : "") + v.ToString("#,0.#", c),
-            _ => Math.Abs(v) >= 10_000 ? Compact(v, c, compactSuffixes ?? DefaultCompactSuffixes) : v.ToString("#,0.#", c),
+            _ => Math.Abs(v) >= 10_000 ? Compact(v, c, suffixes) : v.ToString("#,0.#", c),
         };
     }
 
     private static readonly string[] DefaultCompactSuffixes = ["K", "M", "B", "T"];
+
+    internal static string EnglishPoints(double value, string number) => number + (Math.Abs(Math.Abs(value) - 1.0) < 0.0001 ? " pt" : " pts");
 
     private static void CheckSuffixes(IReadOnlyList<string> suffixes)
     {
@@ -1490,10 +1555,10 @@ public static class DashboardFormat
     }
 
     // The text of a number of a block: the formatter of the block when it has one, else the preset. A missing value is the placeholder.
-    internal static string FormatWith(double? value, Func<double, string>? formatter, DashboardFormatPreset preset, CultureInfo culture, string? currency, IReadOnlyList<string>? compactSuffixes)
+    internal static string FormatWith(double? value, Func<double, string>? formatter, DashboardFormatPreset preset, CultureInfo culture, string? currency, DashboardTexts texts)
     {
         if (value is not { } v || !double.IsFinite(v)) return MissingValue;
-        return formatter is not null ? formatter(v) : Format(v, preset, culture, currency, compactSuffixes);
+        return formatter is not null ? formatter(v) : Format(texts, v, preset, culture, currency);
     }
 
     // Whether the value is written as zero once rounded to that many decimals.
@@ -2044,7 +2109,7 @@ public enum DashboardGridVariant
 /// <summary>The drawing of a <c>KlyDashboardGauge</c>.</summary>
 public enum DashboardGaugeVariant
 {
-    /// <summary>A circular gauge with the value in the middle.</summary>
+    /// <summary>A circular gauge with the value in the middle and a notch at the target.</summary>
     Ring,
     /// <summary>A horizontal meter with the value above it, the minimum and maximum under it and a marker at the target.</summary>
     Bar,

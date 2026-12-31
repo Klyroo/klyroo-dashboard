@@ -502,6 +502,23 @@ public class DashboardBlocksTests
     }
 
     [Fact]
+    public void The_ring_has_a_notch_across_the_track_at_the_target()
+    {
+        var gauge = new KlyDashboardGauge { Value = 30, Min = 0, Max = 200, Target = 50 };
+        Assert.Equal(0.25, All<DashboardGaugeRing>(gauge).Single().TargetShare);
+        gauge.Target = null;
+        Assert.Null(All<DashboardGaugeRing>(gauge).Single().TargetShare);
+
+        // A quarter of the circle from the top, clockwise, is the right side; the notch passes the stroke (38 to 46) on both sides.
+        var (inner, outer) = DashboardGaugeRing.Notch(50, 50, 1, 0.25);
+        Assert.Equal((86, 50), (Math.Round(inner.X, 3), Math.Round(inner.Y, 3)));
+        Assert.Equal((98, 50), (Math.Round(outer.X, 3), Math.Round(outer.Y, 3)));
+        (inner, outer) = DashboardGaugeRing.Notch(70, 70, 1.4f, 0);
+        Assert.Equal((70, 19.6), (Math.Round(inner.X, 3), Math.Round(inner.Y, 3)));
+        Assert.Equal((70, 2.8), (Math.Round(outer.X, 3), Math.Round(outer.Y, 3)));
+    }
+
+    [Fact]
     public void The_bar_shows_the_scale_and_a_marker_at_the_target()
     {
         Invariant();

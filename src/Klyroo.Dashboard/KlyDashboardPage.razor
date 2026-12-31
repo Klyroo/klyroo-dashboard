@@ -144,7 +144,7 @@
                                                     aria-expanded="@(filter.Open ? "true" : "false")"
                                                     data-slot="dashboard-filter-pill">
                                                 <span class="text-(--klyroo-text-muted)">@filter.Label:</span>
-                                                <span class="font-semibold" data-slot="dashboard-filter-display">@filter.Display</span>
+                                                <span class="font-semibold" data-slot="dashboard-filter-display">@filter.DisplayIn(Texts)</span>
                                             </button>
                                         </ChildContent>
                                         <Content>
@@ -201,7 +201,7 @@
                                                          aria-busy="@(filter.Loading ? "true" : null)"
                                                          aria-multiselectable="@(filter.Multiple ? "true" : null)"
                                                          @onkeydown="@(e => OnFilterOptionKeyDown(filter, e))">
-                                                        @foreach (var (opt, index) in filter.FilteredItems.Select((o, i) => (o, i)))
+                                                        @foreach (var (opt, index) in filter.FilteredItemsIn(Texts).Select((o, i) => (o, i)))
                                                         {
                                                             var selected = filter.IsSelected(opt.Value);
                                                             var maxReached = IsOptionBlocked(filter, opt);
@@ -374,7 +374,7 @@
 
     // What the menu says when it has no option to show, or not yet those of the search. The error has its own place.
     private string? StatusOf(DashboardFilterControl filter) =>
-        filter.LoadError is not null ? null : filter.Loading ? Texts.LoadingOptions : filter.FilteredItems.Count == 0 ? Texts.NoOptions : null;
+        filter.LoadError is not null ? null : filter.Loading ? Texts.LoadingOptions : filter.FilteredItemsIn(Texts).Count == 0 ? Texts.NoOptions : null;
 
     // A static render cannot navigate; the URL is only written once the page is interactive. The replacement keeps one history entry
     // for the page however many filters the user changes, and a URL that already holds the state is left alone.
@@ -435,8 +435,8 @@
         option.Disabled || (filter.Multiple && !filter.IsSelected(option.Value) && filter.Max is { } max && filter.Values.Count >= max);
 
     // The positions of the options the arrow keys can reach: the enabled ones.
-    private static List<int> ReachableOptions(DashboardFilterControl filter) =>
-        filter.FilteredItems.Select((o, i) => (o, i)).Where(x => !IsOptionBlocked(filter, x.o)).Select(x => x.i).ToList();
+    private List<int> ReachableOptions(DashboardFilterControl filter) =>
+        filter.FilteredItemsIn(Texts).Select((o, i) => (o, i)).Where(x => !IsOptionBlocked(filter, x.o)).Select(x => x.i).ToList();
 
     // Down and Up move to the next and previous option, wrapping around; Home and End to the first and last.
     private Task OnFilterOptionKeyDown(DashboardFilterControl filter, KeyboardEventArgs e)

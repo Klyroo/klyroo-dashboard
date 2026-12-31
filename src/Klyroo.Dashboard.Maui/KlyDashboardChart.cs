@@ -169,7 +169,7 @@ public class KlyDashboardChart : KlyDashboardCard
     private static double? ValueOrNull(DashboardChartSeries series, int index) => index < series.Values.Count && double.IsFinite(series.Values[index]) ? series.Values[index] : null;
 
     // A value of the chart, written by Formatter when there is one, else by Format.
-    private string FormatValue(double value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency, Texts.CompactSuffixes);
+    private string FormatValue(double value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency, Texts);
 
     /// <inheritdoc />
     protected override void OnRefreshing()
@@ -384,7 +384,7 @@ public class KlyDashboardChart : KlyDashboardCard
             var name = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
             name.Text = $"{s.Label}:";
             var value = DashboardParts.NewLabel(12, KlyMauiTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
-            value.Text = DashboardFormat.FormatWith(total, Formatter, Format, FormatCulture, Currency, Texts.CompactSuffixes);
+            value.Text = DashboardFormat.FormatWith(total, Formatter, Format, FormatCulture, Currency, Texts);
             item.Add(name);
             item.Add(value);
             row.Add(item);

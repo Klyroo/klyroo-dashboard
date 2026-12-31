@@ -242,7 +242,7 @@ public class KlyDashboardStat : KlyDashboardCard
     }
 
     // A value of the block, written by Formatter when there is one, else by Format.
-    private string FormatValue(double? value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency, Texts.CompactSuffixes);
+    private string FormatValue(double? value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency, Texts);
 
     private string ChangeLabel(DashboardTexts texts) => EffectiveDeltaFormat switch
     {

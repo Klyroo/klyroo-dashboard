@@ -233,7 +233,7 @@
                 var (lo, hi) = ColumnScale(col.Key);
                 var (left, width) = DashboardBarGeometry.Segment(num, lo, hi);
                 return @<div class="inline-flex items-center justify-end gap-2">
-                    <span>@DashboardFormat.FormatWith(num, col.Formatter, col.Format, FormatCulture, col.Currency, Texts.CompactSuffixes)</span>
+                    <span>@DashboardFormat.FormatWith(num, col.Formatter, col.Format, FormatCulture, col.Currency, Texts)</span>
                     <span class="relative inline-block h-1.5 w-16 overflow-hidden rounded-full bg-(--klyroo-bg-muted)">
                         <span class="absolute inset-y-0 rounded-full bg-(--klyroo-primary)" style="@($"left:{DashboardBarGeometry.Percent(left)}%;width:{DashboardBarGeometry.Percent(width)}%")"></span>
                         @if (lo < 0)
@@ -245,7 +245,7 @@
             }
             if (col.Kind == DashboardTableColumnKind.Number)
             {
-                return @<span>@DashboardFormat.FormatWith(num, col.Formatter, col.Format, FormatCulture, col.Currency, Texts.CompactSuffixes)</span>;
+                return @<span>@DashboardFormat.FormatWith(num, col.Formatter, col.Format, FormatCulture, col.Currency, Texts)</span>;
             }
         }
         return @<span>@col.Display(row, FormatCulture)</span>;

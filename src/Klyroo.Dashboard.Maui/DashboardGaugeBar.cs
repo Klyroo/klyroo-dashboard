@@ -49,6 +49,9 @@ internal sealed class DashboardGaugeBar : ThemedGraphicsView
         }
         if (_target is { } target)
         {
+            // The gap in the color of the card sets the marker apart from the fill, which can be as light as it.
+            canvas.FillColor = KlyMauiTheme.Background.Resolve();
+            canvas.FillRectangle((float)(dirtyRect.Width * target) - 3, 0, 6, dirtyRect.Height);
             canvas.FillColor = KlyMauiTheme.TextHighlighted.Resolve();
             canvas.FillRoundedRectangle((float)(dirtyRect.Width * target) - 1, 0, 2, dirtyRect.Height, 1);
         }

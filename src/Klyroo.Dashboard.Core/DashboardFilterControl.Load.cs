@@ -158,7 +158,11 @@ public sealed partial class DashboardFilterControl
         if (LoadItems is not null && _items.FirstOrDefault(i => i.Value == value) is { } option) _labels[value] = option.Label;
     }
 
-    private string? LabelOf(string value) => _items.FirstOrDefault(i => i.Value == value)?.Label ?? _labels.GetValueOrDefault(value);
+    private string? LabelOf(string value, DashboardTexts? texts = null)
+    {
+        if (_items.FirstOrDefault(i => i.Value == value) is not { } option) return _labels.GetValueOrDefault(value);
+        return (texts is null ? null : BuiltInLabel(option, texts)) ?? option.Label;
+    }
 
     private static void Cancel(CancellationTokenSource? load)
     {
