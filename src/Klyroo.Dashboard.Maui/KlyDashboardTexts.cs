@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using Klyroo.Charts;
 
 namespace Klyroo.Dashboard.Maui;
 
@@ -21,6 +22,44 @@ public static class KlyDashboardTexts
     {
         culture ??= CultureInfo.CurrentUICulture;
         return Resolved.GetOrAdd(culture.Name, static (_, c) => Compute(c), culture);
+    }
+
+    /// <summary>
+    /// The words a chart of Klyroo.Charts writes by itself, for a culture: the ones of Klyroo.UI and of <see cref="Resolve"/>. <see cref="KlyDashboardPlot"/> uses them. The words of the zoom, the
+    /// selection, the panels and the second axis are not in those sets and stay in English: give them with <c>KlyDashboardTexts.ResolveChart() with { ZoomIn = "Zoomer" }</c>.
+    /// </summary>
+    /// <param name="culture">The culture. The UI culture of the current thread when <see langword="null"/>.</param>
+    /// <returns>The words, with the changes made by <see cref="Configure"/>.</returns>
+    public static ChartTexts ResolveChart(CultureInfo? culture = null)
+    {
+        culture ??= CultureInfo.CurrentUICulture;
+        var texts = Resolve(culture);
+        var m = KlyLocales.Resolve(culture).Messages;
+        return new()
+        {
+            Line = m.ChartLine,
+            Area = m.ChartArea,
+            Bar = m.ChartBar,
+            BarHorizontal = m.ChartBarHorizontal,
+            Scatter = m.ChartScatter,
+            Donut = m.ChartDonut,
+            Summary = m.ChartSummary,
+            SummaryDonut = m.ChartSummaryDonut,
+            Range = m.ChartRange,
+            Slice = m.ChartSlice,
+            References = m.ChartReferences,
+            ReferenceLine = m.ChartReferenceLine,
+            ReferenceBand = m.ChartReferenceBand,
+            Legend = m.ChartLegend,
+            Table = m.ChartTable,
+            Category = texts.ColumnCategory,
+            Value = texts.ColumnValue,
+            NoData = texts.NoData,
+            MoveLeft = texts.MoveLeft,
+            MoveRight = texts.MoveRight,
+            MoveUp = texts.MoveUp,
+            MoveDown = texts.MoveDown,
+        };
     }
 
     /// <summary>

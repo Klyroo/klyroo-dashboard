@@ -10,6 +10,7 @@ public sealed class EnumParameterTests : BunitContext
     public EnumParameterTests()
     {
         Services.AddKlyrooDashboard();
+        SetRendererInfo(new Microsoft.AspNetCore.Components.RendererInfo("Server", true));
     }
 
     [Fact]

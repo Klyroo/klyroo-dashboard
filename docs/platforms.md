@@ -16,7 +16,7 @@ The components use plain `@onclick` handlers, so there is no browser-only code p
 
 - `_content/Klyroo.Dashboard/klyroo-dashboard.js` is a small ES module. Its `downloadText` saves a file: it is imported on demand (`import()` through JS interop) the first time the user clicks Download CSV and `KlyDashboardCard.OnCsvExported` has no handler. Nothing is loaded before that click, and a handler replaces it (see [.NET MAUI Blazor Hybrid](#net-maui-blazor-hybrid)). Its `attachGrid` is imported by a `KlyDashboardGrid` with a `Layout` or `Editable`, once the grid renders interactively: it measures the grid for the breakpoints and turns a drag into cells, and `detachGrid` removes its listeners when the grid is disposed. The keyboard and the step buttons of an editable grid are plain handlers and need no script.
 - The copy button of `KlyDashboardDetails` calls `navigator.clipboard.writeText` through JS interop. It does nothing outside an interactive render mode.
-- The chart tooltip with its arrow-key exploration (`KlyChart`) and the Expand dialog (`KlyModal`) are custom elements of Klyroo.UI, loaded with the Klyroo.UI script that `<KlyApp>` adds. The chart tooltip works in static rendering too, since it runs in the browser; opening the Expand dialog is a click handler, so it needs an interactive render mode.
+- The chart tooltip with its arrow-key exploration is a custom element of Klyroo.Charts, whose module Blazor loads by itself, and the Expand dialog (`KlyModal`) one of Klyroo.UI, loaded with the script that `<KlyApp>` adds. The chart tooltip works in static rendering too, since it runs in the browser; opening the Expand dialog is a click handler, so it needs an interactive render mode.
 
 | Render mode | Blocks render | Interaction (tabs, filters, refresh, Retry, sort, menu) |
 | :--- | :--- | :--- |
@@ -72,7 +72,7 @@ dotnet publish -c Release -p:PublishAot=true
 
 ## Known limitations
 
-- The block texts follow the Klyroo.UI locale. Only English, French and German are reviewed. `Klyroo.Dashboard.Core` has no locale, so the default options of `Boolean` and `Comparison` filters and `DashboardFormat.FormatRelativeTime` without `DashboardRelativeTimeTexts` stay English.
-- The chart block has the features of `KlyChart` but no zoom, and a donut shows a single series.
-- The editable layout of `KlyDashboardGrid` (`Layout`, `Editable`, `KlyDashboardGridItem`) moves blocks with the arrow keys in Blazor only: the native grid of Klyroo.Dashboard.Maui has the drag and the step buttons. In both, a reflowed layout at a narrow breakpoint is shown read-only. See the [FAQ](faq.md#known-limitations) for what the compact drawing of bar-and-line charts lacks.
+- The block texts follow the Klyroo.UI locale. Only English, French and German are reviewed. `Klyroo.Dashboard.Core` has no locale, so `DashboardFormat` and `DashboardFilterControl.Display` write English in your own code unless you pass texts.
+- `KlyDashboardChart` has no zoom, and a donut shows a single series. `KlyDashboardPlot` zooms.
+- The editable layout of `KlyDashboardGrid` (`Layout`, `Editable`, `KlyDashboardGridItem`) moves blocks with the arrow keys in Blazor only: the native grid of Klyroo.Dashboard.Maui has the drag and the step buttons. In both, a reflowed layout at a narrow breakpoint is shown read-only.
 - More in the [FAQ](faq.md#known-limitations).

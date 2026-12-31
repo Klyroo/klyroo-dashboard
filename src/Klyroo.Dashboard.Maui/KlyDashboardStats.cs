@@ -66,7 +66,7 @@ public class KlyDashboardStats : KlyDashboardCard
         var head = new Grid { ColumnSpacing = 8 };
         head.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         head.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-        var label = DashboardParts.NewLabel(12, KlyTheme.TextMuted, FontAttributes.Bold);
+        var label = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted, FontAttributes.Bold);
         label.Text = item.Label;
         label.VerticalOptions = LayoutOptions.Center;
         head.Add(label, 0);
@@ -79,8 +79,8 @@ public class KlyDashboardStats : KlyDashboardCard
         var figures = new Grid { ColumnSpacing = 8 };
         figures.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         figures.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-        var value = DashboardParts.NewLabel(20, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
-        value.Text = DashboardFormat.FormatWith(item.Value, item.Formatter, item.Format, FormatCulture, item.Currency, Texts.CompactSuffixes);
+        var value = DashboardParts.NewLabel(20, KlyMauiTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
+        value.Text = DashboardFormat.FormatWith(item.Value, item.Formatter, item.Format, FormatCulture, item.Currency, Texts);
         value.VerticalOptions = LayoutOptions.Center;
         figures.Add(value, 0);
         if (item.Delta is { } delta && double.IsFinite(delta))
@@ -96,16 +96,16 @@ public class KlyDashboardStats : KlyDashboardCard
         if (item.Progress is { } progress && !double.IsNaN(progress)) stack.Add(DashboardParts.ProgressBar(Math.Clamp(progress, 0, 100), 6, DashboardParts.PrimaryFill));
         if (!string.IsNullOrEmpty(item.Caption))
         {
-            var caption = DashboardParts.NewLabel(12, KlyTheme.TextMuted);
+            var caption = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted);
             caption.Text = item.Caption;
             stack.Add(caption);
         }
 
         if (Variant != DashboardStatsVariant.Tiles) return stack;
         var tile = new Border { StrokeThickness = 1, Padding = new Thickness(12), Content = stack };
-        tile.SetRadius(KlyTheme.RadiusOf(1));
-        tile.SetStroke(KlyTheme.Border);
-        tile.SetThemeColor(BackgroundColorProperty, KlyTheme.BackgroundMuted);
+        tile.SetRadius(KlyMauiTheme.RadiusOf(1));
+        tile.SetStroke(KlyMauiTheme.Border);
+        tile.SetThemeColor(BackgroundColorProperty, KlyMauiTheme.BackgroundMuted);
         return tile;
     }
 

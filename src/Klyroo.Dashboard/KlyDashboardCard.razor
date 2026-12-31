@@ -23,8 +23,9 @@
         @* Header *@
         @if (!string.IsNullOrEmpty(Title) || !string.IsNullOrEmpty(Subtitle) || HeaderRight is not null || EffectiveMenu)
         {
-            <header class="flex items-start justify-between gap-2 px-4 pt-4" data-slot="dashboard-card-header">
-                <div class="flex min-w-0 flex-col gap-0.5">
+            <header class="flex flex-wrap items-start justify-between gap-2 px-4 pt-4" data-slot="dashboard-card-header">
+                @* With less room than this for the title, the tools go under it. *@
+                <div class="flex min-w-0 flex-1 basis-40 flex-col gap-0.5">
                     @if (!string.IsNullOrEmpty(Title))
                     {
                         <h3 class="m-0 truncate text-sm font-semibold text-(--klyroo-text-highlighted)" data-slot="dashboard-card-title">@Title</h3>
@@ -89,7 +90,7 @@
                     {
                         <span class="inline-flex items-center gap-1 rounded-full bg-(--klyroo-bg-muted) px-2.5 py-0.5 text-xs font-medium text-(--klyroo-text)"
                               data-slot="dashboard-card-chip">
-                            <span>@f.Label: @f.Display</span>
+                            <span>@f.Label: @f.DisplayIn(Texts)</span>
                             <button type="button"
                                     class="inline-flex size-4 items-center justify-center rounded-full text-(--klyroo-text-muted) hover:text-(--klyroo-text)"
                                     aria-label="@Texts.RemoveFilter(f.Label)"
@@ -315,7 +316,7 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-(--klyroo-border)">
-                            @foreach (var row in table.Rows)
+                            @foreach (var row in table.Display)
                             {
                                 <tr>
                                     @foreach (var col in table.Columns)

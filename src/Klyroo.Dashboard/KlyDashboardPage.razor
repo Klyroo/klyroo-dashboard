@@ -144,11 +144,11 @@
                                                     aria-expanded="@(filter.Open ? "true" : "false")"
                                                     data-slot="dashboard-filter-pill">
                                                 <span class="text-(--klyroo-text-muted)">@filter.Label:</span>
-                                                <span class="font-semibold" data-slot="dashboard-filter-display">@filter.Display</span>
+                                                <span class="font-semibold" data-slot="dashboard-filter-display">@filter.DisplayIn(Texts)</span>
                                             </button>
                                         </ChildContent>
                                         <Content>
-                                            @if (filter.Items.Count > 0 || filter.Presets.Count > 0)
+                                            @if (filter.Items.Count > 0 || filter.Presets.Count > 0 || filter.LoadItems is not null)
                                             {
                                                 <div class="flex flex-col gap-1.5"
                                                      data-slot="dashboard-filter-menu">
@@ -172,12 +172,36 @@
                                                             }
                                                         </div>
                                                     }
+                                                    @if (filter.LoadError is { } loadError)
+                                                    {
+                                                        <div class="flex flex-col items-start gap-1 px-2 py-1.5 text-xs" role="alert" data-slot="dashboard-filter-error">
+                                                            <p class="m-0 font-semibold text-(--klyroo-error-text)">@Texts.OptionsError</p>
+                                                            <p class="m-0 text-(--klyroo-text-muted)">@loadError</p>
+                                                            <button type="button"
+                                                                    class="inline-flex h-7 items-center rounded-(--klyroo-radius) px-2 text-xs font-medium text-(--klyroo-text-muted) hover:bg-(--klyroo-bg-muted) hover:text-(--klyroo-text)"
+                                                                    data-slot="dashboard-filter-retry"
+                                                                    @onclick="filter.ReloadItemsAsync">
+                                                                @Texts.Retry
+                                                            </button>
+                                                        </div>
+                                                    }
+                                                    @if (filter.LoadItems is not null || filter.Items.Count > 0)
+                                                    {
+                                                        @* Always there, so that a screen reader hears the text that comes in it. *@
+                                                        <div role="status" class="text-xs text-(--klyroo-text-muted)" data-slot="dashboard-filter-status">
+                                                            @if (StatusOf(filter) is { } status)
+                                                            {
+                                                                <p class="m-0 px-2 py-1.5">@status</p>
+                                                            }
+                                                        </div>
+                                                    }
                                                     <div class="flex max-h-52 flex-col gap-0.5 overflow-y-auto"
                                                          role="listbox"
                                                          aria-label="@filter.Label"
+                                                         aria-busy="@(filter.Loading ? "true" : null)"
                                                          aria-multiselectable="@(filter.Multiple ? "true" : null)"
                                                          @onkeydown="@(e => OnFilterOptionKeyDown(filter, e))">
-                                                        @foreach (var (opt, index) in filter.FilteredItems.Select((o, i) => (o, i)))
+                                                        @foreach (var (opt, index) in filter.FilteredItemsIn(Texts).Select((o, i) => (o, i)))
                                                         {
                                                             var selected = filter.IsSelected(opt.Value);
                                                             var maxReached = IsOptionBlocked(filter, opt);
@@ -335,11 +359,22 @@
         }
     }
 
+    /// <inheritdoc />
+    protected override Task OnParametersSetAsync() => ResolveLabelsAsync();
+
+    // The values of a URL, or of code, whose options are not loaded: the pill shows them until their label comes. A prerender waits for it.
+    private Task ResolveLabelsAsync() => Dashboard is null ? Task.CompletedTask : Task.WhenAll(Dashboard.Controls.Select(c => c.ResolveLabelsAsync()));
+
     private void OnDashboardChanged() => _ = InvokeAsync(() =>
     {
         WriteUrl();
         StateHasChanged();
+        return ResolveLabelsAsync();
     });
+
+    // What the menu says when it has no option to show, or not yet those of the search. The error has its own place.
+    private string? StatusOf(DashboardFilterControl filter) =>
+        filter.LoadError is not null ? null : filter.Loading ? Texts.LoadingOptions : filter.FilteredItemsIn(Texts).Count == 0 ? Texts.NoOptions : null;
 
     // A static render cannot navigate; the URL is only written once the page is interactive. The replacement keeps one history entry
     // for the page however many filters the user changes, and a URL that already holds the state is left alone.
@@ -400,8 +435,8 @@
         option.Disabled || (filter.Multiple && !filter.IsSelected(option.Value) && filter.Max is { } max && filter.Values.Count >= max);
 
     // The positions of the options the arrow keys can reach: the enabled ones.
-    private static List<int> ReachableOptions(DashboardFilterControl filter) =>
-        filter.FilteredItems.Select((o, i) => (o, i)).Where(x => !IsOptionBlocked(filter, x.o)).Select(x => x.i).ToList();
+    private List<int> ReachableOptions(DashboardFilterControl filter) =>
+        filter.FilteredItemsIn(Texts).Select((o, i) => (o, i)).Where(x => !IsOptionBlocked(filter, x.o)).Select(x => x.i).ToList();
 
     // Down and Up move to the next and previous option, wrapping around; Home and End to the first and last.
     private Task OnFilterOptionKeyDown(DashboardFilterControl filter, KeyboardEventArgs e)

@@ -39,4 +39,21 @@ public class CompactSuffixTests
             Rows = [15_000],
         }));
     }
+
+    [Fact]
+    public void The_points_and_the_built_in_filter_options_are_in_the_words_of_the_ui_culture()
+    {
+        Assert.Contains("+2,1\u00a0pts", InCulture("fr-FR", () => new KlyDashboardStat { Label = "R", Value = 2.1, Format = DashboardFormatPreset.Points }));
+        Assert.Contains("+2.1 pts", InCulture("en-US", () => new KlyDashboardStat { Label = "R", Value = 2.1, Format = DashboardFormatPreset.Points }));
+
+        var controller = new DashboardController();
+        var compare = controller.AddFilter(new DashboardFilterControl("compare", "Comparer", DashboardFilterKind.Comparison));
+        compare.Value = "previous";
+        compare.Open = true;
+        var shown = InCulture("fr-FR", () => new KlyDashboardPage { Dashboard = controller });
+        Assert.Equal(2, shown.Count(t => t == "Période précédente"));
+        Assert.Contains("Aucune comparaison", shown);
+
+        Assert.Contains("Comparer: Période précédente", InCulture("fr-FR", () => new KlyDashboardCard { Title = "R", Filters = [compare] }));
+    }
 }

@@ -7,8 +7,10 @@ namespace Klyroo.Dashboard;
 /// texts of each locale. It is an extension of <see cref="KlyrooOptions"/> (<see cref="KlyrooOptions.Extension{T}"/>), so configure it in code shared by
 /// the server and the WebAssembly client.
 /// </summary>
-public sealed class KlyrooDashboardOptions
+public sealed class KlyrooDashboardOptions : Klyroo.UI.Theming.IKlyThemeExtension
 {
+    IEnumerable<Klyroo.UI.Theming.ComponentTheme> Klyroo.UI.Theming.IKlyThemeExtension.AllThemes => [];
+
     /// <summary>
     /// The largest data, in bytes as sent, that one resource hands from the prerender to the interactive render through
     /// <see cref="DashboardPersistence"/> (8 KB by default). The size counts the escaping and the two base64 encodings Blazor adds, so the JSON

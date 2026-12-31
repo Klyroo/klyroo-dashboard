@@ -62,6 +62,30 @@ public sealed record DashboardTexts
     /// <summary>The accessible name of the end box of a date range filter, given its label (<c>"Period to"</c>).</summary>
     public Func<string, string> FilterTo { get; init; } = label => $"{label} to";
 
+    /// <summary>Shown in a filter menu while its options load (<c>"Loading…"</c>).</summary>
+    public string LoadingOptions { get; init; } = "Loading…";
+
+    /// <summary>Shown in a filter menu when no option matches the search (<c>"No results"</c>).</summary>
+    public string NoOptions { get; init; } = "No results";
+
+    /// <summary>The title of the message shown in a filter menu when its options failed to load (<c>"The options could not be loaded"</c>). The button under it is <see cref="Retry"/>.</summary>
+    public string OptionsError { get; init; } = "The options could not be loaded";
+
+    /// <summary>The first option of a Boolean filter created without options (<c>"Yes"</c>).</summary>
+    public string Yes { get; init; } = "Yes";
+
+    /// <summary>The second option of a Boolean filter created without options (<c>"No"</c>).</summary>
+    public string No { get; init; } = "No";
+
+    /// <summary>The option of a Comparison filter created without options that compares with nothing (<c>"No comparison"</c>).</summary>
+    public string NoComparison { get; init; } = "No comparison";
+
+    /// <summary>The option of a Comparison filter created without options that compares with the period just before (<c>"Previous period"</c>).</summary>
+    public string PreviousPeriod { get; init; } = "Previous period";
+
+    /// <summary>The option of a Comparison filter created without options that compares with the same dates a year before (<c>"Previous year"</c>).</summary>
+    public string PreviousYear { get; init; } = "Previous year";
+
     // Card
 
     /// <summary>The toggle button that shows the block as a table (<c>"View as table"</c>). It keeps this name while the table is shown; <c>aria-pressed</c> tells the state.</summary>
@@ -94,7 +118,7 @@ public sealed record DashboardTexts
     /// <summary>The title of an empty block (<c>"No data for this period"</c>).</summary>
     public string NoData { get; init; } = "No data for this period";
 
-    /// <summary>The accessible name of the group of buttons that select a data point of the compact chart drawing (<c>"Select a data point"</c>); the drawing of <c>KlyChart</c> makes its own bars, points and slices selectable instead.</summary>
+    /// <summary>The accessible name of a group of buttons that select a data point (<c>"Select a data point"</c>), for a drawing of your own. The blocks no longer use it: the bars, points and slices of their charts are selectable themselves.</summary>
     public string SelectPoint { get; init; } = "Select a data point";
 
     // Blocks
@@ -153,6 +177,12 @@ public sealed record DashboardTexts
     /// <c>12,5 k</c>). Four suffixes; the number is always divided by 1,000 per step.
     /// </summary>
     public IReadOnlyList<string> CompactSuffixes { get; init; } = ["K", "M", "B", "T"];
+
+    /// <summary>
+    /// A difference in percentage points of the <see cref="DashboardFormatPreset.Points"/> format (<c>"+2.1 pts"</c>), given the difference, to choose a plural form, and the number already written with its sign
+    /// and the separators of the culture. Put a no-break space before the unit where the language sets it apart.
+    /// </summary>
+    public Func<double, string, string> Points { get; init; } = DashboardFormat.EnglishPoints;
 
     /// <summary>The accessible name of the page buttons of a Table with <c>PageSize</c>, given the title of the table (<c>"Pages of Regions"</c>). A table without a title uses the name of the pagination of Klyroo.UI.</summary>
     public Func<string, string> TablePages { get; init; } = title => $"Pages of {title}";

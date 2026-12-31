@@ -55,8 +55,8 @@ public class KlyDashboardCard : Border
     private readonly Grid _stack = new() { RowSpacing = 0 };
     private readonly BoxView _progress = new() { HeightRequest = 2, IsVisible = false, HorizontalOptions = LayoutOptions.Fill };
     private readonly Grid _header = new() { ColumnSpacing = 8, Padding = new Thickness(16, 16, 16, 0) };
-    private readonly Label _title = DashboardParts.NewLabel(14, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.TailTruncation);
-    private readonly Label _subtitle = DashboardParts.NewLabel(12, KlyTheme.TextMuted);
+    private readonly Label _title = DashboardParts.NewLabel(14, KlyMauiTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.TailTruncation);
+    private readonly Label _subtitle = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted);
     private readonly FlexLayout _tools = new() { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, JustifyContent = Microsoft.Maui.Layouts.FlexJustify.End, AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Center, VerticalOptions = LayoutOptions.Start };
     private readonly KlyButton _tableButton = ToolButton();
     private readonly KlyButton _csvButton = ToolButton();
@@ -66,7 +66,7 @@ public class KlyDashboardCard : Border
     private readonly ContentView _phaseHost = new();
     private readonly VerticalStackLayout _footerBox = new() { Spacing = 8, IsVisible = false, Margin = new Thickness(0, 12, 0, 0) };
     private readonly Grid _footerRow = new() { ColumnSpacing = 8 };
-    private readonly Label _freshness = DashboardParts.NewLabel(12, KlyTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
+    private readonly Label _freshness = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
     // The dialog of Expand sits in the card only to find the overlay host; it has no size and takes no touch, so it never covers the card.
     private readonly KlyModal _modal = new() { Size = KlySize.Xl, InputTransparent = true, HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Start };
     private EventHandler<string>? _csvExported;
@@ -336,7 +336,7 @@ public class KlyDashboardCard : Border
 
     private static KlyButton ToolButton()
     {
-        var button = new KlyButton { Variant = ButtonVariant.Ghost, Color = KlyColor.Neutral, Size = KlySize.Xs, MinimumHeightRequest = 40, VerticalOptions = LayoutOptions.Center };
+        var button = new KlyButton { Variant = KlyButtonVariant.Ghost, Color = KlyColor.Neutral, Size = KlySize.Xs, MinimumHeightRequest = 40, VerticalOptions = LayoutOptions.Center };
         return button;
     }
 
@@ -422,17 +422,17 @@ public class KlyDashboardCard : Border
         }
         else if (panels)
         {
-            this.SetThemeColor(BackgroundColorProperty, KlyTheme.Background);
+            this.SetThemeColor(BackgroundColorProperty, KlyMauiTheme.Background);
             this.SetStroke(KlyThemeColor.Transparent);
             StrokeThickness = 0;
             this.SetRadius(0);
         }
         else
         {
-            this.SetThemeColor(BackgroundColorProperty, KlyTheme.Background);
-            this.SetStroke(KlyTheme.Border);
+            this.SetThemeColor(BackgroundColorProperty, KlyMauiTheme.Background);
+            this.SetStroke(KlyMauiTheme.Border);
             StrokeThickness = 1;
-            this.SetRadius(KlyTheme.RadiusOf(0.75));
+            this.SetRadius(KlyMauiTheme.RadiusOf(0.75));
         }
     }
 
@@ -469,7 +469,7 @@ public class KlyDashboardCard : Border
     {
         var active = Filters?.Where(f => f.Changed && f.Enabled).ToList() ?? [];
         _chips.IsVisible = active.Count > 0;
-        var key = string.Join('\u001f', active.Select(f => $"{f.Key}\u001e{f.Label}: {f.Display}"));
+        var key = string.Join('\u001f', active.Select(f => $"{f.Key}\u001e{f.Label}: {f.DisplayIn(texts)}"));
         if (key == _chipsKey) return;
         _chipsKey = key;
         _chips.Children.Clear();
@@ -477,12 +477,12 @@ public class KlyDashboardCard : Border
         {
             var chip = new Border { StrokeThickness = 0, Padding = new Thickness(10, 0, 0, 0), Margin = new Thickness(0, 0, 6, 6), HorizontalOptions = LayoutOptions.Start };
             chip.SetRadius(DashboardParts.Pill);
-            chip.SetThemeColor(BackgroundColorProperty, KlyTheme.BackgroundMuted);
+            chip.SetThemeColor(BackgroundColorProperty, KlyMauiTheme.BackgroundMuted);
             var row = new HorizontalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center };
-            var text = DashboardParts.NewLabel(12, KlyTheme.Text, FontAttributes.Bold, LineBreakMode.NoWrap);
-            text.Text = $"{filter.Label}: {filter.Display}";
+            var text = DashboardParts.NewLabel(12, KlyMauiTheme.Text, FontAttributes.Bold, LineBreakMode.NoWrap);
+            text.Text = $"{filter.Label}: {filter.DisplayIn(texts)}";
             text.VerticalOptions = LayoutOptions.Center;
-            var remove = new DashboardTapArea(new KlyIcon { Name = KlyIconNames.Close, Size = KlySize.Sm, IconColor = KlyTheme.TextMuted, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center })
+            var remove = new DashboardTapArea(new KlyIcon { Name = KlyIconNames.Close, Size = KlySize.Sm, IconColor = KlyMauiTheme.TextMuted, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center })
             {
                 Description = texts.RemoveFilter(filter.Label),
                 WidthRequest = 40,
@@ -517,20 +517,20 @@ public class KlyDashboardCard : Border
     private View BuildError(DashboardTexts texts)
     {
         var box = new Border { StrokeThickness = 1, Padding = new Thickness(12), HorizontalOptions = LayoutOptions.Fill };
-        box.SetRadius(KlyTheme.RadiusOf(1));
+        box.SetRadius(KlyMauiTheme.RadiusOf(1));
         var error = DashboardParts.FillOf(KlyColor.Error);
         box.SetThemeColor(BackgroundColorProperty, error.WithAlpha(0.10f));
         box.SetStroke(error.WithAlpha(0.30f));
         var stack = new VerticalStackLayout { Spacing = 8 };
         var title = DashboardParts.NewLabel(12, DashboardParts.TextOf(KlyColor.Error), FontAttributes.Bold);
         title.Text = texts.ErrorTitle;
-        var message = DashboardParts.NewLabel(12, KlyTheme.TextMuted);
+        var message = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted);
         message.Text = Source?.Error ?? texts.ErrorMessage;
         stack.Add(title);
         stack.Add(message);
         if (Source is { } source)
         {
-            var retry = new KlyButton { Text = texts.Retry, Color = KlyColor.Neutral, Variant = ButtonVariant.Outline, Size = KlySize.Sm, MinimumHeightRequest = 40 };
+            var retry = new KlyButton { Text = texts.Retry, Color = KlyColor.Neutral, Variant = KlyButtonVariant.Outline, Size = KlySize.Sm, MinimumHeightRequest = 40 };
             retry.Clicked += async (_, _) =>
             {
                 try
@@ -552,13 +552,13 @@ public class KlyDashboardCard : Border
     private View BuildEmpty(DashboardTexts texts)
     {
         var stack = new VerticalStackLayout { Spacing = 4, Padding = new Thickness(0, 24), HorizontalOptions = LayoutOptions.Fill };
-        var title = DashboardParts.NewLabel(12, KlyTheme.TextHighlighted, FontAttributes.Bold);
+        var title = DashboardParts.NewLabel(12, KlyMauiTheme.TextHighlighted, FontAttributes.Bold);
         title.Text = EmptyTitle ?? texts.NoData;
         title.HorizontalTextAlignment = TextAlignment.Center;
         stack.Add(title);
         if (!string.IsNullOrEmpty(EmptyDescription))
         {
-            var description = DashboardParts.NewLabel(12, KlyTheme.TextMuted);
+            var description = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted);
             description.Text = EmptyDescription;
             description.HorizontalTextAlignment = TextAlignment.Center;
             stack.Add(description);

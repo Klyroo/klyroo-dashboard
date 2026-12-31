@@ -5,6 +5,7 @@ Task-oriented recipes. They assume the setup from [Getting started](getting-star
 - [Load data in two stages](#load-data-in-two-stages)
 - [Reload when a filter changes](#reload-when-a-filter-changes)
 - [Filter by text, number or date](#filter-by-text-number-or-date)
+- [Search a long list of options](#search-a-long-list-of-options)
 - [Load a block only when its tab opens](#load-a-block-only-when-its-tab-opens)
 - [Handle failures and skip queries that cannot run](#handle-failures-and-skip-queries-that-cannot-run)
 - [Compare with the previous period](#compare-with-the-previous-period)
@@ -13,10 +14,13 @@ Task-oriented recipes. They assume the setup from [Getting started](getting-star
 - [Plot values over time](#plot-values-over-time)
 - [Show the relation between two measures](#show-the-relation-between-two-measures)
 - [Mark a target, a range or a date on a chart](#mark-a-target-a-range-or-a-date-on-a-chart)
+- [Show a value against its target](#show-a-value-against-its-target)
 - [Show any chart of Klyroo.Charts](#show-any-chart-of-klyroocharts)
+- [Zoom in a chart and filter by a selection](#zoom-in-a-chart-and-filter-by-a-selection)
 - [Let users arrange the blocks](#let-users-arrange-the-blocks)
 - [Export a block to CSV](#export-a-block-to-csv)
 - [Refresh on a timer](#refresh-on-a-timer)
+- [Show data that changes on its own](#show-data-that-changes-on-its-own)
 - [Render only the blocks whose data changed](#render-only-the-blocks-whose-data-changed)
 - [Hand the prerendered data to the interactive render](#hand-the-prerendered-data-to-the-interactive-render)
 - [Keep the filters in the URL](#keep-the-filters-in-the-url)
@@ -126,6 +130,43 @@ The choices of a filter are `DashboardOption` values: `items: [new("EMEA", "Euro
 The toolbar picks the control from `Kind`: a text box for `String`, a number box for `Number`, a date picker for `Date`, two date pickers for `DateRange`, your `CustomFilter` template for `Custom`, and the option pill for `Options`, `Enum`, `Remote`, `Boolean` and `Comparison`. A `Boolean` or `Comparison` filter created without items gets built-in options (`true` and `false`, or `none`, `previous` and `year`). Presets show next to the inputs, or in the option menu for the option kinds, with their icon when they have one.
 
 Every kind keeps its selection as strings, so loaders read it the same way: `customer.Value` is the text, `minimum.Value` an invariant-culture number such as `1234.5`, `period.Values` the start and end as `yyyy-MM-dd` (an open bound is an empty string), and `compare.Value` a name that `Enum.TryParse<DashboardComparisonMode>(compare.Value, ignoreCase: true, out var mode)` reads back. Text and number boxes apply their value when they lose focus or the user presses Enter, and clearing a box restores the default values. Change a selection from code with `Value`, `SetValues` or `Reset`; `SetValues` keeps one value for a single-select filter, two for a date range, and at most `Max` in multiple mode. A `Custom` filter is left out of the toolbar when the page has no `CustomFilter` template.
+
+## Search a long list of options
+
+Goal: a filter over thousands of customers, whose options come from your service while the user types.
+
+Give the filter a `LoadItems`. It receives the text of the search box and returns the options to show:
+
+```razor
+@implements IDisposable
+@inject CustomerDirectory Customers
+
+<KlyDashboardPage Dashboard="_dashboard" Title="Orders" SyncUrl="true" />
+
+@code {
+    private readonly DashboardController _dashboard = new("orders");
+
+    protected override void OnInitialized() =>
+        _dashboard.AddFilter(new DashboardFilterControl("customer", "Customer", DashboardFilterKind.Remote, searchable: true)
+        {
+            LoadItems = async (text, ct) => Options(await Customers.SearchAsync(text, ct)),
+            LoadSelectedItems = async (ids, ct) => Options(await Customers.FindAsync(ids, ct)),
+        });
+
+    private static List<DashboardOption> Options(IEnumerable<Customer> customers) =>
+        customers.Select(c => new DashboardOption(c.Id, c.Name, Description: c.City)).ToList();
+
+    public void Dispose() => _dashboard.Dispose();
+}
+```
+
+`LoadItems` runs with an empty text when the menu opens for the first time, then each time the user stops typing for `SearchDebounce` (300 milliseconds). The latest search wins: the token of the one it replaces is cancelled, and its result is ignored even when your code does not observe the token. The options it returns are shown as they are, in your order. The menu says that it is loading or that nothing matches, and shows a failure with a Retry button. In your own code, the same state is in `Loading` and `LoadError`.
+
+A value can be selected before its option is loaded: it comes from the URL, from a default or from your code. The pill shows the value until its label is known. `LoadSelectedItems` looks for the options of such values, once each. Without it, the page loads the first options of `LoadItems` instead, which is enough for a short list. A prerender waits for the label. A value that was picked keeps its label when a later search does not return it.
+
+The options are kept while the page lives. When they depend on something else, such as another filter, call `ReloadItemsAsync` after it changes. Disposing the controller cancels the search in progress.
+
+In .NET MAUI, `KlyDashboardPage` of Klyroo.Dashboard.Maui shows the same filter with the same menu.
 
 ## Load a block only when its tab opens
 
@@ -345,7 +386,7 @@ Give `KlyDashboardChart` the time of each category with `Times`. The bars, lines
 }
 ```
 
-`Categories` become optional: give them to name the rows (in the table view and in `OnSelect`), or leave them out and each row is named by its time. `TimeGap` breaks a line or an area between two days farther apart than it, so a week without data shows as a hole rather than a straight line. The table view and Download CSV write each time in ISO 8601 (`2026-03-02`, or `2026-03-02T09:30:00` when a time has a time of day). `MaxPoints` samples a time chart as it does any other. The compact drawing (a bar chart with a line series, or with `ShowLabels`) and a donut keep their even slots.
+`Categories` become optional: give them to name the rows (in the table view and in `OnSelect`), or leave them out and each row is named by its time. `TimeGap` breaks a line or an area between two days farther apart than it, so a week without data shows as a hole rather than a straight line. The table view and Download CSV write each time in ISO 8601 (`2026-03-02`, or `2026-03-02T09:30:00` when a time has a time of day). `MaxPoints` samples a time chart as it does any other. A donut keeps its even slots.
 
 `XValues` does the same with a number per category, on nice ticks: a line of a measure against a temperature or a distance, for instance.
 
@@ -404,9 +445,24 @@ Goal: a target line, the normal range as a band, and the day of a release.
 }
 ```
 
-Give an index reference the position the axis uses: `Time` on a chart with `Times`, `X` with `XValues`, `Category` otherwise (it sits in the middle of that category). One whose position is not on the axis is left out. `Color` takes a Klyroo color name (`success`, `warning`, `chart-3`); neutral by default. The compact drawing and a donut have no value axis and draw no references.
+Give an index reference the position the axis uses: `Time` on a chart with `Times`, `X` with `XValues`, `Category` otherwise (it sits in the middle of that category). One whose position is not on the axis is left out. `Color` takes a Klyroo color name (`success`, `warning`, `chart-3`); neutral by default. A donut has no value axis and draws no references.
 
 The native `KlyDashboardChart` of Klyroo.Dashboard.Maui has the same `Times`, `XValues`, `TimeGap`, `Sizes`, `References` and `IndexReferences`.
+
+## Show a value against its target
+
+Goal: show how far a number is from the one you aim for.
+
+```razor
+<KlyDashboardGrid>
+    <KlyDashboardGauge Title="Quota" Value="72" Target="90"
+                       Format="DashboardFormatPreset.Percent" Caption="of quota" Span="4" />
+    <KlyDashboardGauge Title="Orders shipped" Variant="DashboardGaugeVariant.Bar"
+                       Value="1_840" Max="2_500" Target="2_000" Span="4" />
+</KlyDashboardGrid>
+```
+
+`Target` is written under the gauge and marked on it: a notch across the ring, a line across the bar. The mark is at the place of the target between `Min` and `Max`; a target outside that range is marked at the nearest end, and its text still tells the real number. The native `KlyDashboardGauge` draws the same.
 
 ## Show any chart of Klyroo.Charts
 
@@ -434,11 +490,57 @@ Goal: a chart that `KlyDashboardChart` does not draw (a heatmap, a histogram, a 
 }
 ```
 
-`OnSelect` receives a `ChartSelection`: `Row<T>()` is the row of your own data under the pointer, or the first one of the column when Enter picks it from the keyboard. The table view and the CSV hold every value of the chart with full precision, whatever the axis `Format` shows, with dates in ISO 8601. The reader can hide a series from the legend, and the table and the CSV keep it. A chart whose marks have no row shows the empty state of the block.
+`OnSelect` receives a `ChartSelection`: `Row<T>()` is the row of your own data under the pointer, or the first one of the column when Enter picks it from the keyboard. The table view writes the values as the axes do (their `Format`, in the culture of the page), and the CSV holds every value with full precision, with dates in ISO 8601. The reader can hide a series from the legend, and the table and the CSV keep it. A chart whose marks have no row shows the empty state of the block.
 
 The marks, the scales and the transforms are described in the [guides of Klyroo.Charts](https://charts.klyroo.xyz/). For bars, lines, areas or a donut of series by category, `KlyDashboardChart` takes less code and has totals, comparison series and the number presets of the other blocks.
 
-In .NET MAUI, `KlyDashboardPlot` of Klyroo.Dashboard.Maui takes the same definition. Its height is `PlotHeight` and it raises `Selected`.
+In .NET MAUI, `KlyDashboardPlot` of Klyroo.Dashboard.Maui takes the same definition. Its height is `PlotHeight` and it raises `Selected`. The words the chart writes by itself (its description for a screen reader, the headers of its table) follow the UI culture. Those of the zoom, the selection, the panels and the second axis are still in English there: change them with `ChartTexts`, starting from the others.
+
+```csharp
+plot.ChartTexts = KlyDashboardTexts.ResolveChart() with { ZoomIn = "Zoomer", ZoomOut = "Dézoomer" };
+```
+
+## Zoom in a chart and filter by a selection
+
+Goal: let the reader look closer at a part of a chart, and load the rest of the page for the days they select on it.
+
+`Zoom` and `Brush` of a `ChartDefinition` say on which axes the reader zooms and selects. `KlyDashboardPlot` passes on what they do: `Viewport` is the part that shows, `Brush` what is selected, both `null` when there is none.
+
+```razor
+@using System.Globalization
+@using Klyroo.Charts
+
+<KlyDashboardPlot Title="Orders per day" Definition="_chart" @bind-Viewport="_shown"
+                  Brush="_picked" BrushChanged="PickDays" />
+
+@code {
+    private ChartDefinition? _chart;
+    private ChartViewport? _shown;
+    private ChartBrush? _picked;
+
+    // Called once the resource has loaded.
+    private void Draw() => _chart = new()
+    {
+        Marks = [Mark.LineY(_orders.Data ?? [], o => o.Day, o => o.Count)],
+        Zoom = ChartAxes.X,
+        Brush = ChartAxes.X,
+    };
+
+    private void PickDays(ChartBrush? brush)
+    {
+        _picked = brush;
+        var period = _dashboard.Controls.First(c => c.Key == "period");
+        if (brush?.X is { } days) period.SetValues([Day(days.From), Day(days.To)]);
+        else period.Reset();
+    }
+
+    private static string Day(ChartValue value) => value.Time.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}
+```
+
+`period` is a filter of kind `DashboardFilterKind.DateRange`, so the pill of the filter bar shows the selected days and every query that reads it loads again. Leave the parameters out when the page has no use for them: the block keeps the zoom by itself, also when the reader opens the block with Expand or looks at its table. Give two plots the same `@bind-Viewport` to move them together. View as table and Download CSV always hold every value.
+
+In .NET MAUI, `Viewport` and `Brush` are bindable both ways, and the block raises `ViewportChanged` and `BrushChanged`.
 
 ## Let users arrange the blocks
 
@@ -544,6 +646,23 @@ To save the file another way, for example in a .NET MAUI app whose web view cann
 
 `DashboardFormat.FormatInvariant` writes a number the way the ready-made blocks do, which is the safest choice for a numeric column.
 
+View as table shows the same rows as the file. To show the reader something else, give the table rows for the screen in `Display`, with the same keys and in the same order. The file keeps `Raw`, which is `Rows` unless you set it, as `KlyDashboardPlot` does with the formats of its axes:
+
+```csharp
+private DashboardDataTable BuildReadableTable()
+{
+    var rows = _orders.Data ?? [];
+    return new([new("region", "Region"), new("orders", "Orders", Numeric: true)], Rows(o => DashboardFormat.FormatInvariant(o)))
+    {
+        Display = Rows(o => DashboardFormat.Format(o, DashboardFormatPreset.Compact)),
+    };
+
+    List<IReadOnlyDictionary<string, string?>> Rows(Func<double, string?> write) => rows
+        .Select(r => (IReadOnlyDictionary<string, string?>)new Dictionary<string, string?> { ["region"] = r.Region, ["orders"] = write(r.Orders) })
+        .ToList();
+}
+```
+
 Four details of the CSV matter. The text starts with a UTF-8 byte order mark so spreadsheets read accents correctly, and every line, the header included, ends with `\r\n`. Headers and text cells are quoted, and cells of a `Numeric` column that read as a number are written bare so spreadsheets read them as numbers, unless they contain the delimiter, as a formatted `1,234.5` does in a comma-delimited file, in which case they are quoted. Any other cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading apostrophe, so a spreadsheet shows it as text instead of running it as a formula. And the delimiter is `;` when the culture uses a decimal comma, with numbers written with that comma (`4,25`), and `,` with a decimal point otherwise. The card uses the Klyroo.UI format culture for that choice. If you need to control it, skip the menu button and call `DashboardFormat.ExportCsv(table, culture)` yourself.
 
 ## Refresh on a timer
@@ -580,6 +699,89 @@ Goal: keep a wall display up to date.
 `AutoRefresh` is a number of seconds: a positive value starts a timer that calls `RefreshAsync`, and `0` stops it. A tick waits for its refresh to finish, so the timer never stacks refreshes, and it resumes on the synchronization context that set the value, so in Blazor the refresh runs on the renderer like a click would. Disposing the controller stops the timer and cancels the loads in progress, which is why the page implements `IDisposable`: without it the timer keeps the controller alive after the user leaves, and a prerendered page would leave one timer behind on the server.
 
 A refresh of data that is already loaded keeps the old data on screen, shows a thin progress bar on the card while it runs, and `Freshness="true"` adds an `Updated ... ago` footer. A resource that failed on the previous tick goes through `Loading` again. In tests, pass a fake `TimeProvider` to the `DashboardController` constructor to drive the timer.
+
+## Show data that changes on its own
+
+Goal: a block that follows a live query, a price feed or a hub connection, with nothing to load and no timer.
+
+`DashboardLiveSource.Create` makes a source from two things: how to read the current value, and how to know that it changed. Register it like a resource, and each change renders the page. A live query of [Klyroo.DB](https://db.klyroo.xyz/) has both, `Rows` and `Changed`, so one extension method serves every query of the app:
+
+```csharp
+using System.Collections.ObjectModel;
+using Klyroo.Dashboard;
+using Klyroo.DB;
+
+public static class LiveViewExtensions
+{
+    public static DashboardLiveSource<ReadOnlyCollection<T>> ToDashboardSource<T>(this LiveView<T> view, string key) =>
+        DashboardLiveSource.Create(
+            key,
+            value: () => view.Rows,
+            subscribe: changed =>
+            {
+                void OnChanged(object? sender, LiveViewChangedEventArgs<T> e) => changed();
+                view.Changed += OnChanged;
+                return () => view.Changed -= OnChanged;
+            },
+            state: () => view.Status switch
+            {
+                LiveStatus.Loading => DashboardResourceState.Loading,
+                LiveStatus.Error => DashboardResourceState.Error,
+                _ => DashboardResourceState.Ready,
+            },
+            error: () => view.Error?.Message);
+}
+```
+
+The page observes the query, and the blocks read `Data`:
+
+```razor
+@using System.Collections.ObjectModel
+@using Klyroo.DB
+@implements IDisposable
+@inject ShopDb Db
+
+<KlyDashboardPage Dashboard="_dashboard" Title="Orders" ShowRefresh="false">
+    <KlyDashboardGrid>
+        <KlyDashboardStat Source="_regions" Label="Open orders" Value="_regions.Data.Sum(r => r.Orders)" />
+        <KlyDashboardBars Source="_regions" Title="Open orders by region" Span="8"
+                          Items="_regions.Data.Select(r => new DashboardBarItem(r.Region, r.Orders)).ToList()" />
+    </KlyDashboardGrid>
+</KlyDashboardPage>
+
+@code {
+    private sealed record RegionOrders(string Region, int Orders);
+
+    private readonly DashboardController _dashboard = new("orders");
+    private LiveView<RegionOrders> _view = default!;
+    private DashboardLiveSource<ReadOnlyCollection<RegionOrders>> _regions = default!;
+
+    protected override void OnInitialized()
+    {
+        _view = (from o in Db.Orders
+                 where !o.Shipped
+                 group o by o.Region into g
+                 select new RegionOrders(g.Key, g.Count())).Observe();
+        _regions = _dashboard.RegisterResource(_view.ToDashboardSource("regions"));
+    }
+
+    public void Dispose()
+    {
+        _dashboard.Dispose();
+        _view.Dispose();
+    }
+}
+```
+
+An order that is inserted, here or on another device, updates both blocks. While the query loads they show their skeleton, and its failure is their error.
+
+- `changed` can be called on any thread. The page goes back to its own to render, so on Blazor Server the change of one user reaches the circuits of the others. The value is read during that render: give a list that no longer changes, as `Rows` is, and not one that another thread may be filling.
+- Disposing the controller ends the subscription. What it listens to is yours: the page disposes its own view, and a feed that the whole app shares goes on.
+- The source has nothing to load, so the refresh button does nothing. Give `refresh: ct => ...` to fetch again from it and from the Retry button of a block.
+- Each change renders the page. For a feed that changes many times a second, raise `changed` less often, and [render only the blocks whose data changed](#render-only-the-blocks-whose-data-changed).
+- `subscribe` returns what stops listening. For an API that returns an `IDisposable`, that is its `Dispose`: `changed => monitor.OnChange(_ => changed())!.Dispose` for an `IOptionsMonitor<T>`.
+
+To push values from your own code, a `DashboardResource<T>` without a loader is enough: call `SetData`. And when a state of your own does not fit in a value and an event, implement `IDashboardSource`, raise its `Changed`, and register it in the same way: `RegisterResource` takes any source, refreshes it with the others and disposes it with the controller.
 
 ## Render only the blocks whose data changed
 
@@ -759,7 +961,7 @@ Every pick control takes the focus, works with Enter and Space, and has an acces
 - A bar of `KlyDashboardBars` becomes a button as a whole, with `aria-pressed` following `DashboardBarItem.Selected`.
 - In `KlyDashboardTable`, the first cell of each row holds a button, and a click anywhere on the row does the same for the pointer. The row passed to `OnRowClick` is the item of `Rows`, whatever the sort.
 - In `KlyDashboardList`, the label of a row becomes a button, and a click on the row does the same. A row with an `Href` keeps its link and raises nothing.
-- In `KlyDashboardChart` the bars, points and slices are the choice: a click on one, or Enter or Space on the one the arrow keys are on, raises `OnSelect` (it uses `KlyChart.OnSelect` of Klyroo.UI), the pointer turns into a hand over them and the keyboard hint says Enter selects. A pick is reported for the series it landed on, a comparison series included (its own key and value); from the keyboard (which names no series), or for a series with no value in that category, it is the first series that is not a comparison and has a value, and a category with nothing to pick is ignored. A chart that uses the compact drawing (a bar chart with a `line` series, or with `ShowLabels`, which `KlyChart` cannot draw) has no selectable marks, so it keeps a group of buttons under the drawing instead, one per category and series (one per slice for a donut, comparison series left out).
+- In `KlyDashboardChart` the bars, points and slices are the choice: a click on one, or Enter or Space on the one the arrow keys are on, raises `OnSelect` (it uses `KlyChart.OnSelect` of Klyroo.Charts), the pointer turns into a hand over them and the keyboard hint says Enter selects. A pick is reported for the series it landed on, a comparison series included (its own key and value); from the keyboard (which names no series), or for a series with no value in that category, it is the first series that is not a comparison and has a value, and a category with nothing to pick is ignored. In .NET MAUI, a bar chart with a line series or with `ShowLabels` also has a button under the drawing for each category and series, comparison series left out.
 
 ## Translate or change the built-in texts
 
@@ -781,13 +983,39 @@ builder.Services.AddKlyrooDashboard(o => o
 
 A text that holds a number or a name is a function (`RelativeMinutes`, `ClearFilter`, `Updated`), so a language chooses its own plural forms and word order. The sets become read-only the first time a component renders, and `Texts` then throws `InvalidOperationException`.
 
-The suffixes of the compact numbers are texts too: `CompactSuffixes` holds the ones of thousands, millions, billions and trillions, written right after the number (`12.5K` in English, `12,5 k` and `3,4 Md` in French, `12,5 Tsd.` in German, `4,2 млн` in Russian). Give a suffix its leading no-break space (`"\u00a0k"`) where the language sets one. Japanese and Chinese keep `K`, `M`, `B` and `T`: they group digits by ten thousand (万, 億), which a step of 1,000 cannot write. Outside a block, `DashboardFormat.FormatCompact(value, culture, DashboardLocales.Fr.CompactSuffixes)` and the `Format` overload that takes `compactSuffixes` write the same text.
+The suffixes of the compact numbers are texts too: `CompactSuffixes` holds the ones of thousands, millions, billions and trillions, written right after the number (`12.5K` in English, `12,5 k` and `3,4 Md` in French, `12,5 Tsd.` in German, `4,2 млн` in Russian). Give a suffix its leading no-break space (`"\u00a0k"`) where the language sets one. Japanese and Chinese keep `K`, `M`, `B` and `T`: they group digits by ten thousand (万, 億), which a step of 1,000 cannot write. Outside a block, `DashboardFormat.FormatCompact(value, culture, DashboardLocales.Fr.CompactSuffixes)` writes the same text. `Points` is the text of a difference in percentage points (`+2.1 pts`, `+2,1 PP` in German), given the number and its written form.
 
 ```csharp
 builder.Services.AddKlyrooDashboard(o => o.Texts("en", t => t with { CompactSuffixes = ["k", "M", "G", "T"] }));
 ```
 
-Text you pass to the blocks (titles, labels, filter options) is never translated. `DashboardFormat.FormatRelativeTime` is English unless you pass the words: `DashboardFormat.FormatRelativeTime(at, now, DashboardLocales.Fr.RelativeTime)`. The options `DashboardFilterControl` creates for a `Boolean` or `Comparison` filter (`Yes`, `No`, `No comparison`, ...) are built in `Klyroo.Dashboard.Core`, which has no locale: pass your own `items` to translate them.
+Text you pass to the blocks (titles, labels, filter options, the placeholder of a filter) is never translated. The placeholder is `All` unless you give one, so pass `placeholder: "Toutes"` for a filter shown in French.
+
+The options `DashboardFilterControl` creates for a `Boolean` or `Comparison` filter are texts of the set: `Yes`, `No`, `NoComparison`, `PreviousPeriod` and `PreviousYear`. The filter bar and the chips of a card write them in the locale; the values stay `true`, `false`, `none`, `previous` and `year`.
+
+`Klyroo.Dashboard.Core` has no locale, so outside a block you say which words to use. Without them these methods write English:
+
+```csharp
+using System.Globalization;
+
+var fr = DashboardLocales.Fr;
+var french = CultureInfo.GetCultureInfo("fr-FR");
+
+DashboardFormat.Format(2.1, DashboardFormatPreset.Points);                   // +2.1 pts
+DashboardFormat.Format(fr, 2.1, DashboardFormatPreset.Points, french);       // +2,1 pts
+DashboardFormat.Format(fr, 12_500, DashboardFormatPreset.Compact, french);   // 12,5 k
+DashboardFormat.FormatRelativeTime(at, now, fr.RelativeTime);                // il y a 5 min
+
+var compare = new DashboardFilterControl("compare", "Comparer", DashboardFilterKind.Comparison,
+    defaultValues: ["previous"]);
+var english = compare.Display;              // Previous period
+var shown = compare.DisplayIn(fr);          // Période précédente
+var options = compare.FilteredItemsIn(fr);  // Aucune comparaison, Période précédente, Année précédente
+```
+
+`RelativeTime` is a `DashboardRelativeTimeTexts`: `JustNow`, `Yesterday`, and a function for the minutes, the hours and the days. Change one with `fr.RelativeTime with { JustNow = "à l'instant" }`, or start from the English words with `new DashboardRelativeTimeTexts()`.
+
+The words do not choose the separators: `Format(fr, 2.1, ...)` without a culture is `+2.1 pts`. See [Formatting and culture](concepts.md#formatting-and-culture) for what follows the culture and what does not.
 
 ## Test a dashboard
 

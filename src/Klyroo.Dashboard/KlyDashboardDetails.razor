@@ -3,7 +3,7 @@
 @inherits KlyDashboardBlockBase
 @inject IJSRuntime JS
 
-<KlyDashboardCard Source="@Source" RenderKey="@CardRenderKey" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
+<KlyDashboardCard @attributes="AdditionalAttributes" Source="@Source" RenderKey="@CardRenderKey" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
                  IsEmpty="@(VisibleItems.Count == 0)" Skeleton="DashboardSkeletonKind.Details"
                  Menu="@Menu" Freshness="@Freshness" Tabulate="BuildDataTable" Class="@Class">
     <dl class="m-0 grid grid-cols-1 gap-3 sm:grid-cols-2" data-slot="dashboard-details">

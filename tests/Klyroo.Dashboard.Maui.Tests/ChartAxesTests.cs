@@ -1,3 +1,4 @@
+using Klyroo.Charts.Maui;
 using System.Reflection;
 using static Klyroo.Dashboard.Maui.Tests.TestHelpers;
 

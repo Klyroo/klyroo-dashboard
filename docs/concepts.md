@@ -13,7 +13,8 @@ DashboardController  ---- you pass it --->       KlyDashboardPage     tabs, filt
   |- DashboardFilterControl[]                      KlyDashboardGrid   12 columns by default, Menu and Freshness defaults
   |- DashboardViewMeta[]                             blocks           Stat, Stats, Gauge, Bars, Chart, List,
   `- IDashboardSource[]                                               Table, Details, Feed, Alerts
-       `- DashboardResource<T>  -- Source -->          KlyDashboardCard   skeleton, error, empty, content
+       |- DashboardResource<T>  -- Source -->          KlyDashboardCard   skeleton, error, empty, content
+       `- DashboardLiveSource<T>
 DashboardFormat (numbers, dates, CSV)
 ```
 
@@ -41,6 +42,8 @@ The state tells the story, and two flags refine it. `Fetching` is true whenever 
 Two optional gates control whether the loader runs. `enabled` removes the resource: the state becomes `Disabled`, the data resets to the default value and a card bound to it is not rendered. `requires` skips one load while a precondition is missing: the data resets to the default value, and the state is `Ready` if there is a default value (always the case for value types) or `Idle` if there is none.
 
 A resource without a loader is a plain holder: `RefreshAsync` marks it `Ready` and you feed it with `SetData` or `SetError`.
+
+A `DashboardLiveSource<T>` is the other kind of source: nothing loads it, it reads a value that lives elsewhere and tells the controller each time that value changes. Its `UpdatedAt` is the last change. See [Show data that changes on its own](guides.md#show-data-that-changes-on-its-own).
 
 Only the latest load counts. Each call to `RefreshAsync` gives the loader a fresh `CancellationToken` and cancels the token of the load still running, whose result is then ignored even if its loader never looks at the token. Disabling the resource, closing its `requires` gate, calling `SetData` or `SetError` and disposing the resource cancel the running load the same way. A disabled resource leaves `Disabled` when its predicate returns `true` again and something activates or refreshes it; a card bound to it does that on every render.
 
@@ -94,7 +97,18 @@ The controller and the resources raise their events on the thread that made the 
 
 ## Formatting and culture
 
-`DashboardFormat` is static. Its methods default to the invariant culture, not the current one, so `Format(1234.5)` is `1,234.5` everywhere unless you pass a culture. The blocks pass the format culture of Klyroo.UI (the user's regional culture when it matches the active locale), so numbers inside blocks follow the user. Labels such as Refresh, View as table, Retry and the relative times (`5 min ago`) are English only.
+Two things are chosen apart: the culture writes the numbers and the dates, the locale gives the words. What the user reads follows both. What a program reads follows neither.
+
+| | Numbers and dates | Words |
+| --- | --- | --- |
+| Blocks and filter bar, Blazor | Format culture of Klyroo.UI (the user's regional culture when it matches the active locale) | `DashboardTexts` of the locale |
+| Blocks and filter bar, native | `CultureInfo.CurrentCulture` | `DashboardTexts` of `CultureInfo.CurrentUICulture` |
+| `DashboardFormat.Format`, `FormatCompact`, `FormatRelativeTime` in your code | Invariant, unless you pass a culture | English, unless you pass texts |
+| `DashboardFormat.FormatInvariant`, `DashboardDataTable.Rows` and `Raw` | Always invariant, dates in ISO 8601 | None |
+| Values of a filter, in your code and in the URL | Always invariant (`1234.5`, `2026-03-02`, `true`, `previous`) | None |
+| Download CSV | Invariant digits, with a decimal comma and `;` between the cells where the culture uses them | Column headers of the locale |
+
+So `DashboardFormat.Format(1234.5)` is `1,234.5` on every machine, and never depends on the culture of the server. [Translate or change the built-in texts](guides.md#translate-or-change-the-built-in-texts) shows how to pass a culture and texts.
 
 The `Percent`, `Ratio` and `Delta` presets place the percent sign as the culture does, with a no-break space where the culture puts a space: `12.5%` in English and in the invariant culture, `12,5 %` in French and German, as the French texts of the blocks already write `60 %`.
 
@@ -111,5 +125,5 @@ A loader exception is caught by the resource, stored as `Error` (its message) an
 - **State in Core, rendering in Blazor.** The lifecycle rules are plain C# that run in milliseconds in a unit test. The cost is that blocks and sources are two objects wired by hand.
 - **Two stages and an opt-in third.** Most dashboards need "headline first, details after". A full dependency graph between queries would be more precise and a lot more to configure, so ordering is by stage only.
 - **Latest load wins, no de-duplication.** A new refresh cancels the one running for the same resource rather than waiting for it or sharing its result, so the data always matches the latest filters, at the cost of restarting queries the user changed their mind about.
-- **Charts without a charting library.** The chart block hands its series to `KlyChart` of Klyroo.UI, which draws bars, lines, areas and a donut as SVG on the server in the theme's chart colors, with axes and gridlines, a tooltip that follows the pointer and the arrow keys, a scale that always includes zero (a zero value has no bar, a negative one goes below the axis) and a data table for screen readers. There is no charting dependency and no JavaScript beyond the small custom element of Klyroo.UI. A bar chart that mixes in a `line` series, and a chart with value labels, use a compact drawing of the block's own, without axes.
+- **Charts without a third-party library.** The chart block hands its series to `KlyChart` of Klyroo.Charts, which draws bars, lines, areas and a donut as SVG on the server in the theme's chart colors, with axes and gridlines, a tooltip that follows the pointer and the arrow keys, a scale that always includes zero (a zero value has no bar, a negative one goes below the axis) and a data table for screen readers. There is no JavaScript beyond the small custom element of Klyroo.Charts. A bar chart can mix in a `line` series and show its values (`ShowLabels`) in the same drawing. `KlyDashboardPlot` takes any other chart of Klyroo.Charts, with zoom and selection.
 - **Prerendered data is handed over on request.** A prerendered interactive page loads its data twice unless its resources have a `json` type info and the page attaches its controller to `DashboardPersistence` and loads with `LoadAsync`: the prerender then hands what it loaded to the interactive render, which keeps it instead of loading again. The data is written with the `JsonTypeInfo` of the app, never by reflection, and only up to a size limit (see [Platforms](platforms.md#blazor-render-modes)).

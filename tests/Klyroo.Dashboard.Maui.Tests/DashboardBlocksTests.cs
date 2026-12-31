@@ -279,7 +279,7 @@ public class DashboardBlocksTests
         Color Of(string text) => LabelWith(stats, text).TextColor;
         Assert.Equal(DashboardParts.TextOf(KlyColor.Success).Light, Of("+12.5%"));
         Assert.Equal(DashboardParts.TextOf(KlyColor.Success).Light, Of("-0.4%"));
-        Assert.Equal(KlyTheme.TextMuted.Light, Of("0%"));
+        Assert.Equal(KlyMauiTheme.TextMuted.Light, Of("0%"));
 
         stats.Items = [new("x", "Cost", 1, Delta: 4, InvertDelta: true)];
         Assert.Equal(DashboardParts.TextOf(KlyColor.Error).Light, Of("+4%"));
@@ -499,6 +499,23 @@ public class DashboardBlocksTests
         Assert.Equal(0.72, All<DashboardGaugeRing>(gauge).Single().Share, 6);
         Assert.Empty(All<DashboardGaugeBar>(gauge));
         Assert.Equal(["Quota", "72%", "of quota", "Target: 90%"], Texts(gauge));
+    }
+
+    [Fact]
+    public void The_ring_has_a_notch_across_the_track_at_the_target()
+    {
+        var gauge = new KlyDashboardGauge { Value = 30, Min = 0, Max = 200, Target = 50 };
+        Assert.Equal(0.25, All<DashboardGaugeRing>(gauge).Single().TargetShare);
+        gauge.Target = null;
+        Assert.Null(All<DashboardGaugeRing>(gauge).Single().TargetShare);
+
+        // A quarter of the circle from the top, clockwise, is the right side; the notch passes the stroke (38 to 46) on both sides.
+        var (inner, outer) = DashboardGaugeRing.Notch(50, 50, 1, 0.25);
+        Assert.Equal((86, 50), (Math.Round(inner.X, 3), Math.Round(inner.Y, 3)));
+        Assert.Equal((98, 50), (Math.Round(outer.X, 3), Math.Round(outer.Y, 3)));
+        (inner, outer) = DashboardGaugeRing.Notch(70, 70, 1.4f, 0);
+        Assert.Equal((70, 19.6), (Math.Round(inner.X, 3), Math.Round(inner.Y, 3)));
+        Assert.Equal((70, 2.8), (Math.Round(outer.X, 3), Math.Round(outer.Y, 3)));
     }
 
     [Fact]

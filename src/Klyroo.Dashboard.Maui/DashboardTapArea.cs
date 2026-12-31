@@ -6,7 +6,7 @@ namespace Klyroo.Dashboard.Maui;
 /// </summary>
 internal sealed class DashboardTapArea : Grid
 {
-    private readonly KlyButton _button = new() { Block = true, Variant = ButtonVariant.Ghost, Color = KlyColor.Neutral, Padding = new Thickness(0), MinimumHeightRequest = 40 };
+    private readonly KlyButton _button = new() { Block = true, Variant = KlyButtonVariant.Ghost, Color = KlyColor.Neutral, Padding = new Thickness(0), MinimumHeightRequest = 40 };
     private readonly View _content;
 
     public DashboardTapArea(View content)

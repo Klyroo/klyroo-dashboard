@@ -133,7 +133,7 @@ public enum DashboardFilterKind
     Enum,
     /// <summary>A choice among <see cref="DashboardFilterControl.Items"/>, drawn as an option list. This is the default.</summary>
     Options,
-    /// <summary>Options loaded from a remote source, drawn as an option list. Your code loads them and assigns <see cref="DashboardFilterControl.Items"/>, which renders the toolbar again.</summary>
+    /// <summary>Options loaded from a remote source, drawn as an option list. Give <see cref="DashboardFilterControl.LoadItems"/> to look for them while the user types, or load them yourself and assign <see cref="DashboardFilterControl.Items"/>, which renders the toolbar again.</summary>
     Remote,
     /// <summary>A <see cref="DashboardComparisonMode"/> choice, drawn as an option list. Without items it offers <see cref="DashboardFilterControl.ComparisonOptions"/> (<c>none</c>, <c>previous</c>, <c>year</c>).</summary>
     Comparison,
@@ -154,9 +154,22 @@ public enum DashboardAlertSeverity
     Success,
 }
 
-/// <summary>Common interface implemented by dashboard queries and derived resources.</summary>
+/// <summary>
+/// What drives a block: the state of some data and how to load it. <see cref="DashboardResource{TData}"/> loads it, <see cref="DashboardLiveSource{TData}"/> is pushed from elsewhere, and your own
+/// class can implement it for the rest. Register it with <see cref="DashboardController"/>.
+/// </summary>
 public interface IDashboardSource
 {
+    /// <summary>
+    /// Raised after every change of the state or of the data, on any thread. A source registered with a controller renders the page with it. Raise it in your own source: one that does not implement
+    /// it shows a change only when the page renders for another reason.
+    /// </summary>
+    event Action? Changed
+    {
+        add { }
+        remove { }
+    }
+
     /// <summary>Identifier of the source, unique within a controller by convention.</summary>
     string Key { get; }
     /// <summary>The stage in which <see cref="DashboardController.RefreshAsync"/> loads the source.</summary>
@@ -540,18 +553,18 @@ public sealed record DashboardFilterPreset(
 /// <c>false</c>, and <see cref="DashboardFilterKind.Comparison"/> <c>none</c>, <c>previous</c> or <c>year</c>, which
 /// <c>Enum.TryParse&lt;DashboardComparisonMode&gt;(value, ignoreCase: true, out var mode)</c> reads back.
 /// </remarks>
-public sealed class DashboardFilterControl
+public sealed partial class DashboardFilterControl
 {
     private readonly List<string> _values = [];
     private readonly List<string> _defaultValues = [];
     private IReadOnlyList<DashboardOption> _items;
     private bool _enabled = true;
 
-    /// <summary>The options a <see cref="DashboardFilterKind.Boolean"/> filter gets when it is created without items: <c>true</c> (Yes) and <c>false</c> (No).</summary>
+    /// <summary>The options a <see cref="DashboardFilterKind.Boolean"/> filter gets when it is created without items: <c>true</c> (Yes) and <c>false</c> (No). The labels are English; the filter bar writes <see cref="DashboardTexts.Yes"/> and <see cref="DashboardTexts.No"/> of the locale (<see cref="FilteredItemsIn"/>).</summary>
     public static IReadOnlyList<DashboardOption> BooleanOptions { get; } =
         [new("true", "Yes"), new("false", "No")];
 
-    /// <summary>The options a <see cref="DashboardFilterKind.Comparison"/> filter gets when it is created without items: <c>none</c>, <c>previous</c> and <c>year</c>, the names of the <see cref="DashboardComparisonMode"/> members in lowercase.</summary>
+    /// <summary>The options a <see cref="DashboardFilterKind.Comparison"/> filter gets when it is created without items: <c>none</c>, <c>previous</c> and <c>year</c>, the names of the <see cref="DashboardComparisonMode"/> members in lowercase. The labels are English; the filter bar writes the ones of <see cref="DashboardTexts"/> in the locale (<see cref="FilteredItemsIn"/>).</summary>
     public static IReadOnlyList<DashboardOption> ComparisonOptions { get; } =
         [new("none", "No comparison"), new("previous", "Previous period"), new("year", "Previous year")];
 
@@ -604,7 +617,7 @@ public sealed class DashboardFilterControl
     /// <summary>Raised after the selection changes through <see cref="Value"/>, <see cref="Toggle"/>, <see cref="ApplyPreset"/>, <see cref="SetValues"/> or <see cref="Reset"/>, and when <see cref="Enabled"/> changes the values the filter reports. Resources do not reload on their own: subscribe here to call <see cref="DashboardController.RefreshAsync"/>.</summary>
     public event Action? ChangedEvent;
 
-    /// <summary>Raised when <see cref="Enabled"/> or <see cref="Items"/> changes without changing the reported values, so that the controller can tell the page to render again.</summary>
+    /// <summary>Raised when <see cref="Enabled"/>, <see cref="Items"/>, <see cref="Loading"/>, <see cref="LoadError"/> or a label changes without changing the reported values, so that the controller can tell the page to render again.</summary>
     internal event Action? MetaChanged;
 
     /// <summary>Identifier of the filter.</summary>
@@ -633,6 +646,7 @@ public sealed class DashboardFilterControl
             var before = Values.ToList();
             _enabled = value;
             Open = false;
+            if (!value) CancelLoads();
             if (before.SequenceEqual(Values, StringComparer.Ordinal))
             {
                 MetaChanged?.Invoke();
@@ -643,23 +657,41 @@ public sealed class DashboardFilterControl
             }
         }
     }
-    /// <summary>The selectable options. Replace the list to update the options, for example after loading them; the controller's <c>Changed</c> is raised so the page renders again. <see langword="null"/> is stored as an empty list.</summary>
+    /// <summary>The selectable options. Replace the list to update the options, for example after loading them; the controller's <c>Changed</c> is raised so the page renders again. With <see cref="LoadItems"/>, each search replaces it. <see langword="null"/> is stored as an empty list.</summary>
     public IReadOnlyList<DashboardOption> Items
     {
         get => _items;
         set
         {
             if (ReferenceEquals(_items, value)) return;
-            _items = value ?? [];
+            ReplaceItems(value);
             MetaChanged?.Invoke();
         }
     }
     /// <summary>Shortcuts that select a set of values in one click.</summary>
     public IReadOnlyList<DashboardFilterPreset> Presets { get; }
-    /// <summary>The text typed in the search box. Filters <see cref="FilteredItems"/>.</summary>
-    public string Search { get; set; } = "";
-    /// <summary>Whether the option menu is open in the toolbar.</summary>
-    public bool Open { get; set; }
+    /// <summary>The text typed in the search box. Filters <see cref="FilteredItems"/>, or starts <see cref="LoadItems"/> when the filter has one.</summary>
+    public string Search
+    {
+        get => _search;
+        set
+        {
+            var before = _search.Trim();
+            _search = value ?? "";
+            if (LoadItems is not null && !string.Equals(before, _search.Trim(), StringComparison.Ordinal)) _ = LoadAsync(SearchDebounce);
+        }
+    }
+    /// <summary>Whether the option menu is open in the toolbar. Opening it starts <see cref="LoadItems"/> when the filter has one and its options are not loaded.</summary>
+    public bool Open
+    {
+        get => _open;
+        set
+        {
+            if (_open == value) return;
+            _open = value;
+            if (value && !Loading && (!_loaded || LoadError is not null)) _ = LoadAsync(TimeSpan.Zero);
+        }
+    }
 
     /// <summary>The selected values, or the default values when <see cref="Enabled"/> is <see langword="false"/>.</summary>
     public IReadOnlyList<string> Values => Enabled ? _values : _defaultValues;
@@ -688,32 +720,67 @@ public sealed class DashboardFilterControl
         Enabled && !Headless && !_values.SequenceEqual(_defaultValues, StringComparer.Ordinal);
 
     /// <summary>The text of the filter pill: the placeholder when nothing is selected, <c>start – end</c> for a <see cref="DashboardFilterKind.DateRange"/> (with <c>…</c> for an open bound), the labels joined by commas for one or two values, otherwise the first label followed by the number of others (for example <c>EMEA +2</c>).</summary>
-    public string Display
+    public string Display => Show(null);
+
+    /// <summary><see cref="Display"/> with the options of <see cref="BooleanOptions"/> and <see cref="ComparisonOptions"/> in the words of <paramref name="texts"/> (<c>Oui</c>, <c>Période précédente</c>), as the filter bar shows it. The options you gave keep their label, and the placeholder is yours too.</summary>
+    /// <param name="texts">The words, for example a set of <see cref="DashboardLocales.Tables"/>.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="texts"/> is <see langword="null"/>.</exception>
+    public string DisplayIn(DashboardTexts texts)
     {
-        get
-        {
-            var current = Values;
-            if (current.Count == 0) return Placeholder;
-            if (Kind == DashboardFilterKind.DateRange)
-            {
-                var start = current[0];
-                var end = current.Count > 1 ? current[1] : "";
-                if (string.IsNullOrEmpty(start) && string.IsNullOrEmpty(end)) return Placeholder;
-                return $"{(string.IsNullOrEmpty(start) ? "…" : start)} – {(string.IsNullOrEmpty(end) ? "…" : end)}";
-            }
-            var labels = current
-                .Select(v => Items.FirstOrDefault(i => i.Value == v)?.Label ?? v)
-                .ToList();
-            if (labels.Count <= 2) return string.Join(", ", labels);
-            return $"{labels[0]} +{labels.Count - 1}";
-        }
+        ArgumentNullException.ThrowIfNull(texts);
+        return Show(texts);
     }
 
-    /// <summary>The options whose label contains <see cref="Search"/>, ignoring case; all options when the search is blank.</summary>
-    public IReadOnlyList<DashboardOption> FilteredItems =>
-        string.IsNullOrWhiteSpace(Search)
-            ? Items
-            : Items.Where(i => i.Label.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+    private string Show(DashboardTexts? texts)
+    {
+        var current = Values;
+        if (current.Count == 0) return Placeholder;
+        if (Kind == DashboardFilterKind.DateRange)
+        {
+            var start = current[0];
+            var end = current.Count > 1 ? current[1] : "";
+            if (string.IsNullOrEmpty(start) && string.IsNullOrEmpty(end)) return Placeholder;
+            return $"{(string.IsNullOrEmpty(start) ? "…" : start)} – {(string.IsNullOrEmpty(end) ? "…" : end)}";
+        }
+        var labels = current
+            .Select(v => LabelOf(v, texts) ?? v)
+            .ToList();
+        if (labels.Count <= 2) return string.Join(", ", labels);
+        return $"{labels[0]} +{labels.Count - 1}";
+    }
+
+    /// <summary>The options whose label contains <see cref="Search"/>, ignoring case; all options when the search is blank, or when <see cref="LoadItems"/> has already searched.</summary>
+    public IReadOnlyList<DashboardOption> FilteredItems => Matching(Items);
+
+    /// <summary><see cref="FilteredItems"/> with the options of <see cref="BooleanOptions"/> and <see cref="ComparisonOptions"/> in the words of <paramref name="texts"/>, as the menu of the filter bar lists them. <see cref="Search"/> then looks in those words. The options you gave keep their label.</summary>
+    /// <param name="texts">The words, for example a set of <see cref="DashboardLocales.Tables"/>.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="texts"/> is <see langword="null"/>.</exception>
+    public IReadOnlyList<DashboardOption> FilteredItemsIn(DashboardTexts texts)
+    {
+        ArgumentNullException.ThrowIfNull(texts);
+        return Matching(Items.Any(i => BuiltInLabel(i, texts) is not null)
+            ? Items.Select(i => BuiltInLabel(i, texts) is { } label ? i with { Label = label } : i).ToList()
+            : Items);
+    }
+
+    private IReadOnlyList<DashboardOption> Matching(IReadOnlyList<DashboardOption> items) =>
+        LoadItems is not null || string.IsNullOrWhiteSpace(Search)
+            ? items
+            : items.Where(i => i.Label.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+
+    // The label of an option of this library in the given words, or null for an option of the app, even one with the same value and the same label.
+    private static string? BuiltInLabel(DashboardOption option, DashboardTexts texts)
+    {
+        if (!BooleanOptions.Any(o => ReferenceEquals(o, option)) && !ComparisonOptions.Any(o => ReferenceEquals(o, option))) return null;
+        return option.Value switch
+        {
+            "true" => texts.Yes,
+            "false" => texts.No,
+            "none" => texts.NoComparison,
+            "previous" => texts.PreviousPeriod,
+            _ => texts.PreviousYear,
+        };
+    }
 
     /// <summary>Whether <paramref name="value"/> is selected.</summary>
     /// <param name="value">The option value to look for (ordinal comparison).</param>
@@ -724,6 +791,7 @@ public sealed class DashboardFilterControl
     public void Toggle(string value)
     {
         if (!Enabled) return;
+        RememberLabel(value);
         if (!Multiple)
         {
             _values.Clear();
@@ -853,7 +921,7 @@ public sealed partial class DashboardController : IDisposable
 
     /// <summary>Creates a controller.</summary>
     /// <param name="key">Identifier of the dashboard.</param>
-    /// <param name="timeProvider">The clock of the <see cref="AutoRefresh"/> timer. <see cref="TimeProvider.System"/> when <see langword="null"/>; pass a fake one in tests.</param>
+    /// <param name="timeProvider">The clock of the <see cref="AutoRefresh"/> timer and of the <see cref="DashboardFilterControl.SearchDebounce"/> of the filters. <see cref="TimeProvider.System"/> when <see langword="null"/>; pass a fake one in tests.</param>
     public DashboardController(string key = "dashboard", TimeProvider? timeProvider = null)
     {
         Key = key;
@@ -928,7 +996,7 @@ public sealed partial class DashboardController : IDisposable
     public DashboardResourceState State =>
         CombineStates(_resources.Where(r => r.Stage == DashboardQueryStage.Essential).Select(r => r.State));
 
-    /// <summary>Adds a filter and forwards its changes, including changes of <see cref="DashboardFilterControl.Enabled"/> and <see cref="DashboardFilterControl.Items"/>, to <see cref="Changed"/>.</summary>
+    /// <summary>Adds a filter and forwards its changes, including changes of <see cref="DashboardFilterControl.Enabled"/> and <see cref="DashboardFilterControl.Items"/> and the loads of its options, to <see cref="Changed"/>.</summary>
     /// <param name="filter">The filter to add.</param>
     /// <returns>The same filter.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="filter"/> is <see langword="null"/>.</exception>
@@ -945,6 +1013,7 @@ public sealed partial class DashboardController : IDisposable
             ApplyDeferredQuery();
             Changed?.Invoke();
         };
+        filter.Clock = _timeProvider;
         _controls.Add(filter);
         return filter;
     }
@@ -976,10 +1045,33 @@ public sealed partial class DashboardController : IDisposable
     public DashboardResource<TData> RegisterResource<TData>(DashboardResource<TData> resource)
     {
         ArgumentNullException.ThrowIfNull(resource);
-        resource.Changed += () => Changed?.Invoke();
-        _resources.Add(resource);
+        Add(resource);
         return resource;
     }
+
+    /// <summary>
+    /// Registers any other source, such as a <see cref="DashboardLiveSource{TData}"/> or your own <see cref="IDashboardSource"/>, as a resource: <see cref="RefreshAsync"/> refreshes it, its
+    /// <see cref="IDashboardSource.Changed"/> is forwarded to <see cref="Changed"/>, and <see cref="Dispose"/> stops listening to it and disposes it when it is disposable. A source that several
+    /// dashboards share must therefore not be disposable: give each its own, over what they share.
+    /// </summary>
+    /// <typeparam name="TSource">The type of the source.</typeparam>
+    /// <param name="source">The source to register.</param>
+    /// <returns>The same source.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="source"/> is <see langword="null"/>.</exception>
+    public TSource RegisterResource<TSource>(TSource source) where TSource : class, IDashboardSource
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        Add(source);
+        return source;
+    }
+
+    private void Add(IDashboardSource source)
+    {
+        source.Changed += OnSourceChanged;
+        _resources.Add(source);
+    }
+
+    private void OnSourceChanged() => Changed?.Invoke();
 
     /// <summary>Restores the default values of every enabled filter that is not headless.</summary>
     public void ResetFilters()
@@ -1036,7 +1128,7 @@ public sealed partial class DashboardController : IDisposable
         return text.ToString();
     }
 
-    /// <summary>Stops the <see cref="AutoRefresh"/> timer and disposes the registered resources that are disposable, which cancels their loads. Later calls to <see cref="RefreshAsync"/> do nothing.</summary>
+    /// <summary>Stops the <see cref="AutoRefresh"/> timer and disposes the registered resources that are disposable, which cancels their loads, and cancels the loads of the filters. Later calls to <see cref="RefreshAsync"/> do nothing.</summary>
     public void Dispose()
     {
         if (_disposed) return;
@@ -1045,7 +1137,12 @@ public sealed partial class DashboardController : IDisposable
         _autoRefresh = 0;
         foreach (var resource in _resources)
         {
+            resource.Changed -= OnSourceChanged;
             (resource as IDisposable)?.Dispose();
+        }
+        foreach (var control in _controls)
+        {
+            control.CloseLoads();
         }
     }
 
@@ -1144,10 +1241,19 @@ public sealed record DashboardDataColumn(string Key, string Label, bool Numeric 
 
 /// <summary>Tabular representation of a dashboard block used by "View as table" and "Download CSV".</summary>
 /// <param name="Columns">The columns, in display order.</param>
-/// <param name="Rows">The rows: the text of each cell by column key, <see langword="null"/> for an empty cell. The ready-made blocks put raw invariant-culture numbers in numeric columns (<c>12600</c>, not <c>12.6K</c>) and the rows they show, after their <c>Limit</c>.</param>
+/// <param name="Rows">The rows: the text of each cell by column key, <see langword="null"/> for an empty cell. The ready-made blocks put raw invariant-culture numbers in numeric columns (<c>12600</c>, not <c>12.6K</c>) and the rows they show, after their <c>Limit</c>. The table view and the CSV file both use them, unless <see cref="Display"/> or <see cref="Raw"/> gives one of the two its own.</param>
 public sealed record DashboardDataTable(
     IReadOnlyList<DashboardDataColumn> Columns,
-    IReadOnlyList<IReadOnlyDictionary<string, string?>> Rows);
+    IReadOnlyList<IReadOnlyDictionary<string, string?>> Rows)
+{
+    private readonly IReadOnlyList<IReadOnlyDictionary<string, string?>>? _display, _raw;
+
+    /// <summary>The rows "View as table" shows, for a reader: <c>12.6K</c>, <c>Mar 2, 2026</c>. They are <see cref="Rows"/> unless you set them, with the same rows in the same order.</summary>
+    public IReadOnlyList<IReadOnlyDictionary<string, string?>> Display { get => _display ?? Rows; init => _display = value; }
+
+    /// <summary>The rows <see cref="DashboardFormat.ExportCsv"/> writes, for a program: full precision in the invariant culture (<see cref="DashboardFormat.FormatInvariant"/>), dates in ISO 8601. They are <see cref="Rows"/> unless you set them.</summary>
+    public IReadOnlyList<IReadOnlyDictionary<string, string?>> Raw { get => _raw ?? Rows; init => _raw = value; }
+}
 
 /// <summary>The words <see cref="DashboardFormat.FormatRelativeTime(DateTimeOffset?, DateTimeOffset?, DashboardRelativeTimeTexts)"/> uses. A new instance holds the English words.</summary>
 public sealed record DashboardRelativeTimeTexts
@@ -1171,7 +1277,10 @@ public sealed record DashboardRelativeTimeTexts
     public Func<int, string> DaysAgo { get; init; } = n => $"{n} days ago";
 }
 
-/// <summary>Number, delta, relative-time, comparison-range and CSV helpers. Numbers use the invariant culture unless you pass one; the components pass the format culture of Klyroo.UI.</summary>
+/// <summary>
+/// Number, delta, relative-time, comparison-range and CSV helpers. Numbers use the invariant culture and the words are English unless you pass others, so a result never depends on the machine; the components pass
+/// the format culture of Klyroo.UI (the current culture in .NET MAUI) and the <see cref="DashboardTexts"/> of the locale. <see cref="FormatInvariant"/> is always invariant.
+/// </summary>
 public static class DashboardFormat
 {
     /// <summary>The placeholder shown for a missing, <c>NaN</c> or infinite number: an em dash.</summary>
@@ -1205,6 +1314,31 @@ public static class DashboardFormat
     public static string Format(double? value, DashboardFormatPreset preset, CultureInfo? culture, string? currency, IReadOnlyList<string>? compactSuffixes)
     {
         if (compactSuffixes is not null) CheckSuffixes(compactSuffixes);
+        return Write(value, preset, culture, currency, compactSuffixes ?? DefaultCompactSuffixes, EnglishPoints);
+    }
+
+    /// <summary>
+    /// Formats a number with a preset and the words of a set of texts, as the blocks do: the suffixes of <see cref="DashboardTexts.CompactSuffixes"/> and the points of <see cref="DashboardTexts.Points"/>
+    /// (<c>DashboardFormat.Format(DashboardLocales.Fr, 2.1, DashboardFormatPreset.Points, CultureInfo.GetCultureInfo("fr-FR"))</c> gives <c>+2,1 pts</c>). The texts do not choose the separators: give the culture too.
+    /// A <see langword="null"/>, <c>NaN</c> or infinite value gives <see cref="MissingValue"/>.
+    /// </summary>
+    /// <param name="texts">The words, for example a set of <see cref="DashboardLocales.Tables"/>.</param>
+    /// <param name="value">The number to format.</param>
+    /// <param name="preset">The format to apply.</param>
+    /// <param name="culture">The culture for separators, and for the place of the currency symbol. The invariant culture when <see langword="null"/>, not the current culture.</param>
+    /// <param name="currency">The ISO 4217 code of the currency of the <see cref="DashboardFormatPreset.Currency"/> preset; the other presets ignore it. When <see langword="null"/>, the currency of <paramref name="culture"/>.</param>
+    /// <returns>The formatted text.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="texts"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><see cref="DashboardTexts.CompactSuffixes"/> does not hold four suffixes.</exception>
+    public static string Format(DashboardTexts texts, double? value, DashboardFormatPreset preset = DashboardFormatPreset.Number, CultureInfo? culture = null, string? currency = null)
+    {
+        ArgumentNullException.ThrowIfNull(texts);
+        CheckSuffixes(texts.CompactSuffixes);
+        return Write(value, preset, culture, currency, texts.CompactSuffixes, texts.Points);
+    }
+
+    private static string Write(double? value, DashboardFormatPreset preset, CultureInfo? culture, string? currency, IReadOnlyList<string> suffixes, Func<double, string, string> points)
+    {
         if (value is null || double.IsNaN(value.Value) || double.IsInfinity(value.Value))
         {
             return MissingValue;
@@ -1229,17 +1363,19 @@ public static class DashboardFormat
         {
             DashboardFormatPreset.Integer => Math.Round(v).ToString("#,0", c),
             DashboardFormatPreset.Decimal => v.ToString("#,0.#", c),
-            DashboardFormatPreset.Compact => Compact(v, c, compactSuffixes ?? DefaultCompactSuffixes),
+            DashboardFormatPreset.Compact => Compact(v, c, suffixes),
             DashboardFormatPreset.Percent => FormatPercent(v, c, signed: false),
             DashboardFormatPreset.Ratio => FormatPercent(v * 100.0, c, signed: false),
             DashboardFormatPreset.Delta => FormatPercent(v, c, signed: true),
-            DashboardFormatPreset.Points => (v > 0 ? "+" : "") + v.ToString("0.#", c) + (Math.Abs(Math.Abs(v) - 1.0) < 0.0001 ? " pt" : " pts"),
+            DashboardFormatPreset.Points => points(v, (v > 0 ? "+" : "") + v.ToString("0.#", c)),
             DashboardFormatPreset.Signed => (v > 0 ? "+" : "") + v.ToString("#,0.#", c),
-            _ => Math.Abs(v) >= 10_000 ? Compact(v, c, compactSuffixes ?? DefaultCompactSuffixes) : v.ToString("#,0.#", c),
+            _ => Math.Abs(v) >= 10_000 ? Compact(v, c, suffixes) : v.ToString("#,0.#", c),
         };
     }
 
     private static readonly string[] DefaultCompactSuffixes = ["K", "M", "B", "T"];
+
+    internal static string EnglishPoints(double value, string number) => number + (Math.Abs(Math.Abs(value) - 1.0) < 0.0001 ? " pt" : " pts");
 
     private static void CheckSuffixes(IReadOnlyList<string> suffixes)
     {
@@ -1419,10 +1555,10 @@ public static class DashboardFormat
     }
 
     // The text of a number of a block: the formatter of the block when it has one, else the preset. A missing value is the placeholder.
-    internal static string FormatWith(double? value, Func<double, string>? formatter, DashboardFormatPreset preset, CultureInfo culture, string? currency, IReadOnlyList<string>? compactSuffixes)
+    internal static string FormatWith(double? value, Func<double, string>? formatter, DashboardFormatPreset preset, CultureInfo culture, string? currency, DashboardTexts texts)
     {
         if (value is not { } v || !double.IsFinite(v)) return MissingValue;
-        return formatter is not null ? formatter(v) : Format(v, preset, culture, currency, compactSuffixes);
+        return formatter is not null ? formatter(v) : Format(texts, v, preset, culture, currency);
     }
 
     // Whether the value is written as zero once rounded to that many decimals.
@@ -1528,7 +1664,7 @@ public static class DashboardFormat
         return string.IsNullOrEmpty(slug) ? $"dashboard.{extension}" : $"{slug}.{extension}";
     }
 
-    /// <summary>Serializes a table to CSV. The text starts with a UTF-8 byte order mark, uses <c>;</c> as delimiter when the culture has a comma as decimal separator and <c>,</c> otherwise, and ends every line, the header included, with <c>\r\n</c>. Headers and text cells are quoted. A cell of a numeric column that reads as a number is written bare, with a decimal comma instead of the invariant point when the delimiter is <c>;</c>, unless it contains the delimiter, a quote or a line break, in which case it is quoted too. Any other cell that starts with <c>=</c>, <c>+</c>, <c>-</c>, <c>@</c>, a tab or a carriage return gets a leading apostrophe, so that a spreadsheet does not run it as a formula.</summary>
+    /// <summary>Serializes the <see cref="DashboardDataTable.Raw"/> rows of a table to CSV. The text starts with a UTF-8 byte order mark, uses <c>;</c> as delimiter when the culture has a comma as decimal separator and <c>,</c> otherwise, and ends every line, the header included, with <c>\r\n</c>. Headers and text cells are quoted. A cell of a numeric column that reads as a number is written bare, with a decimal comma instead of the invariant point when the delimiter is <c>;</c>, unless it contains the delimiter, a quote or a line break, in which case it is quoted too. Any other cell that starts with <c>=</c>, <c>+</c>, <c>-</c>, <c>@</c>, a tab or a carriage return gets a leading apostrophe, so that a spreadsheet does not run it as a formula.</summary>
     /// <param name="table">The table to export.</param>
     /// <param name="culture">The culture that picks the delimiter and, with the invariant culture, decides whether a numeric cell reads as a number. The invariant culture when <see langword="null"/>.</param>
     /// <returns>The CSV text.</returns>
@@ -1542,7 +1678,7 @@ public static class DashboardFormat
         sb.Append('\uFEFF');
 
         sb.Append(string.Join(delimiter, table.Columns.Select(col => QuoteCsv(NeutralizeFormula(col.Label))))).Append("\r\n");
-        foreach (var row in table.Rows)
+        foreach (var row in table.Raw)
         {
             var cells = new List<string>(table.Columns.Count);
             foreach (var col in table.Columns)
@@ -1973,7 +2109,7 @@ public enum DashboardGridVariant
 /// <summary>The drawing of a <c>KlyDashboardGauge</c>.</summary>
 public enum DashboardGaugeVariant
 {
-    /// <summary>A circular gauge with the value in the middle.</summary>
+    /// <summary>A circular gauge with the value in the middle and a notch at the target.</summary>
     Ring,
     /// <summary>A horizontal meter with the value above it, the minimum and maximum under it and a marker at the target.</summary>
     Bar,
@@ -2030,7 +2166,7 @@ public sealed record DashboardChartSeries(
 /// <summary>
 /// A line at a value of the value axis of a <c>KlyDashboardChart</c> (a target, a limit), or a band between two values (a normal range) when <see cref="To"/> is set.
 /// The value axis stretches to include it, a band lies behind the series and a dashed line over them, its label is drawn at the end, and the description of the chart
-/// names it with its value for a screen reader. The compact drawing (bars with a line series, or with <c>ShowLabels</c>) and a donut have no value axis and leave it out.
+/// names it with its value for a screen reader. A donut has no value axis and leaves it out.
 /// </summary>
 /// <param name="Value">The value of the line, or one end of the band.</param>
 /// <param name="Label">The text drawn at the line and read with it, <c>"Target"</c>. <see langword="null"/> reads as Reference.</param>

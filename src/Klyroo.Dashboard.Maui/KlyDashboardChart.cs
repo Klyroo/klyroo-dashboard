@@ -1,9 +1,8 @@
+using Klyroo.Charts.Maui;
 namespace Klyroo.Dashboard.Maui;
 
 /// <summary>
-/// A chart over categories, times or numbers: grouped bars, lines, areas, a donut of the first series, or a scatter of dots and bubbles, with reference lines and bands, a legend and optional totals. The drawing is <see cref="KlyChart{TItem, TIndex}"/> of Klyroo.UI.Maui
-/// (axes, gridlines, a tooltip under the finger, a description for a screen reader). A bar chart with a line series over the bars, or with <see cref="ShowLabels"/>, is a drawing of
-/// its own that <see cref="KlyChart{TItem, TIndex}"/> cannot do: bars and lines from a zero baseline, with no axes or gridlines.
+/// A chart over categories, times or numbers: grouped bars, lines, areas, a donut of the first series, or a scatter of dots and bubbles, with reference lines and bands, a legend and optional totals.
 /// </summary>
 public class KlyDashboardChart : KlyDashboardCard
 {
@@ -48,7 +47,6 @@ public class KlyDashboardChart : KlyDashboardCard
     /// <summary>Identifies <see cref="YLabel"/>.</summary>
     public static readonly BindableProperty YLabelProperty = Prop<string?>(nameof(YLabel), null);
 
-    private readonly DashboardCompactChart _compact = new();
     private EventHandler<DashboardChartSelection>? _selected;
 
     /// <summary>Creates a chart.</summary>
@@ -61,7 +59,7 @@ public class KlyDashboardChart : KlyDashboardCard
     /// <summary>
     /// Raised with the category, the series key and the value when the user picks a data point. In the drawing of <see cref="KlyChart{TItem, TIndex}"/> the bars, points and slices themselves
     /// are the choice: a pick is reported for the series it landed on, a comparison series included; when the series cannot be told, or has no value in that category, it is the first series that is not
-    /// a comparison and has a value, and a category with nothing to pick is ignored. The compact drawing has no selectable marks: a group of buttons under it offers one per category and series
+    /// a comparison and has a value, and a category with nothing to pick is ignored. For mixed or labeled bars, accessible buttons offer one per category and series
     /// (one per slice for a donut, comparison series left out). Use it to drill down, for example by setting a filter of the <see cref="DashboardController"/>.
     /// </summary>
     public event EventHandler<DashboardChartSelection>? Selected
@@ -108,7 +106,7 @@ public class KlyDashboardChart : KlyDashboardCard
     /// <summary>Shows the legend: the series, or the slices with their value for a donut. Defaults to <see langword="true"/>.</summary>
     public bool ShowLegend { get => (bool)GetValue(ShowLegendProperty); set => SetValue(ShowLegendProperty, value); }
 
-    /// <summary>Shows the formatted value above each bar (below a negative one). Lines, areas and donuts show their values in the tooltip. It switches the chart to the compact drawing.</summary>
+    /// <summary>Shows formatted labels on non-donut plots.</summary>
     public bool ShowLabels { get => (bool)GetValue(ShowLabelsProperty); set => SetValue(ShowLabelsProperty, value); }
 
     /// <summary>The totals row: <see cref="DashboardChartTotals.Average"/> shows the average of each series, <see cref="DashboardChartTotals.Sum"/> the sum. Comparison series are left out, and a series without a finite value shows the missing-value placeholder. <see cref="DashboardChartTotals.None"/>, the default, shows nothing.</summary>
@@ -131,7 +129,7 @@ public class KlyDashboardChart : KlyDashboardCard
     /// <summary>
     /// Opt-in: the time of each category, which places the bars, lines, areas or scatter marks at their date and time instead of in even slots, so a missing day leaves a wider gap,
     /// with ticks on whole minutes, hours, days, weeks, months or years labeled for the culture. <see cref="Categories"/> may name the rows, else they are named by their time. The table
-    /// view writes the time in ISO 8601. The compact drawing and a donut keep even slots. Takes precedence over <see cref="XValues"/>. <see langword="null"/> (the default) keeps the even slots.
+    /// view writes the time in ISO 8601. A donut keeps even slots. Takes precedence over <see cref="XValues"/>. <see langword="null"/> (the default) keeps the even slots.
     /// </summary>
     public IReadOnlyList<DateTime>? Times { get => (IReadOnlyList<DateTime>?)GetValue(TimesProperty); set => SetValue(TimesProperty, value); }
 
@@ -144,10 +142,10 @@ public class KlyDashboardChart : KlyDashboardCard
     /// <summary>With <see cref="Times"/>, the longest time between two neighboring categories that a line or an area still joins: farther apart, it breaks. <see langword="null"/> (the default) joins every neighbor.</summary>
     public TimeSpan? TimeGap { get => (TimeSpan?)GetValue(TimeGapProperty); set => SetValue(TimeGapProperty, value); }
 
-    /// <summary>Opt-in: lines at a value and bands between two values on the value axis, which stretches to include them. The description of the chart names them. The compact drawing and a donut leave them out.</summary>
+    /// <summary>Opt-in: lines at a value and bands between two values on the value axis, which stretches to include them. The description of the chart names them. A donut leaves them out.</summary>
     public IReadOnlyList<DashboardChartReference>? References { get => (IReadOnlyList<DashboardChartReference>?)GetValue(ReferencesProperty); set => SetValue(ReferencesProperty, value); }
 
-    /// <summary>Opt-in: lines and bands across the categories, at a <c>Time</c> with <see cref="Times"/>, an <c>X</c> with <see cref="XValues"/>, a <c>Category</c> otherwise. The compact drawing and a donut leave them out.</summary>
+    /// <summary>Opt-in: lines and bands across the categories, at a <c>Time</c> with <see cref="Times"/>, an <c>X</c> with <see cref="XValues"/>, a <c>Category</c> otherwise. A donut leaves them out.</summary>
     public IReadOnlyList<DashboardChartIndexReference>? IndexReferences { get => (IReadOnlyList<DashboardChartIndexReference>?)GetValue(IndexReferencesProperty); set => SetValue(IndexReferencesProperty, value); }
 
     /// <summary>The title of the horizontal axis, and the header of the time or <c>x</c> column of the table view. The tooltip of a scatter mark names its number with it.</summary>
@@ -159,24 +157,19 @@ public class KlyDashboardChart : KlyDashboardCard
     // The rows of the chart: one per category, time or number, and the axis they are placed on.
     private DashboardChartRows Rows => new(Categories, Times, XValues, FormatCulture);
 
-    /// <summary>Whether the compact drawing is used: bars with a line series over them, or bars with their values.</summary>
-    internal bool UsesCompactDrawing =>
+    /// <summary>Whether to offer accessible point buttons: bars with a line series over them, or bars with their values.</summary>
+    private bool OffersPointButtons =>
         Type == DashboardChartType.Bar && Series is { Count: > 0 } series && (ShowLabels || (series.Any(IsLineSeries) && series.Any(s => !IsLineSeries(s))));
 
     /// <summary>The skeleton that matches the type.</summary>
     internal DashboardSkeletonKind SkeletonOf => Type == DashboardChartType.Donut ? DashboardSkeletonKind.Donut : Type is DashboardChartType.Line or DashboardChartType.Area or DashboardChartType.Scatter ? DashboardSkeletonKind.Lines : DashboardSkeletonKind.Bars;
 
-    /// <summary>The compact drawing, for the tests.</summary>
-    internal DashboardCompactChart Compact => _compact;
-
     private static bool IsLineSeries(DashboardChartSeries series) => series.Type == DashboardChartSeriesType.Line;
 
-    private bool DrawsAsLine(DashboardChartSeries series) => Type == DashboardChartType.Line || IsLineSeries(series);
-
-    private static double? ValueOrNull(DashboardChartSeries series, int index) => DashboardCompactChart.ValueOrNull(series, index);
+    private static double? ValueOrNull(DashboardChartSeries series, int index) => index < series.Values.Count && double.IsFinite(series.Values[index]) ? series.Values[index] : null;
 
     // A value of the chart, written by Formatter when there is one, else by Format.
-    private string FormatValue(double value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency, Texts.CompactSuffixes);
+    private string FormatValue(double value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency, Texts);
 
     /// <inheritdoc />
     protected override void OnRefreshing()
@@ -198,10 +191,9 @@ public class KlyDashboardChart : KlyDashboardCard
         var drawnRows = rows.Take(kept);
         var drawnSeries = DashboardChartRows.Take(series, kept, rows.Count);
         var drawnCategories = Enumerable.Range(0, drawnRows.Count).Select(drawnRows.Label).ToList();
-        if (UsesCompactDrawing) BuildCompact(stack, drawnCategories, drawnSeries);
-        else if (BuildChart(drawnRows, drawnCategories, drawnSeries) is { } chart) stack.Add(chart);
+        if (BuildChart(drawnRows, drawnCategories, drawnSeries) is { } chart) stack.Add(chart);
 
-        if (_selected is not null && UsesCompactDrawing) stack.Add(BuildSelection(drawnCategories, drawnSeries));
+        if (_selected is not null && OffersPointButtons) stack.Add(BuildSelection(drawnCategories, drawnSeries));
         if (Totals != DashboardChartTotals.None) stack.Add(BuildTotals(series));
         return stack;
     }
@@ -223,6 +215,7 @@ public class KlyDashboardChart : KlyDashboardCard
         var kinds = shown.Select(s => new KlyChartCategory<int>(s.Key, i => ValueOrNull(s, i))
         {
             Label = s.Label,
+            OverlayLine = kind == KlyChartType.Bar && IsLineSeries(s),
             Size = kind == KlyChartType.Scatter && s.Sizes is { } sizes ? i => SizeOrNull(sizes, i) : null,
         }).ToList();
         // A comparison series is muted, the others keep the color of their position in Series. A donut colors its slices.
@@ -273,12 +266,14 @@ public class KlyDashboardChart : KlyDashboardCard
             // The canvas draws at its real size: it fills the card, where the web drawing has to be capped to keep its text in proportion.
             PlotWidth = look.Donut ? look.Size : 4096,
             Legend = ShowLegend,
+            ShowLabels = ShowLabels,
             Format = FormatValue,
             Culture = FormatCulture,
             Colors = look.Colors,
             AccessibleName = Title,
+            Center = look.Donut ? BuildDonutCenter(look.Categories, look.Shown[0]) : null,
         };
-        if (look.Donut) chart.Center = BuildDonutCenter(look.Categories, look.Shown[0]);
+        if (OffersPointButtons) SemanticProperties.SetDescription(chart, Describe(look.Categories, look.Series));
         chart.Selected += (_, e) => Pick(e.Row, e.SeriesIndex, look.Categories, look.Series, look.Shown);
         return chart;
     }
@@ -324,10 +319,10 @@ public class KlyDashboardChart : KlyDashboardCard
     {
         var total = categories.Select((_, i) => Math.Max(0, ValueOrNull(first, i) ?? 0)).Sum();
         var center = new VerticalStackLayout { Spacing = 0, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
-        var value = DashboardParts.NewLabel(20, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
+        var value = DashboardParts.NewLabel(20, KlyMauiTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
         value.Text = FormatValue(total);
         value.HorizontalTextAlignment = TextAlignment.Center;
-        var name = DashboardParts.NewLabel(11, KlyTheme.TextMuted, lineBreak: LineBreakMode.TailTruncation);
+        var name = DashboardParts.NewLabel(11, KlyMauiTheme.TextMuted, lineBreak: LineBreakMode.TailTruncation);
         name.Text = first.Label;
         name.HorizontalTextAlignment = TextAlignment.Center;
         name.Padding = new Thickness(16, 0);
@@ -353,49 +348,6 @@ public class KlyDashboardChart : KlyDashboardCard
         }
     }
 
-    private void BuildCompact(VerticalStackLayout stack, IReadOnlyList<string> categories, IReadOnlyList<DashboardChartSeries> series)
-    {
-        var indexed = series.Select((s, i) => new DashboardCompactSeries(s, DashboardChartColors.ColorOf(i), DrawsAsLine(s))).ToList();
-        if (ShowLegend) stack.Add(BuildCompactLegend(indexed));
-        _compact.Set(categories, indexed, ShowLabels, FormatValue, PlotHeight);
-        DashboardParts.Detach(_compact);
-        SemanticProperties.SetDescription(_compact, Describe(categories, series));
-        stack.Add(_compact);
-    }
-
-    private View BuildCompactLegend(IReadOnlyList<DashboardCompactSeries> indexed)
-    {
-        var legend = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
-        foreach (var item in indexed)
-        {
-            var row = new HorizontalStackLayout { Spacing = 6, Margin = new Thickness(0, 0, 12, 4), VerticalOptions = LayoutOptions.Center };
-            View swatch;
-            if (item.Series.IsComparison)
-            {
-                var outline = new Border { StrokeThickness = item.IsLine ? 2 : 1, StrokeDashArray = [2, 2], Padding = 0, WidthRequest = item.IsLine ? 12 : 10, HeightRequest = item.IsLine ? 2 : 10, VerticalOptions = LayoutOptions.Center };
-                outline.SetStroke(KlyTheme.TextMuted);
-                outline.SetRadius(item.IsLine ? 0 : DashboardParts.Pill);
-                swatch = outline;
-            }
-            else
-            {
-                var fill = new Border { StrokeThickness = 0, Padding = 0, WidthRequest = item.IsLine ? 12 : 10, HeightRequest = item.IsLine ? 2 : 10, VerticalOptions = LayoutOptions.Center };
-                fill.SetRadius(item.IsLine ? 0 : DashboardParts.Pill);
-                fill.SetThemeColor(BackgroundColorProperty, DashboardChartColors.Resolve(item.Color).Text);
-                swatch = fill;
-            }
-            AutomationProperties.SetIsInAccessibleTree(swatch, false);
-            var label = DashboardParts.NewLabel(12, KlyTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
-            label.Text = item.Series.Label;
-            label.VerticalOptions = LayoutOptions.Center;
-            row.Add(swatch);
-            row.Add(label);
-            legend.Add(row);
-        }
-        return legend;
-    }
-
-    // One button per data point of the compact drawing: the keyboard and a screen reader reach what a touch reaches in a drawing.
     private View BuildSelection(IReadOnlyList<string> categories, IReadOnlyList<DashboardChartSeries> series)
     {
         var donut = Type == DashboardChartType.Donut;
@@ -409,7 +361,7 @@ public class KlyDashboardChart : KlyDashboardCard
                 var category = categories[i];
                 var key = s.Key;
                 var text = shown.Count > 1 ? $"{category} · {s.Label}" : category;
-                var button = new KlyButton { Text = $"{text}  {FormatValue(value)}", Color = KlyColor.Neutral, Variant = ButtonVariant.Soft, Size = KlySize.Xs, MinimumHeightRequest = 40, Margin = new Thickness(0, 0, 6, 6) };
+                var button = new KlyButton { Text = $"{text}  {FormatValue(value)}", Color = KlyColor.Neutral, Variant = KlyButtonVariant.Soft, Size = KlySize.Xs, MinimumHeightRequest = 40, Margin = new Thickness(0, 0, 6, 6) };
                 button.Clicked += (_, _) => _selected?.Invoke(this, new DashboardChartSelection(category, key, value));
                 group.Add(button);
             }
@@ -429,10 +381,10 @@ public class KlyDashboardChart : KlyDashboardCard
             double? total = finite.Count == 0 ? null
                 : Totals == DashboardChartTotals.Average ? finite.Average() : finite.Sum();
             var item = new HorizontalStackLayout { Spacing = 6, Margin = new Thickness(0, 0, 16, 4) };
-            var name = DashboardParts.NewLabel(12, KlyTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
+            var name = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
             name.Text = $"{s.Label}:";
-            var value = DashboardParts.NewLabel(12, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
-            value.Text = DashboardFormat.FormatWith(total, Formatter, Format, FormatCulture, Currency, Texts.CompactSuffixes);
+            var value = DashboardParts.NewLabel(12, KlyMauiTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
+            value.Text = DashboardFormat.FormatWith(total, Formatter, Format, FormatCulture, Currency, Texts);
             item.Add(name);
             item.Add(value);
             row.Add(item);

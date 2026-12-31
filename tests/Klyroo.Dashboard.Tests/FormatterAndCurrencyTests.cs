@@ -14,6 +14,7 @@ public sealed class FormatterAndCurrencyTests : BunitContext
     public FormatterAndCurrencyTests()
     {
         Services.AddKlyrooDashboard();
+        SetRendererInfo(new Microsoft.AspNetCore.Components.RendererInfo("Server", true));
     }
 
     [Theory]

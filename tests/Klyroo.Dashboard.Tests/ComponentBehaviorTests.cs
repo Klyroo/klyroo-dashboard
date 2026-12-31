@@ -238,6 +238,25 @@ public sealed class ComponentBehaviorTests : BunitContext
         Assert.Single(ring.FindAll("svg"));
     }
 
+    [Theory]
+    [InlineData(90.0, 0.0, 100.0, "rotate(324 50 50)")]
+    [InlineData(75.0, 50.0, 100.0, "rotate(180 50 50)")]
+    [InlineData(500.0, 0.0, 100.0, "rotate(360 50 50)")]
+    [InlineData(-5.0, 0.0, 100.0, "rotate(0 50 50)")]
+    public void The_ring_gauge_has_a_notch_at_the_target(double target, double min, double max, string transform)
+    {
+        var ring = Render<KlyDashboardGauge>(p => p.Add(x => x.Value, 60).Add(x => x.Min, min).Add(x => x.Max, max).Add(x => x.Target, target));
+        Assert.Equal(transform, ring.Find("svg g[data-slot=gauge-target-marker]").GetAttribute("transform"));
+    }
+
+    [Fact]
+    public void The_ring_gauge_has_no_notch_without_a_target_that_is_a_number()
+    {
+        Assert.Empty(Render<KlyDashboardGauge>(p => p.Add(x => x.Value, 60)).FindAll("[data-slot=gauge-target-marker]"));
+        Assert.Empty(Render<KlyDashboardGauge>(p => p.Add(x => x.Value, 60).Add(x => x.Target, double.NaN)).FindAll("[data-slot=gauge-target-marker]"));
+        Assert.Empty(Render<KlyDashboardGauge>(p => p.Add(x => x.Value, 60).Add(x => x.Target, 70).Add(x => x.Max, 0)).FindAll("[data-slot=gauge-target-marker]"));
+    }
+
     [Fact]
     public void Details_Copy_writes_the_value_to_the_clipboard()
     {
@@ -259,6 +278,7 @@ public sealed class ComponentBehaviorTests : BunitContext
     [Fact]
     public void Chart_export_carries_every_series_as_raw_numbers()
     {
+        SetRendererInfo(new RendererInfo("Server", true));
         var cut = Render<KlyDashboardChart>(p => p
             .Add(x => x.Title, "Revenue")
             .Add(x => x.Menu, true)

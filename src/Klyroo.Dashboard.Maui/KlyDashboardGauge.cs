@@ -41,7 +41,7 @@ public class KlyDashboardGauge : KlyDashboardCard
     /// <summary>The value at which the gauge is full. Defaults to 100.</summary>
     public double Max { get => (double)GetValue(MaxProperty); set => SetValue(MaxProperty, value); }
 
-    /// <summary>A target shown as text under the gauge, and as a marker on the bar of the <see cref="DashboardGaugeVariant.Bar"/> variant.</summary>
+    /// <summary>A target shown as text under the gauge, and as a notch across the ring or a marker on the bar, at its place between <see cref="Min"/> and <see cref="Max"/>. A target outside that range is marked at the nearest end.</summary>
     public double? Target { get => (double?)GetValue(TargetProperty); set => SetValue(TargetProperty, value); }
 
     /// <summary>How the value and the target are formatted.</summary>
@@ -56,7 +56,7 @@ public class KlyDashboardGauge : KlyDashboardCard
     /// <summary>A line of text under the value inside the ring, or next to the value in the <see cref="DashboardGaugeVariant.Bar"/> variant.</summary>
     public string? Caption { get => (string?)GetValue(CaptionProperty); set => SetValue(CaptionProperty, value); }
 
-    /// <summary><see cref="DashboardGaugeVariant.Ring"/> (the default) draws a circular gauge with the value in the middle. <see cref="DashboardGaugeVariant.Bar"/> draws a horizontal meter with the value above it, the minimum and maximum under it and a marker at <see cref="Target"/>.</summary>
+    /// <summary><see cref="DashboardGaugeVariant.Ring"/> (the default) draws a circular gauge with the value in the middle and a notch at <see cref="Target"/>. <see cref="DashboardGaugeVariant.Bar"/> draws a horizontal meter with the value above it, the minimum and maximum under it and a marker at <see cref="Target"/>.</summary>
     public DashboardGaugeVariant Variant { get => (DashboardGaugeVariant)GetValue(VariantProperty); set => SetValue(VariantProperty, value); }
 
     /// <summary>The filled fraction of the gauge, from 0 to 1: <c>(Value - Min) / (Max - Min)</c>, clamped. 0 when <see cref="Value"/> is <see langword="null"/>, NaN or infinite, or <see cref="Max"/> is not above <see cref="Min"/>.</summary>
@@ -98,7 +98,7 @@ public class KlyDashboardGauge : KlyDashboardCard
         stack.Add(IsBar ? BuildBar() : BuildRing());
         if (Target.HasValue)
         {
-            var target = DashboardParts.NewLabel(12, KlyTheme.TextMuted);
+            var target = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted);
             target.Text = texts.Target(FormatValue(Target));
             target.HorizontalTextAlignment = IsBar ? TextAlignment.Start : TextAlignment.Center;
             stack.Add(target);
@@ -112,15 +112,15 @@ public class KlyDashboardGauge : KlyDashboardCard
     private View BuildRing()
     {
         var grid = new Grid { WidthRequest = 140, HeightRequest = 140, HorizontalOptions = LayoutOptions.Center };
-        grid.Add(new DashboardGaugeRing { Share = Share });
+        grid.Add(new DashboardGaugeRing { Share = Share, TargetShare = TargetShare });
         var center = new VerticalStackLayout { Spacing = 0, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center, InputTransparent = true };
-        var value = DashboardParts.NewLabel(20, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
+        var value = DashboardParts.NewLabel(20, KlyMauiTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
         value.Text = FormattedValue;
         value.HorizontalTextAlignment = TextAlignment.Center;
         center.Add(value);
         if (!string.IsNullOrEmpty(Caption))
         {
-            var caption = DashboardParts.NewLabel(12, KlyTheme.TextMuted);
+            var caption = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted);
             caption.Text = Caption;
             caption.HorizontalTextAlignment = TextAlignment.Center;
             center.Add(caption);
@@ -135,12 +135,12 @@ public class KlyDashboardGauge : KlyDashboardCard
         var head = new Grid { ColumnSpacing = 8 };
         head.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
         head.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-        var value = DashboardParts.NewLabel(20, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
+        var value = DashboardParts.NewLabel(20, KlyMauiTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
         value.Text = FormattedValue;
         head.Add(value, 0);
         if (!string.IsNullOrEmpty(Caption))
         {
-            var caption = DashboardParts.NewLabel(12, KlyTheme.TextMuted);
+            var caption = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted);
             caption.Text = Caption;
             caption.HorizontalTextAlignment = TextAlignment.End;
             caption.VerticalOptions = LayoutOptions.End;
@@ -152,9 +152,9 @@ public class KlyDashboardGauge : KlyDashboardCard
         var scale = new Grid();
         scale.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         scale.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-        var min = DashboardParts.NewLabel(11, KlyTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
+        var min = DashboardParts.NewLabel(11, KlyMauiTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
         min.Text = FormatValue(Min);
-        var max = DashboardParts.NewLabel(11, KlyTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
+        var max = DashboardParts.NewLabel(11, KlyMauiTheme.TextMuted, lineBreak: LineBreakMode.NoWrap);
         max.Text = FormatValue(Max);
         max.HorizontalTextAlignment = TextAlignment.End;
         scale.Add(min, 0);
@@ -164,7 +164,7 @@ public class KlyDashboardGauge : KlyDashboardCard
     }
 
     // A value of the block, written by Formatter when there is one, else by Format.
-    private string FormatValue(double? value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency, Texts.CompactSuffixes);
+    private string FormatValue(double? value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency, Texts);
 
     private DashboardDataTable BuildDataTable()
     {

@@ -1,3 +1,4 @@
+using Klyroo.Charts.Maui;
 using static Klyroo.Dashboard.Maui.Tests.TestHelpers;
 
 namespace Klyroo.Dashboard.Maui.Tests;
@@ -36,7 +37,7 @@ public class ChartSamplingTests
     }
 
     [Fact]
-    public void The_compact_drawing_the_totals_and_the_table_view()
+    public void The_labeled_plot_the_totals_and_the_table_view()
     {
         var chart = new KlyDashboardChart
         {
@@ -49,8 +50,8 @@ public class ChartSamplingTests
             Formatter = v => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture),
         };
 
-        Assert.Equal(100, chart.Compact.Categories.Count);
-        Assert.Contains($"d{Spike}", chart.Compact.Categories);
+        Assert.Equal(100, Native(chart).Data.Count);
+        Assert.Contains($"d{Spike}", Native(chart).Data.Select(Native(chart).Index));
         Assert.Contains(Values.Sum().ToString("0.###", System.Globalization.CultureInfo.InvariantCulture), Texts(PhaseOf(chart)));
         Assert.Equal(Count, chart.Tabulate!().Rows.Count);
     }

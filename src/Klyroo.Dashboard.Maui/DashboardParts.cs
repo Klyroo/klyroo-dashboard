@@ -10,16 +10,16 @@ internal static class DashboardParts
     public const double Pill = 9999;
 
     /// <summary>The fill of the primary color (<c>--klyroo-primary</c>).</summary>
-    public static KlyThemeColor PrimaryFill => KlyTheme.Resolve(KlyColor.Primary).Fill;
+    public static KlyThemeColor PrimaryFill => KlyMauiTheme.Resolve(KlyColor.Primary).Fill;
 
     /// <summary>The text color of the primary color (<c>--klyroo-primary-text</c>).</summary>
-    public static KlyThemeColor PrimaryText => KlyTheme.Resolve(KlyColor.Primary).Text;
+    public static KlyThemeColor PrimaryText => KlyMauiTheme.Resolve(KlyColor.Primary).Text;
 
     /// <summary>The text color of a semantic color (<c>--klyroo-success-text</c>).</summary>
-    public static KlyThemeColor TextOf(KlyColor color) => KlyTheme.Resolve(color).Text;
+    public static KlyThemeColor TextOf(KlyColor color) => KlyMauiTheme.Resolve(color).Text;
 
     /// <summary>The fill of a semantic color.</summary>
-    public static KlyThemeColor FillOf(KlyColor color) => KlyTheme.Resolve(color).Fill;
+    public static KlyThemeColor FillOf(KlyColor color) => KlyMauiTheme.Resolve(color).Fill;
 
     /// <summary>A label with a size and a color that follows the app theme.</summary>
     public static Label NewLabel(double size, KlyThemeColor color, FontAttributes attributes = FontAttributes.None, LineBreakMode lineBreak = LineBreakMode.WordWrap)
@@ -40,7 +40,7 @@ internal static class DashboardParts
     public static Border Divider(KlyThemeColor? color = null)
     {
         var line = new Border { StrokeThickness = 0, HeightRequest = 1, HorizontalOptions = LayoutOptions.Fill, Padding = 0 };
-        line.SetThemeColor(VisualElement.BackgroundColorProperty, color ?? KlyTheme.Border);
+        line.SetThemeColor(VisualElement.BackgroundColorProperty, color ?? KlyMauiTheme.Border);
         AutomationProperties.SetIsInAccessibleTree(line, false);
         return line;
     }
@@ -188,7 +188,7 @@ internal static class DashboardParts
     {
         var bar = new Border { StrokeThickness = 0, HeightRequest = height, Padding = 0, HorizontalOptions = LayoutOptions.Fill };
         bar.SetRadius(Pill);
-        bar.SetThemeColor(VisualElement.BackgroundColorProperty, KlyTheme.BackgroundMuted);
+        bar.SetThemeColor(VisualElement.BackgroundColorProperty, KlyMauiTheme.BackgroundMuted);
         var filled = new Border { StrokeThickness = 0, HeightRequest = height, Padding = 0 };
         filled.SetThemeColor(VisualElement.BackgroundColorProperty, fill);
         bar.Content = Share(percent, filled);
@@ -225,14 +225,14 @@ internal static class DashboardParts
     /// <summary>The kind of tone a change of a metric has: neutral when it is zero, good or bad otherwise.</summary>
     public static (KlyThemeColor Background, KlyThemeColor Text) DeltaTone(double delta, bool good)
     {
-        if (DashboardDelta.IsZero(delta)) return (KlyTheme.BackgroundMuted, KlyTheme.TextMuted);
+        if (DashboardDelta.IsZero(delta)) return (KlyMauiTheme.BackgroundMuted, KlyMauiTheme.TextMuted);
         var color = good ? KlyColor.Success : KlyColor.Error;
         return (FillOf(color).WithAlpha(0.15f), TextOf(color));
     }
 
     /// <summary>The text color of a change shown without a pill: muted for zero, success or error otherwise.</summary>
     public static KlyThemeColor DeltaText(double delta, bool good) =>
-        DashboardDelta.IsZero(delta) ? KlyTheme.TextMuted : TextOf(good ? KlyColor.Success : KlyColor.Error);
+        DashboardDelta.IsZero(delta) ? KlyMauiTheme.TextMuted : TextOf(good ? KlyColor.Success : KlyColor.Error);
 
     /// <summary>A number with at most one decimal in invariant culture (<c>"12.5"</c>), as the web formatters write a width.</summary>
     public static string Invariant(double value) => (value == 0 ? 0 : value).ToString("0.##", CultureInfo.InvariantCulture);

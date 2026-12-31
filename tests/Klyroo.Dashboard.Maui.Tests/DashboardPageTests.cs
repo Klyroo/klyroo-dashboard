@@ -150,8 +150,8 @@ public class DashboardPageTests
 
         Assert.Equal("b", controller.CurrentView);
         Assert.Equal(["a", "b", "c"], page.TabViews.Select(t => t.View.Key));
-        Assert.Equal(KlyTheme.TextHighlighted.Light, LabelIn(page.TabViews[1].Area, "Alerts").TextColor);
-        Assert.Equal(KlyTheme.TextMuted.Light, LabelIn(page.TabViews[0].Area, "Overview").TextColor);
+        Assert.Equal(KlyMauiTheme.TextHighlighted.Light, LabelIn(page.TabViews[1].Area, "Alerts").TextColor);
+        Assert.Equal(KlyMauiTheme.TextMuted.Light, LabelIn(page.TabViews[0].Area, "Overview").TextColor);
     }
 
     private static Label LabelIn(View root, string text) => All<Label>(root).First(l => l.Text == text);
@@ -234,7 +234,7 @@ public class DashboardPageTests
         Assert.Equal(1, All<KlyIcon>(view.Menu!).Count(i => i.Name == KlyIconNames.Check));
         var rows = view.Options!.Children.Cast<DashboardTapArea>().ToList();
         Assert.Equal(["EMEA", "United States", "APAC"], rows.Select(r => r.Description));
-        Assert.Equal(KlyTheme.TextHighlighted.Light, LabelIn(rows[1], "United States").TextColor);
+        Assert.Equal(KlyMauiTheme.TextHighlighted.Light, LabelIn(rows[1], "United States").TextColor);
     }
 
     [Fact]
@@ -251,7 +251,7 @@ public class DashboardPageTests
         Assert.False(region.Open);
         Assert.Empty(page.MenuHost.Children);
         Assert.Equal("United States", page.ViewOf(region)!.Display.Text);
-        Assert.Equal(KlyTheme.TextHighlighted.Light, page.ViewOf(region)!.Display.TextColor);
+        Assert.Equal(KlyMauiTheme.TextHighlighted.Light, page.ViewOf(region)!.Display.TextColor);
         Assert.Equal(DashboardParts.PrimaryText.Light, page.ViewOf(region)!.PillFrame.Stroke is SolidColorBrush brush ? brush.Color : null);
     }
 
@@ -715,5 +715,52 @@ public class DashboardPageTests
         Click(page.RefreshButton);
         await Task.Yield();
         Assert.Contains("51K", Texts(stat));
+    }
+
+    [Fact]
+    public void A_filter_that_looks_for_its_options_opens_says_what_happens_and_names_the_values_it_starts_with()
+    {
+        var searches = new List<(string Text, TaskCompletionSource<IReadOnlyList<DashboardOption>> Answer)>();
+        var controller = new DashboardController();
+        var customer = Add(controller, new DashboardFilterControl("customer", "Customer", DashboardFilterKind.Remote, defaultValues: ["7"], searchable: true)
+        {
+            SearchDebounce = TimeSpan.Zero,
+            LoadItems = (text, _) =>
+            {
+                searches.Add((text, new()));
+                return searches[^1].Answer.Task;
+            },
+        });
+        var page = PageOf(controller);
+        var view = page.ViewOf(customer)!;
+
+        // The value the filter starts with has no label yet: the page loads the first options for it.
+        Assert.Equal("7", view.Display.Text);
+        searches[0].Answer.SetResult([new("7", "Grace")]);
+        Assert.Equal("Grace", view.Display.Text);
+
+        view.PillButton!.SendTap();
+        Assert.Equal([view.Menu], page.MenuHost.Children.Cast<View>());
+        Assert.False(view.Status.IsVisible);
+
+        view.Search!.Text = "ad";
+        Assert.Equal("ad", searches[1].Text);
+        Assert.Equal("Loading…", view.Status.Text);
+        searches[1].Answer.SetException(new InvalidOperationException("Down."));
+        Assert.True(view.Error.Box.IsVisible);
+        Assert.Equal("Down.", view.Error.Text.Text);
+        Assert.False(view.Status.IsVisible);
+
+        ((IButtonController)view.Error.Retry).SendClicked();
+        searches[2].Answer.SetResult([]);
+        Assert.False(view.Error.Box.IsVisible);
+        Assert.Equal("No results", view.Status.Text);
+
+        view.Search.Text = "ada";
+        searches[3].Answer.SetResult([new("1", "Ada")]);
+        Assert.False(view.Status.IsVisible);
+        ((DashboardTapArea)view.Options!.Children[0]).SendTap();
+        Assert.Equal("Ada", view.Display.Text);
+        Assert.Equal(4, searches.Count);
     }
 }

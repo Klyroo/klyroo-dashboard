@@ -2,7 +2,7 @@
 @using System.Globalization
 @inherits KlyDashboardBlockBase
 
-<KlyDashboardCard Source="@Source" RenderKey="@CardRenderKey" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
+<KlyDashboardCard @attributes="AdditionalAttributes" Source="@Source" RenderKey="@CardRenderKey" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
                  Skeleton="DashboardSkeletonKind.Gauge" Menu="@Menu" Freshness="@Freshness" Tabulate="BuildDataTable" Class="@Class">
     <div class="@(IsBar ? "flex w-full flex-col gap-2 py-2" : "flex flex-col items-center justify-center gap-2 py-2")"
          role="meter"
@@ -29,7 +29,7 @@
                 @if (TargetShare is { } targetShare)
                 {
                     <span class="absolute -top-1 -bottom-1 w-0.5 rounded-full bg-(--klyroo-text-highlighted)"
-                          style="@($"left:calc({(targetShare * 100).ToString("0.##", CultureInfo.InvariantCulture)}% - 1px)")"
+                          style="@($"left:calc({(targetShare * 100).ToString("0.##", CultureInfo.InvariantCulture)}% - 1px);box-shadow:0 0 0 2px var(--klyroo-bg)")"
                           data-slot="gauge-target-marker"></span>
                 }
             </div>
@@ -52,6 +52,14 @@
                                 stroke-dashoffset="@DashOffset.ToString("0.##", CultureInfo.InvariantCulture)"
                                 class="text-(--klyroo-primary) transition-all"
                                 data-slot="gauge-ring-fill" />
+                    }
+                    @if (TargetShare is { } ringTarget)
+                    {
+                        @* The wider line in the color of the card sets the notch apart from the fill, which can be as light as it. *@
+                        <g transform="@($"rotate({(ringTarget * 360).ToString("0.##", CultureInfo.InvariantCulture)} 50 50)")" data-slot="gauge-target-marker">
+                            <line x1="86" y1="50" x2="98" y2="50" stroke="currentColor" stroke-width="4.5" class="text-(--klyroo-bg)" />
+                            <line x1="86" y1="50" x2="98" y2="50" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class="text-(--klyroo-text-highlighted)" />
+                        </g>
                     }
                 </svg>
                 <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
@@ -89,7 +97,7 @@
     [Parameter] public double Min { get; set; }
     /// <summary>The value at which the gauge is full. Defaults to 100.</summary>
     [Parameter] public double Max { get; set; } = 100;
-    /// <summary>A target shown as text under the gauge, and as a marker on the bar of the <c>bar</c> variant.</summary>
+    /// <summary>A target shown as text under the gauge, and as a notch across the ring or a marker on the bar, at its place between <see cref="Min"/> and <see cref="Max"/>. A target outside that range is marked at the nearest end.</summary>
     [Parameter] public double? Target { get; set; }
     /// <summary>How the value and the target are formatted.</summary>
     [Parameter] public DashboardFormatPreset Format { get; set; } = DashboardFormatPreset.Number;
@@ -99,7 +107,7 @@
     [Parameter] public string? Currency { get; set; }
     /// <summary>A line of text under the value inside the ring, or next to the value in the <c>bar</c> variant.</summary>
     [Parameter] public string? Caption { get; set; }
-    /// <summary><see cref="DashboardGaugeVariant.Ring"/> (the default) draws a circular gauge with the value in the middle. <see cref="DashboardGaugeVariant.Bar"/> draws a horizontal meter with the value above it, the minimum and maximum under it and a marker at <see cref="Target"/>. The variant drawn is exposed as <c>data-variant</c>.</summary>
+    /// <summary><see cref="DashboardGaugeVariant.Ring"/> (the default) draws a circular gauge with the value in the middle and a notch at <see cref="Target"/>. <see cref="DashboardGaugeVariant.Bar"/> draws a horizontal meter with the value above it, the minimum and maximum under it and a marker at <see cref="Target"/>. The variant drawn is exposed as <c>data-variant</c>.</summary>
     [Parameter] public DashboardGaugeVariant Variant { get; set; } = DashboardGaugeVariant.Ring;
     /// <summary>Width of the block in columns of the grid, clamped between 1 and the <c>Columns</c> of the enclosing <c>KlyDashboardGrid</c> (12 outside a grid). Defaults to 4.</summary>
     [Parameter] public int Span { get; set; } = 4;
@@ -164,5 +172,5 @@
     }
 
     // A value of the block, written by Formatter when there is one, else by Format.
-    private string FormatValue(double? value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency, Texts.CompactSuffixes);
+    private string FormatValue(double? value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency, Texts);
 }

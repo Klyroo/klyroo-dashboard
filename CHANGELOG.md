@@ -6,18 +6,34 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Breaking
+
+- Blazor charts use the Charts renderer for every preset, including labeled bars and line overlays. Selection now uses plot focus groups. For automated tests, find `kly-plot` inside the dashboard chart and use the selection callback to identify the original category.
+
 ### Added
 
-- `KlyDashboardPlot`, Blazor and native: any chart of [Klyroo.Charts](https://github.com/klyroo/klyroo-charts) as a block (heatmap, histogram, box plot, radar, treemap, flows, several marks in one plot). `Definition` takes the chart, and the block brings the skeleton, the error and the empty state of its `Source`, View as table and Download CSV with every value at full precision, Expand, and `OnSelect` (`Selected` in the native view) with the row of your own data. `Klyroo.Dashboard` now depends on `Klyroo.Charts`, and `Klyroo.Dashboard.Maui` on `Klyroo.Charts.Maui`; `AddKlyrooDashboard()` registers it and `klyroo-dashboard.css` holds its classes. `Klyroo.Dashboard.Core` still has no dependency. See Show any chart of Klyroo.Charts in the guides.
+- `KlyDashboardPlot`, Blazor and native: any chart of [Klyroo.Charts](https://github.com/klyroo/klyroo-charts) as a block (heatmap, histogram, box plot, radar, treemap, flows, several marks in one plot). `Definition` takes the chart, and the block brings the skeleton, the error and the empty state of its `Source`, View as table with the formats of the axes, Download CSV with every value at full precision, Expand, and `OnSelect` (`Selected` in the native view) with the row of your own data. `Klyroo.Dashboard` now depends on `Klyroo.Charts`, and `Klyroo.Dashboard.Maui` on `Klyroo.Charts.Maui`; `AddKlyrooDashboard()` registers it and `klyroo-dashboard.css` holds its classes. `Klyroo.Dashboard.Core` still has no dependency. See Show any chart of Klyroo.Charts in the guides.
+- Filters that look for their options while the user types, Blazor and native: `DashboardFilterControl.LoadItems` runs when the menu opens and after `SearchDebounce` (300 ms), the latest search wins and the token of the replaced one is cancelled, `Loading` and `LoadError` tell what happens, and `ReloadItemsAsync` loads again. The menu shows the load, the failure with a Retry button, and `No results` (new `DashboardTexts.LoadingOptions`, `NoOptions` and `OptionsError`, in the 12 locales). A value that comes from a URL gets its label once it is loaded, by `LoadSelectedItems` or among the first options. See [Search a long list of options](docs/guides.md#search-a-long-list-of-options).
+- Sources pushed to the dashboard, Blazor and native: `DashboardLiveSource.Create(key, value, subscribe)` makes a `DashboardLiveSource<T>` from anything that has a current value and tells when it changes, such as a live query of Klyroo.DB, with an optional state, error and refresh. `DashboardController.RegisterResource` now takes any `IDashboardSource`, and the interface has a `Changed` event the controller listens to; a class that implemented the interface before still compiles and tells nothing. See [Show data that changes on its own](docs/guides.md#show-data-that-changes-on-its-own).
+- The ring of `KlyDashboardGauge` has a notch at `Target`, Blazor and native. It only wrote the target under the ring.
+- The last English words of the blocks follow the locale, in the 12 locales: `DashboardTexts.Points` (`+2.1 pts`, `+2,1 PP` in German), and `Yes`, `No`, `NoComparison`, `PreviousPeriod` and `PreviousYear` for the options a `Boolean` or `Comparison` filter gets when it is created without any. In your own code, `DashboardFormat.Format(texts, value, ...)`, `DashboardFilterControl.DisplayIn(texts)` and `FilteredItemsIn(texts)` write them. See [Translate or change the built-in texts](docs/guides.md#translate-or-change-the-built-in-texts), and [Formatting and culture](docs/concepts.md#formatting-and-culture) for what is invariant and what follows the culture.
+- `KlyDashboardPlot.Viewport` and `Brush`, with `ViewportChanged` and `BrushChanged`, Blazor and native: what the reader zooms to and selects in a chart whose definition has `Zoom` or `Brush`. The block keeps the zoom when it opens in the dialog or shows its table. See [Zoom in a chart and filter by a selection](docs/guides.md#zoom-in-a-chart-and-filter-by-a-selection).
+- `Klyroo.Dashboard.Maui`: the charts of `KlyDashboardPlot` write their description and their headers in the UI culture. `KlyDashboardTexts.ResolveChart` gives those words, to change some with `ChartTexts`. They were in English.
+- `Klyroo.Dashboard.Maui` is marked `IsTrimmable`, so an app published with trimming leaves out the blocks it does not use.
+- `DashboardDataTable.Display` and `DashboardDataTable.Raw`: the rows View as table shows and the rows Download CSV writes, when they differ. Both are `Rows` unless you set them.
 - Guides that name every public type: the options and presets of the filter bar, a layout edited in code, the columns of an export and a block of your own.
 - `examples/HeadlessDashboardExample` is a complete scenario: two loading stages, a filter kept in a URL, a query that fails, a comparison and a CSV file, without a page. CI publishes it with NativeAOT, with the whole library, and runs it, and the getting started guide points to it.
 
 ### Changed
 
+- The target marker of a gauge has a gap around it, so it is seen on a fill as light as the marker (the dark theme).
+- The menu of a searchable filter says `No results` when no option matches. It was empty.
 - `Klyroo.Dashboard.Maui` declares Mac Catalyst 17 as its minimum instead of 15: the current .NET tools refuse to build an app for an older one. iOS stays at 15.
 
 ### Fixed
 
+- In a narrow card, such as on a phone, the tools of `KlyDashboardCard` go under the title. They left it a few letters.
+- Every block passes the attributes it does not know (`id`, `data-*`, `aria-*`) to the element of its card. They were dropped without a word, so a test or a guide could not point at a block.
 - Download CSV writes a warning in the log when the browser refuses to save the file (a Content-Security-Policy that blocks the module, for example). It did nothing and said nothing.
 - `Klyroo.Dashboard.Maui`: the text, number and date filters no longer show the line (Android) or the frame (iOS, Mac Catalyst, with the next `Klyroo.UI.Maui`) of the native control inside the pill that already draws a border, and the text and number filters are at least 40 high, like the date ones.
 

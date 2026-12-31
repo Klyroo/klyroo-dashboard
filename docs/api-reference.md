@@ -4,7 +4,7 @@
 
 ## Klyroo.Dashboard.Core
 
-Static classes and extensions (4) · Classes (5) · Records (21) · Interfaces (2) · Enums (19)
+Static classes and extensions (5) · Classes (6) · Records (21) · Interfaces (2) · Enums (19)
 
 ### Static classes and extensions
 
@@ -12,7 +12,7 @@ Static classes and extensions (4) · Classes (5) · Records (21) · Interfaces (
 
 `Klyroo.Dashboard` · service
 
-Number, delta, relative-time, comparison-range and CSV helpers. Numbers use the invariant culture unless you pass one; the components pass the format culture of Klyroo.UI.
+Number, delta, relative-time, comparison-range and CSV helpers. Numbers use the invariant culture and the words are English unless you pass others, so a result never depends on the machine; the components pass the format culture of Klyroo.UI (the current culture in .NET MAUI) and the `DashboardTexts` of the locale. `DashboardFormat.FormatInvariant` is always invariant.
 
 | Field | Type | Description |
 | :--- | :--- | :--- |
@@ -20,10 +20,11 @@ Number, delta, relative-time, comparison-range and CSV helpers. Numbers use the 
 
 | Method | Returns | Description |
 | :--- | :--- | :--- |
-| `static ExportCsv(DashboardDataTable table, CultureInfo? culture = null)` | `string` | Serializes a table to CSV. The text starts with a UTF-8 byte order mark, uses `;` as delimiter when the culture has a comma as decimal separator and `,` otherwise, and ends every line, the header included, with `\r\n`. Headers and text cells are quoted. A cell of a numeric column that reads as a number is written bare, with a decimal comma instead of the invariant point when the delimiter is `;`, unless it contains the delimiter, a quote or a line break, in which case it is quoted too. Any other cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading apostrophe, so that a spreadsheet does not run it as a formula. |
+| `static ExportCsv(DashboardDataTable table, CultureInfo? culture = null)` | `string` | Serializes the `DashboardDataTable.Raw` rows of a table to CSV. The text starts with a UTF-8 byte order mark, uses `;` as delimiter when the culture has a comma as decimal separator and `,` otherwise, and ends every line, the header included, with `\r\n`. Headers and text cells are quoted. A cell of a numeric column that reads as a number is written bare, with a decimal comma instead of the invariant point when the delimiter is `;`, unless it contains the delimiter, a quote or a line break, in which case it is quoted too. Any other cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading apostrophe, so that a spreadsheet does not run it as a formula. |
 | `static Format(double? value, DashboardFormatPreset preset = Number, CultureInfo? culture = null)` | `string` | Formats a number with a preset. A `null`, `NaN` or infinite value gives `DashboardFormat.MissingValue`. |
 | `static Format(double? value, DashboardFormatPreset preset, CultureInfo? culture, string? currency)` | `string` | Formats a number with a preset, and an amount of money in the given currency. A `null`, `NaN` or infinite value gives `DashboardFormat.MissingValue`. |
 | `static Format(double? value, DashboardFormatPreset preset, CultureInfo? culture, string? currency, IReadOnlyList<string>? compactSuffixes)` | `string` | Formats a number with a preset, an amount of money in the given currency, and a compact number with the given suffixes. A `null`, `NaN` or infinite value gives `DashboardFormat.MissingValue`. |
+| `static Format(DashboardTexts texts, double? value, DashboardFormatPreset preset = Number, CultureInfo? culture = null, string? currency = null)` | `string` | Formats a number with a preset and the words of a set of texts, as the blocks do: the suffixes of `DashboardTexts.CompactSuffixes` and the points of `DashboardTexts.Points` (`DashboardFormat.Format(DashboardLocales.Fr, 2.1, DashboardFormatPreset.Points, CultureInfo.GetCultureInfo("fr-FR"))` gives `+2,1 pts`). The texts do not choose the separators: give the culture too. A `null`, `NaN` or infinite value gives `DashboardFormat.MissingValue`. |
 | `static FormatCompact(double? value, CultureInfo? culture = null)` | `string` | Formats a number with the `K`, `M`, `B` and `T` suffixes and at most one decimal. The suffix is chosen after rounding, so `999,999` gives `1M`, not `1000K`. |
 | `static FormatCompact(double? value, CultureInfo? culture, IReadOnlyList<string> suffixes)` | `string` | Formats a number with the given suffixes of thousands, millions, billions and trillions and at most one decimal, as `DashboardTexts.CompactSuffixes` of the locale holds them (`1,2 k` and `3,4 Md` in French, `1,2 Tsd.` in German). A suffix is written right after the number: give it its leading no-break space when the language sets one. The suffix is chosen after rounding, so `999,999` gives `1M`, not `1000K`. |
 | `static FormatCurrency(double? value, string currencySymbol = "€", CultureInfo? culture = null)` | `string` | Formats an amount with the currency symbol in front and at most two decimals. The symbol position does not follow the culture. |
@@ -32,6 +33,16 @@ Number, delta, relative-time, comparison-range and CSV helpers. Numbers use the 
 | `static FormatRelativeTime(DateTimeOffset? value, DateTimeOffset? now, DashboardRelativeTimeTexts texts)` | `string` | Describes how long ago something happened like `DashboardFormat.FormatRelativeTime`, with the wording of `texts`. Past a week the text is still an ISO date. |
 | `static ResolveComparisonRange((DateTimeOffset, DateTimeOffset)? range, DashboardComparisonMode comparison)` | `(DateTimeOffset, DateTimeOffset)?` | Computes the comparison range of a date range. `DashboardComparisonMode.Previous` gives the range of the same number of days that ends the day before the start. `DashboardComparisonMode.Year` shifts both bounds back one year, clamping February 29. |
 | `static ResolveFileName(string? title, string extension = "csv")` | `string` | Turns a title into a file name: lowercase, accents removed, anything that is not a letter or digit collapsed into one hyphen. Falls back to `dashboard` when nothing is left. |
+
+#### `DashboardLiveSource`
+
+`Klyroo.Dashboard` · service
+
+Makes a `DashboardLiveSource`, with the type of the data taken from `value`.
+
+| Method | Returns | Description |
+| :--- | :--- | :--- |
+| `static Create<TData>(string key, Func<TData> value, Func<Action, Action> subscribe, Func<DashboardResourceState>? state = null, Func<string?>? error = null, Func<CancellationToken, Task>? refresh = null, DashboardQueryStage stage = Essential)` | `DashboardLiveSource<TData>` | Makes a source from anything that has a current value and tells when it changes: a live query, a cache, an options monitor, a hub connection. Register it with `DashboardController.RegisterResource`: each change renders the page, and disposing the controller ends the subscription. |
 
 #### `DashboardLocales`
 
@@ -113,17 +124,18 @@ Central controller for an analytical dashboard: coordinates filters, views, stag
 
 | Method | Returns | Description |
 | :--- | :--- | :--- |
-| `AddFilter(DashboardFilterControl filter)` | `DashboardFilterControl` | Adds a filter and forwards its changes, including changes of `DashboardFilterControl.Enabled` and `DashboardFilterControl.Items`, to `Changed`. |
+| `AddFilter(DashboardFilterControl filter)` | `DashboardFilterControl` | Adds a filter and forwards its changes, including changes of `DashboardFilterControl.Enabled` and `DashboardFilterControl.Items` and the loads of its options, to `Changed`. |
 | `AddView(string key, string label, string? badge = null, bool enabled = true)` | `DashboardViewMeta` | Adds a view tab. The first enabled view added becomes the current one. Later changes of its `Badge` and `Enabled` raise `Changed`. |
-| `ApplyQuery(string? query, string? prefix = null)` | `bool` | Sets the filters from a URL query string, the inverse of `DashboardController.ToQuery`. The query describes every filter that is not headless and enabled: one that is not in it returns to its default values, so applying the query of a URL always gives the state of that URL. A value that does not fit its filter (a number that is not a number, a date that is not `yyyy-MM-dd`, a `DashboardFilterKind.Boolean` that is not `true` or `false`, a `DashboardFilterKind.Comparison` that is not a `DashboardComparisonMode` name, a text longer than 512 characters, an option that is not among the loaded `DashboardFilterControl.Items` of an `DashboardFilterKind.Options` or `DashboardFilterKind.Enum` filter) is ignored, so a hand-edited URL cannot put an unexpected value in a filter. A disabled filter ignores changes, so the controller remembers what the query gave it and applies it when the filter is enabled, if no later `ApplyQuery` took it out of the URL in the meantime. A filter is only touched when its selection changes, so nothing is raised for a query that matches the current state, and applying the same query twice is the same as once. The method does not reload any resource: call `DashboardController.RefreshAsync` or `DashboardController.LoadAsync` afterwards, or let the subscribers of `ChangedEvent` do it. It uses no reflection. |
+| `ApplyQuery(string? query, string? prefix = null)` | `bool` | Sets the filters from a URL query string, the inverse of `DashboardController.ToQuery`. The query describes every filter that is not headless and enabled: one that is not in it returns to its default values, so applying the query of a URL always gives the state of that URL. A value that does not fit its filter (a number that is not a number, a date that is not `yyyy-MM-dd`, a `DashboardFilterKind.Boolean` that is not `true` or `false`, a `DashboardFilterKind.Comparison` that is not a `DashboardComparisonMode` name, a text longer than 512 characters, an option that is not among the loaded `DashboardFilterControl.Items` of an `DashboardFilterKind.Options` or `DashboardFilterKind.Enum` filter, unless it has a `DashboardFilterControl.LoadItems`) is ignored, so a hand-edited URL cannot put an unexpected value in a filter. A disabled filter ignores changes, so the controller remembers what the query gave it and applies it when the filter is enabled, if no later `ApplyQuery` took it out of the URL in the meantime. A filter is only touched when its selection changes, so nothing is raised for a query that matches the current state, and applying the same query twice is the same as once. The method does not reload any resource: call `DashboardController.RefreshAsync` or `DashboardController.LoadAsync` afterwards, or let the subscribers of `ChangedEvent` do it. It uses no reflection. |
 | `static CombineStates(IEnumerable<DashboardResourceState> states)` | `DashboardResourceState` | Combines several states into one. Disabled states are ignored. No state gives `DashboardResourceState.Ready`, only disabled states give `DashboardResourceState.Disabled`, then any error wins, then any loading, then all idle gives `DashboardResourceState.Idle`, otherwise `DashboardResourceState.Ready`. |
-| `Dispose()` | `void` | Stops the `DashboardController.AutoRefresh` timer and disposes the registered resources that are disposable, which cancels their loads. Later calls to `DashboardController.RefreshAsync` do nothing. |
+| `Dispose()` | `void` | Stops the `DashboardController.AutoRefresh` timer and disposes the registered resources that are disposable, which cancels their loads, and cancels the loads of the filters. Later calls to `DashboardController.RefreshAsync` do nothing. |
 | `FilterFingerprint()` | `string` | A text that changes when a filter value changes: the keys and values of the filters. `DashboardPersistence` stores it with the handed-over data and refuses the data when the next render starts from other filter values. |
 | `LoadAsync()` | `Task` | The first load of a page: like `DashboardController.RefreshAsync`, except that a resource whose data was handed over by an earlier render (`IDashboardPersistentSource.Restored`) keeps it instead of loading again. Call it once where the page loads its data, and `DashboardController.RefreshAsync` for every later reload. Without restored data, it is the same as `DashboardController.RefreshAsync`. |
 | `MergeQuery(string? existingQuery, string? prefix = null)` | `string` | Replaces the filters of this controller in an existing query string with `DashboardController.ToQuery` and keeps every other pair as it was, so a page can write its filters into a URL that also carries a search term or a page number. Headless filters are not the controller's: a pair with the key of one is kept. A disabled filter keeps its pair too, so its value is still in the URL when the filter is enabled again. |
 | `QueryMatches(string? query, string? prefix = null)` | `bool` | Tells whether the filters in a query string already say what `DashboardController.ToQuery` would write: the pairs with the keys of this controller are compared decoded, ignoring their order among the keys and how they are encoded, and the other pairs are ignored. A page uses it to leave a URL alone when only the spelling of the query differs from the one it would write. |
 | `RefreshAsync()` | `Task` | Loads all `DashboardQueryStage.Essential` resources in parallel, waits for them, then loads the `DashboardQueryStage.Background` resources and the already active `DashboardQueryStage.Deferred` ones in parallel. A resource still loading from an earlier call is cancelled and loaded again. After `DashboardController.Dispose` it does nothing. |
 | `RegisterResource<TData>(DashboardResource<TData> resource)` | `DashboardResource<TData>` | Registers a resource so that `DashboardController.RefreshAsync` loads it, its changes are forwarded to `Changed` and `DashboardController.Dispose` disposes it. |
+| `RegisterResource<TSource>(TSource source)` | `TSource` | Registers any other source, such as a `DashboardLiveSource` or your own `IDashboardSource`, as a resource: `DashboardController.RefreshAsync` refreshes it, its `Changed` is forwarded to `Changed`, and `DashboardController.Dispose` stops listening to it and disposes it when it is disposable. A source that several dashboards share must therefore not be disposable: give each its own, over what they share. |
 | `ResetFilters()` | `void` | Restores the default values of every enabled filter that is not headless. |
 | `ToQuery(string? prefix = null)` | `string` | Writes the filters that differ from their default values as a URL query string, without the leading `?`: `region=EMEA&region=APAC&period=2026-01-01&period=2026-01-31`. Each value is its own `key=value` pair, in the order of the filters and of their values, and every key and value is percent-encoded, so the same filters always give the same text. Filters at their default values, disabled filters and `DashboardFilterControl.Headless` filters are left out; a filter whose selection was cleared is written as `key=`. The method changes nothing, uses no reflection and no clock. |
 
@@ -139,24 +151,29 @@ Interactive filter control state managed by `DashboardController`.
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
-| `static BooleanOptions` | `IReadOnlyList<DashboardOption>` | The options a `DashboardFilterKind.Boolean` filter gets when it is created without items: `true` (Yes) and `false` (No). |
+| `static BooleanOptions` | `IReadOnlyList<DashboardOption>` | The options a `DashboardFilterKind.Boolean` filter gets when it is created without items: `true` (Yes) and `false` (No). The labels are English; the filter bar writes `DashboardTexts.Yes` and `DashboardTexts.No` of the locale (`DashboardFilterControl.FilteredItemsIn`). |
 | `Changed` | `bool` | `true` when the filter is enabled, not headless and its selection differs from the default values (same values in the same order). |
-| `static ComparisonOptions` | `IReadOnlyList<DashboardOption>` | The options a `DashboardFilterKind.Comparison` filter gets when it is created without items: `none`, `previous` and `year`, the names of the `DashboardComparisonMode` members in lowercase. |
+| `static ComparisonOptions` | `IReadOnlyList<DashboardOption>` | The options a `DashboardFilterKind.Comparison` filter gets when it is created without items: `none`, `previous` and `year`, the names of the `DashboardComparisonMode` members in lowercase. The labels are English; the filter bar writes the ones of `DashboardTexts` in the locale (`DashboardFilterControl.FilteredItemsIn`). |
 | `Display` | `string` | The text of the filter pill: the placeholder when nothing is selected, `start – end` for a `DashboardFilterKind.DateRange` (with `…` for an open bound), the labels joined by commas for one or two values, otherwise the first label followed by the number of others (for example `EMEA +2`). |
 | `Enabled` (get, set) | `bool` | When `false` the filter is hidden, ignores changes and reports its default values. Changing it closes the option menu and raises `ChangedEvent` when the reported values change; the controller's `Changed` is raised either way, so the page renders again. |
-| `FilteredItems` | `IReadOnlyList<DashboardOption>` | The options whose label contains `DashboardFilterControl.Search`, ignoring case; all options when the search is blank. |
+| `FilteredItems` | `IReadOnlyList<DashboardOption>` | The options whose label contains `DashboardFilterControl.Search`, ignoring case; all options when the search is blank, or when `DashboardFilterControl.LoadItems` has already searched. |
 | `Headless` | `bool` | Whether the filter is driven by code: hidden from the toolbar and ignored by `DashboardFilterControl.Changed` and by `DashboardController.ResetFilters`. |
-| `Items` (get, set) | `IReadOnlyList<DashboardOption>` | The selectable options. Replace the list to update the options, for example after loading them; the controller's `Changed` is raised so the page renders again. `null` is stored as an empty list. |
+| `Items` (get, set) | `IReadOnlyList<DashboardOption>` | The selectable options. Replace the list to update the options, for example after loading them; the controller's `Changed` is raised so the page renders again. With `DashboardFilterControl.LoadItems`, each search replaces it. `null` is stored as an empty list. |
 | `Key` | `string` | Identifier of the filter. |
 | `Kind` | `DashboardFilterKind` | What the control selects. The toolbar of `KlyDashboardPage` draws a text box for `DashboardFilterKind.String`, a number box for `DashboardFilterKind.Number`, a date picker for `DashboardFilterKind.Date`, two for `DashboardFilterKind.DateRange`, your `CustomFilter` template for `DashboardFilterKind.Custom`, and the option list for the other kinds. |
 | `Label` | `string` | Text shown on the filter pill. |
+| `LoadError` | `string?` | The message of the last failure of `DashboardFilterControl.LoadItems` or `DashboardFilterControl.LoadSelectedItems`, or `null`. The next search clears it, and so does opening the menu again, which loads the options again. |
+| `Loading` | `bool` | `true` from the moment `DashboardFilterControl.LoadItems` is needed until it has answered, the `DashboardFilterControl.SearchDebounce` included. `DashboardFilterControl.Items` still holds the options of the previous search. |
+| `LoadItems` (init) | `Func<string, CancellationToken, Task<IReadOnlyList<DashboardOption>>>?` | Looks for the options, given the text of the search box without its outer spaces (empty for the first options). It runs when the menu opens for the first time and, after `DashboardFilterControl.SearchDebounce`, when the user types, and its result replaces `DashboardFilterControl.Items`. The latest search wins: the token of the one it replaces is cancelled and its result is ignored. An exception ends in `DashboardFilterControl.LoadError`. Set `searchable` to show the search box. `null`, the default, shows `DashboardFilterControl.Items` and filters them by their label. |
+| `LoadSelectedItems` (init) | `Func<IReadOnlyList<string>, CancellationToken, Task<IReadOnlyList<DashboardOption>>>?` | Looks for the options of values that are selected but were never loaded, such as the ones of a URL, so that the filter shows their label instead of the value. It runs once for such a value, when the page shows the filter, and does not change `DashboardFilterControl.Items`. Without it, the first options of `DashboardFilterControl.LoadItems` are loaded instead, which is enough when they hold every value. |
 | `Max` | `int?` | The maximum number of selected values in multiple mode, or `null` for no limit. |
 | `Multiple` | `bool` | Whether several values can be selected. |
-| `Open` (get, set) | `bool` | Whether the option menu is open in the toolbar. |
+| `Open` (get, set) | `bool` | Whether the option menu is open in the toolbar. Opening it starts `DashboardFilterControl.LoadItems` when the filter has one and its options are not loaded. |
 | `Placeholder` | `string` | Text shown when nothing is selected. |
 | `Presets` | `IReadOnlyList<DashboardFilterPreset>` | Shortcuts that select a set of values in one click. |
-| `Search` (get, set) | `string` | The text typed in the search box. Filters `DashboardFilterControl.FilteredItems`. |
+| `Search` (get, set) | `string` | The text typed in the search box. Filters `DashboardFilterControl.FilteredItems`, or starts `DashboardFilterControl.LoadItems` when the filter has one. |
 | `Searchable` | `bool` | Whether the option list shows a search box. |
+| `SearchDebounce` (get, set) | `TimeSpan` | How long the user must stop typing before `DashboardFilterControl.LoadItems` runs. 300 milliseconds by default; zero runs it at every key. |
 | `Value` (get, set) | `string?` | The first selected value. Setting it replaces the selection with that value; `null` or an empty string restores the default values. Ignored when `DashboardFilterControl.Enabled` is `false`. |
 | `Values` | `IReadOnlyList<string>` | The selected values, or the default values when `DashboardFilterControl.Enabled` is `false`. |
 
@@ -167,10 +184,41 @@ Interactive filter control state managed by `DashboardController`.
 | Method | Returns | Description |
 | :--- | :--- | :--- |
 | `ApplyPreset(DashboardFilterPreset preset)` | `void` | Replaces the selection with the values of a preset, normalized as by `DashboardFilterControl.SetValues`: one value in single mode, two for a `DashboardFilterKind.DateRange`, at most `DashboardFilterControl.Max` in multiple mode. |
+| `DisplayIn(DashboardTexts texts)` | `string` | `DashboardFilterControl.Display` with the options of `DashboardFilterControl.BooleanOptions` and `DashboardFilterControl.ComparisonOptions` in the words of `texts` (`Oui`, `Période précédente`), as the filter bar shows it. The options you gave keep their label, and the placeholder is yours too. |
+| `FilteredItemsIn(DashboardTexts texts)` | `IReadOnlyList<DashboardOption>` | `DashboardFilterControl.FilteredItems` with the options of `DashboardFilterControl.BooleanOptions` and `DashboardFilterControl.ComparisonOptions` in the words of `texts`, as the menu of the filter bar lists them. `DashboardFilterControl.Search` then looks in those words. The options you gave keep their label. |
 | `IsSelected(string value)` | `bool` | Whether `value` is selected. |
+| `ReloadItemsAsync()` | `Task` | Runs `DashboardFilterControl.LoadItems` again for the current `DashboardFilterControl.Search`, without waiting: after a failure, or when something else it reads has changed, such as another filter. Without `DashboardFilterControl.LoadItems` it does nothing. |
 | `Reset()` | `void` | Restores the default values. |
 | `SetValues(IEnumerable<string> values)` | `void` | Replaces the selection and raises `ChangedEvent`. In single mode only the first value is kept, except for a `DashboardFilterKind.DateRange`, which keeps the first two (start and end). In multiple mode duplicates are dropped and at most `DashboardFilterControl.Max` values are kept. A list whose values are all empty clears the selection. Ignored when `DashboardFilterControl.Enabled` is `false`. |
 | `Toggle(string value)` | `void` | Selects or deselects a value. In single mode the value replaces the selection and the menu closes; it cannot be deselected. In multiple mode the value is added unless `DashboardFilterControl.Max` is reached, or removed if already selected. `ChangedEvent` is raised even when nothing changed. |
+
+#### `DashboardLiveSource<TData>`
+
+`Klyroo.Dashboard` · class
+
+A source that is pushed to the dashboard instead of being loaded by it: it reads a value that lives elsewhere and raises `Changed` when that value changes. Make one with `DashboardLiveSource.Create`. To push single values from your own code, a `DashboardResource` without a loader and its `DashboardResource.SetData` are enough.
+
+| Property | Type | Description |
+| :--- | :--- | :--- |
+| `Active` | `bool` | `true` once the source listens to the changes. |
+| `Data` | `TData` | The current value, read from where it lives at each call. |
+| `Error` | `string?` | The message of the last failure, or `null` when the last load succeeded. |
+| `Fetching` | `bool` | `true` while any load is running, first load or refresh. |
+| `Key` | `string` | Identifier of the source, unique within a controller by convention. |
+| `Refreshing` | `bool` | `true` while data that was already loaded is being reloaded. The old data stays visible. |
+| `Stage` | `DashboardQueryStage` | The stage in which `DashboardController.RefreshAsync` loads the source. |
+| `State` | `DashboardResourceState` | The lifecycle state of the source. |
+| `UpdatedAt` | `DateTimeOffset?` | When the value last changed while the source was ready (UTC), or when the source started to listen if it was ready then. `null` before. |
+
+| Event | Type | Description |
+| :--- | :--- | :--- |
+| `Changed` | `Action?` | Raised after every change of the value or of the state, on the thread that made the change. |
+
+| Method | Returns | Description |
+| :--- | :--- | :--- |
+| `ActivateAsync()` | `Task` | Starts to listen, for a `DashboardQueryStage.Deferred` source. It does nothing the next times, and after `DashboardLiveSource.Dispose`. |
+| `Dispose()` | `void` | Stops listening and cancels a refresh in progress. What `DashboardLiveSource.Data` reads is left as it is, and stays yours to dispose. `DashboardController.Dispose` disposes the sources registered with it. |
+| `RefreshAsync()` | `Task` | Runs the `refresh` the source was created with, if any. A call cancels the one still running. An exception is caught: the state is `DashboardResourceState.Error`, with its message, until the value changes or a refresh succeeds. |
 
 #### `DashboardResource<TData>`
 
@@ -306,11 +354,11 @@ A line across the categories of a `KlyDashboardChart` (a release, today), or a b
 
 `Klyroo.Dashboard` · record
 
-A line at a value of the value axis of a `KlyDashboardChart` (a target, a limit), or a band between two values (a normal range) when `DashboardChartReference.To` is set. The value axis stretches to include it, a band lies behind the series and a dashed line over them, its label is drawn at the end, and the description of the chart names it with its value for a screen reader. The compact drawing (bars with a line series, or with `ShowLabels`) and a donut have no value axis and leave it out.
+A line at a value of the value axis of a `KlyDashboardChart` (a target, a limit), or a band between two values (a normal range) when `DashboardChartReference.To` is set. The value axis stretches to include it, a band lies behind the series and a dashed line over them, its label is drawn at the end, and the description of the chart names it with its value for a screen reader. A donut has no value axis and leaves it out.
 
 | Constructor | Description |
 | :--- | :--- |
-| `DashboardChartReference(double Value, string? Label = null)` | A line at a value of the value axis of a `KlyDashboardChart` (a target, a limit), or a band between two values (a normal range) when `DashboardChartReference.To` is set. The value axis stretches to include it, a band lies behind the series and a dashed line over them, its label is drawn at the end, and the description of the chart names it with its value for a screen reader. The compact drawing (bars with a line series, or with `ShowLabels`) and a donut have no value axis and leave it out. |
+| `DashboardChartReference(double Value, string? Label = null)` | A line at a value of the value axis of a `KlyDashboardChart` (a target, a limit), or a band between two values (a normal range) when `DashboardChartReference.To` is set. The value axis stretches to include it, a band lies behind the series and a dashed line over them, its label is drawn at the end, and the description of the chart names it with its value for a screen reader. A donut has no value axis and leaves it out. |
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
@@ -383,7 +431,9 @@ Tabular representation of a dashboard block used by "View as table" and "Downloa
 | Property | Type | Description |
 | :--- | :--- | :--- |
 | `Columns` (init) | `IReadOnlyList<DashboardDataColumn>` | The columns, in display order. |
-| `Rows` (init) | `IReadOnlyList<IReadOnlyDictionary<string, string?>>` | The rows: the text of each cell by column key, `null` for an empty cell. The ready-made blocks put raw invariant-culture numbers in numeric columns (`12600`, not `12.6K`) and the rows they show, after their `Limit`. |
+| `Display` (init) | `IReadOnlyList<IReadOnlyDictionary<string, string?>>` | The rows "View as table" shows, for a reader: `12.6K`, `Mar 2, 2026`. They are `DashboardDataTable.Rows` unless you set them, with the same rows in the same order. |
+| `Raw` (init) | `IReadOnlyList<IReadOnlyDictionary<string, string?>>` | The rows `DashboardFormat.ExportCsv` writes, for a program: full precision in the invariant culture (`DashboardFormat.FormatInvariant`), dates in ISO 8601. They are `DashboardDataTable.Rows` unless you set them. |
+| `Rows` (init) | `IReadOnlyList<IReadOnlyDictionary<string, string?>>` | The rows: the text of each cell by column key, `null` for an empty cell. The ready-made blocks put raw invariant-culture numbers in numeric columns (`12600`, not `12.6K`) and the rows they show, after their `Limit`. The table view and the CSV file both use them, unless `DashboardDataTable.Display` or `DashboardDataTable.Raw` gives one of the two its own. |
 
 #### `DashboardDetailsItem`
 
@@ -673,14 +723,22 @@ The built-in texts of the dashboard components: toolbar and card buttons, access
 | `HideTable` (init) | `string` | The button that returns from the table view to the block (`"Hide table"`). The native card of `Klyroo.Dashboard.Maui` shows it; the Blazor card keeps `DashboardTexts.ViewAsTable` on its toggle button. |
 | `LayoutButtonHint` (init) | `string` | What the button that picks up a block does, read after its name in the native grid of `Klyroo.Dashboard.Maui`. The Blazor grid reads `DashboardTexts.LayoutInstructions`. |
 | `LayoutInstructions` (init) | `string` | How to move and resize a block with the keyboard, read with the handle. |
+| `LoadingOptions` (init) | `string` | Shown in a filter menu while its options load (`"Loading…"`). |
 | `MoveBlock` (init) | `Func<string, string>` | The accessible name of the handle that picks up a block, given its label (`"Move Revenue"`). |
 | `MoveDown` (init) | `string` | The button that moves a picked-up block one row down (`"Move down"`). |
 | `MoveLeft` (init) | `string` | The button that moves a picked-up block one column to the left (`"Move left"`). |
 | `MoveRight` (init) | `string` | The button that moves a picked-up block one column to the right (`"Move right"`). |
 | `MoveUp` (init) | `string` | The button that moves a picked-up block one row up (`"Move up"`). |
 | `Narrower` (init) | `string` | The button that makes a picked-up block one column narrower (`"Narrower"`). |
+| `No` (init) | `string` | The second option of a Boolean filter created without options (`"No"`). |
+| `NoComparison` (init) | `string` | The option of a Comparison filter created without options that compares with nothing (`"No comparison"`). |
 | `NoData` (init) | `string` | The title of an empty block (`"No data for this period"`). |
+| `NoOptions` (init) | `string` | Shown in a filter menu when no option matches the search (`"No results"`). |
 | `NothingNeedsAttention` (init) | `string` | The title of an empty Alerts block (`"Nothing needs attention"`). |
+| `OptionsError` (init) | `string` | The title of the message shown in a filter menu when its options failed to load (`"The options could not be loaded"`). The button under it is `DashboardTexts.Retry`. |
+| `Points` (init) | `Func<double, string, string>` | A difference in percentage points of the `DashboardFormatPreset.Points` format (`"+2.1 pts"`), given the difference, to choose a plural form, and the number already written with its sign and the separators of the culture. Put a no-break space before the unit where the language sets it apart. |
+| `PreviousPeriod` (init) | `string` | The option of a Comparison filter created without options that compares with the period just before (`"Previous period"`). |
+| `PreviousYear` (init) | `string` | The option of a Comparison filter created without options that compares with the same dates a year before (`"Previous year"`). |
 | `Refresh` (init) | `string` | The refresh button of the page (`"Refresh"`), also its accessible name. |
 | `Refreshing` (init) | `string` | The refresh button of the page while a load is running (`"Refreshing…"`). |
 | `RelativeDays` (init) | `Func<int, string>` | A moment less than a week ago, given the days (`"3 days ago"`). |
@@ -694,7 +752,7 @@ The built-in texts of the dashboard components: toolbar and card buttons, access
 | `Retry` (init) | `string` | The button that loads a failed resource again (`"Retry"`). |
 | `SearchFilter` (init) | `Func<string, string>` | The accessible name of the search box of a filter menu, given the filter label (`"Search Region"`). |
 | `SearchPlaceholder` (init) | `string` | The placeholder of the search box of a filter menu (`"Search…"`). |
-| `SelectPoint` (init) | `string` | The accessible name of the group of buttons that select a data point of the compact chart drawing (`"Select a data point"`); the drawing of `KlyChart` makes its own bars, points and slices selectable instead. |
+| `SelectPoint` (init) | `string` | The accessible name of a group of buttons that select a data point (`"Select a data point"`), for a drawing of your own. The blocks no longer use it: the bars, points and slices of their charts are selectable themselves. |
 | `SeverityCritical` (init) | `string` | The badge of an error alert (`"Critical"`). |
 | `SeverityInfo` (init) | `string` | The badge of an informational alert (`"Info"`). |
 | `SeverityResolved` (init) | `string` | The badge of a resolved alert (`"Resolved"`). |
@@ -710,6 +768,7 @@ The built-in texts of the dashboard components: toolbar and card buttons, access
 | `ViewAsTable` (init) | `string` | The toggle button that shows the block as a table (`"View as table"`). It keeps this name while the table is shown; `aria-pressed` tells the state. |
 | `Views` (init) | `string` | The accessible name of the view tabs (`"Views"`). |
 | `Wider` (init) | `string` | The button that makes a picked-up block one column wider (`"Wider"`). |
+| `Yes` (init) | `string` | The first option of a Boolean filter created without options (`"Yes"`). |
 | `Yesterday` (init) | `string` | The day heading of a Feed for the previous day (`"Yesterday"`). |
 
 ### Interfaces
@@ -733,7 +792,7 @@ A source whose loaded data can be written as JSON text and read back, so that a 
 
 `Klyroo.Dashboard` · interface
 
-Common interface implemented by dashboard queries and derived resources.
+What drives a block: the state of some data and how to load it. `DashboardResource` loads it, `DashboardLiveSource` is pushed from elsewhere, and your own class can implement it for the rest. Register it with `DashboardController`.
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
@@ -745,6 +804,10 @@ Common interface implemented by dashboard queries and derived resources.
 | `Stage` | `DashboardQueryStage` | The stage in which `DashboardController.RefreshAsync` loads the source. |
 | `State` | `DashboardResourceState` | The lifecycle state of the source. |
 | `UpdatedAt` | `DateTimeOffset?` | When data was last loaded successfully, or `null` if it never was. |
+
+| Event | Type | Description |
+| :--- | :--- | :--- |
+| `Changed` | `Action?` | Raised after every change of the state or of the data, on any thread. A source registered with a controller renders the page with it. Raise it in your own source: one that does not implement it shows a change only when the page renders for another reason. |
 
 | Method | Returns | Description |
 | :--- | :--- | :--- |
@@ -888,7 +951,7 @@ Filter control kind in a `DashboardController`. It picks the control drawn by th
 | `DateRange` | A start and an end date, drawn as two date pickers and stored as two `yyyy-MM-dd` values, start then end. An open bound is an empty string. |
 | `Enum` | One value out of a fixed set, drawn as an option list. |
 | `Options` | A choice among `DashboardFilterControl.Items`, drawn as an option list. This is the default. |
-| `Remote` | Options loaded from a remote source, drawn as an option list. Your code loads them and assigns `DashboardFilterControl.Items`, which renders the toolbar again. |
+| `Remote` | Options loaded from a remote source, drawn as an option list. Give `DashboardFilterControl.LoadItems` to look for them while the user types, or load them yourself and assign `DashboardFilterControl.Items`, which renders the toolbar again. |
 | `Comparison` | A `DashboardComparisonMode` choice, drawn as an option list. Without items it offers `DashboardFilterControl.ComparisonOptions` (`none`, `previous`, `year`). |
 | `Custom` | A control drawn by the host application through the `CustomFilter` template of `KlyDashboardPage`. Without the template the toolbar leaves the filter out. |
 
@@ -919,7 +982,7 @@ The drawing of a `KlyDashboardGauge`.
 
 | Value | Description |
 | :--- | :--- |
-| `Ring` | A circular gauge with the value in the middle. |
+| `Ring` | A circular gauge with the value in the middle and a notch at the target. |
 | `Bar` | A horizontal meter with the value above it, the minimum and maximum under it and a marker at the target. |
 
 #### `DashboardGridVariant`
@@ -1073,6 +1136,10 @@ The base of `KlyDashboardCard` and of the dashboard blocks (`KlyDashboardStat`, 
 
 Also accepts the parameters of `KlyComponentBase`.
 
+| Method | Returns | Description |
+| :--- | :--- | :--- |
+| `SetParametersAsync(ParameterView parameters)` | `Task` | Sets parameters supplied by the component's parent in the render tree. |
+
 #### `KlyDashboardCard`
 
 `Klyroo.Dashboard` · component · inherits `KlyDashboardBlockBase`
@@ -1123,23 +1190,23 @@ A chart over categories, times or numbers without a charting dependency: grouped
 | `Freshness` | `bool?` | Shows an `Updated` footer built from `Source.UpdatedAt`. When `null`, the value of the enclosing `KlyDashboardGrid.Freshness` applies, or `false` outside a grid. |
 | `Height` | `int` | The height of the drawing in pixels at its natural width of 640. The drawing keeps its proportions and shrinks with the card, so it is shorter in a narrow one. Defaults to 220. |
 | `Horizontal` | `bool` | Draws the bars of a `bar` chart along the horizontal axis, with the categories on the vertical one. |
-| `IndexReferences` | `IReadOnlyList<DashboardChartIndexReference>?` | Opt-in: lines and bands across the categories (a release date, a weekend), at a `Time` with `KlyDashboardChart.Times`, an `X` with `KlyDashboardChart.XValues`, a `Category` otherwise. The chart names them for a screen reader. The compact drawing and a donut leave them out. |
+| `IndexReferences` | `IReadOnlyList<DashboardChartIndexReference>?` | Opt-in: lines and bands across the categories (a release date, a weekend), at a `Time` with `KlyDashboardChart.Times`, an `X` with `KlyDashboardChart.XValues`, a `Category` otherwise. The chart names them for a screen reader. A donut leaves them out. |
 | `MaxPoints` | `int?` | Opt-in: the number of categories drawn at most, about (at least 3; 500 suits most charts). Above it, the bars, lines and areas are drawn for the categories the Largest-Triangle-Three-Buckets algorithm keeps in each series (`DashboardSampling.Categories`): the first and the last, the peaks and the troughs, and a gap where a series has one. A series of 10,000 points then draws about 500 instead of 10,000 elements, tooltips and points to pick. View as table, Download CSV and `KlyDashboardChart.Totals` still use every category, and a donut is never sampled. `null` (the default) draws every category; a chart with fewer categories than the limit is drawn exactly as without it. |
 | `Menu` | `bool?` | Shows the View as table, Download CSV and Expand buttons in the header once the content is displayed. Download CSV saves the block's table as a CSV file named after the title. When `null`, the value of the enclosing `KlyDashboardGrid.Menu` applies, or `false` outside a grid. |
-| `OnSelect` | `EventCallback<DashboardChartSelection>` | Called with the category, the series key and the value when the user picks a data point. In the drawing of `KlyChart` (every chart except the compact one described at `KlyDashboardChart.Type`) the bars, points and slices themselves are the choice: a click on one, or Enter or Space on the one the arrow keys are on, with a pointer cursor and the same keyboard hint as `KlyChart.OnSelect`. A pick is reported for the series it landed on, a comparison series included (its own key and value); from the keyboard, or for a series with no value in that category, it is the first series that is not a comparison and has a value, and a category with nothing to pick is ignored. The compact drawing, which `KlyChart` cannot draw (a bar chart with a line series, or with `KlyDashboardChart.ShowLabels`), has no selectable marks, so it shows a group of buttons under the drawing instead, one per category and series (one per slice for a donut, comparison series left out), which works with the keyboard and with a screen reader too. Use it to drill down, for example by setting a filter of the `DashboardController`. |
-| `References` | `IReadOnlyList<DashboardChartReference>?` | Opt-in: lines at a value (a target, a limit) and bands between two values (a normal range) on the value axis, which stretches to include them. The chart names them for a screen reader. The compact drawing and a donut leave them out. |
+| `OnSelect` | `EventCallback<DashboardChartSelection>` | Reports the source category, series key and value picked with the pointer or keyboard. |
+| `References` | `IReadOnlyList<DashboardChartReference>?` | Opt-in: lines at a value (a target, a limit) and bands between two values (a normal range) on the value axis, which stretches to include them. The chart names them for a screen reader. A donut leaves them out. |
 | `Series` | `IReadOnlyList<DashboardChartSeries>?` | The data series, all drawn (a donut draws the first one that is not a comparison) and all in the table view. Each series takes the next chart color of Klyroo.UI (`--klyroo-chart-1` to `--klyroo-chart-6`, then neutral); comparison series are muted. |
-| `ShowLabels` | `bool` | Shows the formatted value above each bar (below a negative one). Lines, areas and donuts show their values in tooltips. It switches the chart to the compact drawing described at `KlyDashboardChart.Type`. |
+| `ShowLabels` | `bool` | Shows formatted labels at the plotted values, except on donuts. |
 | `ShowLegend` | `bool` | Shows the legend: the series, or the slices with their value for a donut. Defaults to `true`. |
 | `Source` | `IDashboardSource?` | The resource whose state drives the block: a skeleton while it loads, an error message with a retry button, then the content. The block does not read `Data` from it, so pass the data through the other parameters. Without a source the content renders immediately. |
 | `Span` | `int` | Width of the block in columns of the grid, clamped between 1 and the `Columns` of the enclosing `KlyDashboardGrid` (12 outside a grid). Defaults to 8. |
 | `Stacked` | `bool` | Stacks the series of a `bar` or `area` chart instead of drawing them side by side or over one another. Comparison series are stacked too, so leave them out of a stacked chart. |
 | `Subtitle` | `string?` | A secondary line under the title. |
 | `TimeGap` | `TimeSpan?` | With `KlyDashboardChart.Times`, the longest time between two neighboring categories that a line or an area still joins: farther apart, it breaks. `null` (the default) joins every neighbor. |
-| `Times` | `IReadOnlyList<DateTime>?` | Opt-in: the time of each category, which places the bars, lines, areas or scatter marks at their date and time instead of in even slots, so a missing day leaves a wider gap. The axis gets ticks on whole minutes, hours, days, weeks, months or years labeled in the patterns of the culture (`Mar 2`, `Oct 2025`), and the rows are joined in the order of their times. There is one category per time; `KlyDashboardChart.Categories` may name them, else they are named by their time. The table view and the CSV export write the time in ISO 8601 (`2026-03-02`, with `T09:30:00` when a time has a time of day). The compact drawing described at `KlyDashboardChart.Type` and a donut keep even slots. Takes precedence over `KlyDashboardChart.XValues`. `null` (the default) keeps the even slots of the categories. |
+| `Times` | `IReadOnlyList<DateTime>?` | Opt-in: the time of each category, which places the bars, lines, areas or scatter marks at their date and time instead of in even slots, so a missing day leaves a wider gap. The axis gets ticks on whole minutes, hours, days, weeks, months or years labeled in the patterns of the culture (`Mar 2`, `Oct 2025`), and the rows are joined in the order of their times. There is one category per time; `KlyDashboardChart.Categories` may name them, else they are named by their time. The table view and the CSV export write the time in ISO 8601 (`2026-03-02`, with `T09:30:00` when a time has a time of day). A donut keeps even slots. Takes precedence over `KlyDashboardChart.XValues`. `null` (the default) keeps the even slots of the categories. |
 | `Title` | `string?` | The heading of the block. |
 | `Totals` | `DashboardChartTotals` | The totals row: `DashboardChartTotals.Average` shows the average of each series, `DashboardChartTotals.Sum` the sum. Comparison series are left out. `DashboardChartTotals.None`, the default, shows nothing. |
-| `Type` | `DashboardChartType` | The chart type: `DashboardChartType.Bar` (the default) draws one bar per series in each category, side by side; `DashboardChartType.Line` draws every series as a line; `DashboardChartType.Area` draws every series as a line with the area under it filled; `DashboardChartType.Donut` draws the first series that is not a comparison as a ring of slices, one per category, with the total in the middle; `DashboardChartType.Scatter` draws one mark per value, placed by the `KlyDashboardChart.XValues` or `KlyDashboardChart.Times` of its category across and its value up (bubbles for a series with `Sizes`). The drawing is `KlyChart` of Klyroo.UI: value and category axes, gridlines, a tooltip that follows the pointer and the arrow keys, a bar or a line that starts at zero (a zero value has no bar, a negative value goes below the axis), and a data table for screen readers. In a bar chart, a series whose `Type` is `DashboardChartSeriesType.Line` is drawn as a line over the bars, but `KlyChart` cannot mix the two, so such a chart (and a chart with `KlyDashboardChart.ShowLabels`) uses a compact drawing of its own: bars and lines from a zero baseline, without axes or gridlines, and `KlyDashboardChart.Stacked` and `KlyDashboardChart.Horizontal` do not apply. The type also picks the loading skeleton. |
+| `Type` | `DashboardChartType` | The chart type: `DashboardChartType.Bar` (the default) draws one bar per series in each category, side by side; `DashboardChartType.Line` draws every series as a line; `DashboardChartType.Area` draws every series as a line with the area under it filled; `DashboardChartType.Donut` draws the first series that is not a comparison as a ring of slices, one per category, with the total in the middle; `DashboardChartType.Scatter` draws one mark per value, placed by the `KlyDashboardChart.XValues` or `KlyDashboardChart.Times` of its category across and its value up (bubbles for a series with `Sizes`). The chart presets use KlyPlot. A line series on a bar chart overlays the vertical bars. The type also picks the loading skeleton. |
 | `XLabel` | `string?` | The title of the horizontal axis, and the header of the time or `x` column of the table view. The tooltip of a scatter mark names its number with it. |
 | `XValues` | `IReadOnlyList<double>?` | Opt-in: the number of each category, which places it along the horizontal axis by value on nice ticks: the x of a `DashboardChartType.Scatter` chart, or a numeric axis for a line, area or bar chart. A `NaN` or infinite number leaves its category out of the drawing. The table view and the CSV export get an `x` column. `null` (the default) keeps the even slots of the categories. |
 | `YLabel` | `string?` | The title of the value axis. |
@@ -1207,10 +1274,10 @@ A gauge that shows a value between a minimum and a maximum, as a ring or a horiz
 | `Source` | `IDashboardSource?` | The resource whose state drives the block: a skeleton while it loads, an error message with a retry button, then the content. The block does not read `Data` from it, so pass the data through the other parameters. Without a source the content renders immediately. |
 | `Span` | `int` | Width of the block in columns of the grid, clamped between 1 and the `Columns` of the enclosing `KlyDashboardGrid` (12 outside a grid). Defaults to 4. |
 | `Subtitle` | `string?` | A secondary line under the title. |
-| `Target` | `double?` | A target shown as text under the gauge, and as a marker on the bar of the `bar` variant. |
+| `Target` | `double?` | A target shown as text under the gauge, and as a notch across the ring or a marker on the bar, at its place between `KlyDashboardGauge.Min` and `KlyDashboardGauge.Max`. A target outside that range is marked at the nearest end. |
 | `Title` | `string?` | The heading of the block. |
 | `Value` | `double?` | The current value. |
-| `Variant` | `DashboardGaugeVariant` | `DashboardGaugeVariant.Ring` (the default) draws a circular gauge with the value in the middle. `DashboardGaugeVariant.Bar` draws a horizontal meter with the value above it, the minimum and maximum under it and a marker at `KlyDashboardGauge.Target`. The variant drawn is exposed as `data-variant`. |
+| `Variant` | `DashboardGaugeVariant` | `DashboardGaugeVariant.Ring` (the default) draws a circular gauge with the value in the middle and a notch at `KlyDashboardGauge.Target`. `DashboardGaugeVariant.Bar` draws a horizontal meter with the value above it, the minimum and maximum under it and a marker at `KlyDashboardGauge.Target`. The variant drawn is exposed as `data-variant`. |
 
 Also accepts the parameters of `KlyDashboardBlockBase`.
 
@@ -1323,6 +1390,8 @@ Any chart of Klyroo.Charts in the frame of a block: a `ChartDefinition` composed
 
 | Parameter | Type | Description |
 | :--- | :--- | :--- |
+| `Brush` | `ChartBrush?` | What is selected, or `null`. Bind it (`@bind-Brush`) to use what the reader selects with the `Brush` of the `KlyDashboardPlot.Definition`, for example as the dates of a filter of the `DashboardController`. |
+| `BrushChanged` | `EventCallback<ChartBrush?>` | Raised when the reader selects a part of the chart, or clears it (`null`). It needs an interactive render mode. |
 | `Card` | `bool` | Whether the block draws its own surface (border, background and shadow; only the background in a `panels` grid). Defaults to `true`. |
 | `Definition` | `ChartDefinition?` | The chart: any `ChartDefinition` of Klyroo.Charts. Keep it in a field and replace it when the data changes: the same instance is not laid out again when the page renders for another reason. The block shows its empty state when it is `null`, or when its marks have nothing to draw. |
 | `Freshness` | `bool?` | Shows an `Updated` footer built from `Source.UpdatedAt`. When `null`, the value of the enclosing `KlyDashboardGrid.Freshness` applies, or `false` outside a grid. |
@@ -1335,6 +1404,8 @@ Any chart of Klyroo.Charts in the frame of a block: a `ChartDefinition` composed
 | `Span` | `int` | Width of the block in columns of the grid, clamped between 1 and the `Columns` of the enclosing `KlyDashboardGrid` (12 outside a grid). Defaults to 8. |
 | `Subtitle` | `string?` | A secondary line under the title. |
 | `Title` | `string?` | The heading of the block, and the name of the chart for a screen reader. |
+| `Viewport` | `ChartViewport?` | The part of the chart to show, or `null` for all of it. Bind it (`@bind-Viewport`) to follow what the reader does with the `Zoom` of the `KlyDashboardPlot.Definition`, or set it alone to choose where the chart opens. The table view and the CSV keep every value. |
+| `ViewportChanged` | `EventCallback<ChartViewport?>` | Raised when the reader zooms, moves or resets the chart. It needs an interactive render mode. |
 
 Also accepts the parameters of `KlyDashboardBlockBase`.
 

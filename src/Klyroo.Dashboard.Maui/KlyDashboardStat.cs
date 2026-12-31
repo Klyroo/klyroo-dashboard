@@ -143,7 +143,7 @@ public class KlyDashboardStat : KlyDashboardCard
         var row = new Grid { ColumnSpacing = 8 };
         row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-        var value = DashboardParts.NewLabel(24, KlyTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
+        var value = DashboardParts.NewLabel(24, KlyMauiTheme.TextHighlighted, FontAttributes.Bold, LineBreakMode.NoWrap);
         value.Text = TextValue ?? FormatValue(Value);
         value.VerticalOptions = LayoutOptions.Center;
         row.Add(value, 0);
@@ -159,9 +159,9 @@ public class KlyDashboardStat : KlyDashboardCard
             var labels = new Grid { ColumnSpacing = 8 };
             labels.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             labels.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-            var name = DashboardParts.NewLabel(12, KlyTheme.TextMuted);
+            var name = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted);
             name.Text = texts.Goal(FormatValue(Goal));
-            var share = DashboardParts.NewLabel(12, KlyTheme.TextMuted, FontAttributes.Bold, LineBreakMode.NoWrap);
+            var share = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted, FontAttributes.Bold, LineBreakMode.NoWrap);
             share.Text = DashboardParts.PercentText(percent);
             labels.Add(name, 0);
             labels.Add(share, 1);
@@ -172,7 +172,7 @@ public class KlyDashboardStat : KlyDashboardCard
 
         if (!string.IsNullOrEmpty(EffectiveCaption))
         {
-            var caption = DashboardParts.NewLabel(12, KlyTheme.TextMuted);
+            var caption = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted);
             caption.Text = EffectiveCaption;
             stack.Add(caption);
         }
@@ -242,7 +242,7 @@ public class KlyDashboardStat : KlyDashboardCard
     }
 
     // A value of the block, written by Formatter when there is one, else by Format.
-    private string FormatValue(double? value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency, Texts.CompactSuffixes);
+    private string FormatValue(double? value) => DashboardFormat.FormatWith(value, Formatter, Format, FormatCulture, Currency, Texts);
 
     private string ChangeLabel(DashboardTexts texts) => EffectiveDeltaFormat switch
     {
