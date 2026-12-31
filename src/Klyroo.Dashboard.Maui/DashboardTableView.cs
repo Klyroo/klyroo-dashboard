@@ -16,16 +16,16 @@ internal static class DashboardTableView
             grid.Add(Cell(column.Label, column.Numeric, KlyMauiTheme.TextMuted, FontAttributes.Bold), c, headerRow);
         }
         AddDivider(grid, table.Columns.Count);
-        for (var r = 0; r < table.Rows.Count; r++)
+        for (var r = 0; r < table.Display.Count; r++)
         {
             var row = NextRow(grid);
             for (var c = 0; c < table.Columns.Count; c++)
             {
                 var column = table.Columns[c];
-                table.Rows[r].TryGetValue(column.Key, out var value);
+                table.Display[r].TryGetValue(column.Key, out var value);
                 grid.Add(Cell(value ?? DashboardFormat.MissingValue, column.Numeric, KlyMauiTheme.Text, FontAttributes.None), c, row);
             }
-            if (r < table.Rows.Count - 1) AddDivider(grid, table.Columns.Count);
+            if (r < table.Display.Count - 1) AddDivider(grid, table.Columns.Count);
         }
         return new ScrollView { Orientation = ScrollOrientation.Horizontal, HorizontalScrollBarVisibility = ScrollBarVisibility.Never, Content = grid };
     }

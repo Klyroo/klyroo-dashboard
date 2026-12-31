@@ -90,6 +90,39 @@ public class DashboardPlotTests
     }
 
     [Fact]
+    public void The_table_view_shows_the_texts_of_the_chart()
+    {
+        Invariant();
+        var plot = new KlyDashboardPlot { Definition = Bars, Menu = true };
+        ((IButtonController)plot.MenuButtons.Table).SendClicked();
+
+        Assert.True(plot.ShowingTable);
+        Assert.Contains("1,235", Texts(PhaseOf(plot)));
+        Assert.DoesNotContain("1234.5678", Texts(PhaseOf(plot)));
+        Assert.Contains("1234.5678", DashboardFormat.ExportCsv(plot.Tabulate!()));
+
+        plot.Definition = new() { Marks = [Mark.BarY(Array.Empty<Sale>(), s => s.Month, s => s.Amount)] };
+        Assert.Equal(DashboardBlockPhase.Empty, plot.Phase);
+        plot.Definition = Bars;
+        Assert.Equal(DashboardBlockPhase.Content, plot.Phase);
+    }
+
+    [Fact]
+    public void The_block_does_not_lay_out_a_chart_that_KlyPlot_lays_out()
+    {
+        var read = 0;
+        ChartDefinition Chart() => new() { Marks = [Mark.BarY(Sales, s => s.Month, s => { read++; return s.Amount; })] };
+        _ = new KlyPlot { Definition = Chart() };
+        var alone = read;
+
+        read = 0;
+        var plot = new KlyDashboardPlot { Definition = Chart() };
+        Assert.Equal(alone, read);
+        plot.Refresh();
+        Assert.Equal(alone, read);
+    }
+
+    [Fact]
     public void A_tap_raises_Selected_with_the_row_of_the_app()
     {
         var plot = new KlyDashboardPlot { Definition = Bars };

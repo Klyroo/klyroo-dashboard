@@ -12,48 +12,58 @@ internal sealed class DashboardPlotData
     // The table does not depend on the size, any one gives it.
     private const double Width = 640, Height = 320;
 
-    private readonly bool _hasDefinition;
+    private DashboardDataTable? _table;
 
     private DashboardPlotData(ChartDefinition? definition, CultureInfo culture, DashboardTexts texts)
     {
         Definition = definition;
         Culture = culture;
         Texts = texts;
-        _hasDefinition = definition is not null;
-        if (definition is null) return;
-        var scene = definition.Render(Width, Height, new() { Culture = culture, Texts = new() { Category = texts.ColumnCategory, Value = texts.ColumnValue } });
-        IsEmpty = scene.IsEmpty;
-        Chart = scene.Table;
+        IsEmpty = definition is null ? true : null;
     }
 
     private ChartDefinition? Definition { get; }
     private CultureInfo Culture { get; }
     private DashboardTexts Texts { get; }
-    private ChartTable Chart { get; } = new([], []);
 
-    /// <summary>Whether there is no chart, or a chart with nothing to draw.</summary>
-    public bool IsEmpty { get; } = true;
+    /// <summary>
+    /// Whether there is no chart, or a chart with nothing to draw. Only a layout tells the second, and one just for that would double the work of the page: it is
+    /// <see langword="null"/> until the KlyPlot of the block, or <see cref="Table"/>, has laid the chart out.
+    /// </summary>
+    public bool? IsEmpty { get; set; }
 
-    /// <summary>The data of a chart, computed once per definition: <paramref name="current"/> is returned as it is while nothing it depends on changed.</summary>
+    /// <summary>The data of a chart, one per definition: <paramref name="current"/> is returned as it is while nothing it depends on changed.</summary>
     public static DashboardPlotData For(DashboardPlotData? current, ChartDefinition? definition, CultureInfo culture, DashboardTexts texts) =>
         current is not null && ReferenceEquals(current.Definition, definition) && current.Culture.Equals(culture) && Equals(current.Texts, texts)
             ? current
             : new(definition, culture, texts);
 
-    /// <summary>The table view and the CSV export. A column of numbers holds them with full precision in the invariant culture, and dates are in ISO 8601, as in the other blocks.</summary>
-    public DashboardDataTable Table()
+    /// <summary>
+    /// The table view and the CSV export, computed the first time one of them is asked for. The table view has the formats of the axes. In the CSV file, a column of numbers holds
+    /// them with full precision in the invariant culture, and dates are in ISO 8601, as in the other blocks.
+    /// </summary>
+    public DashboardDataTable Table() => _table ??= Build();
+
+    private DashboardDataTable Build()
     {
-        if (!_hasDefinition) return new([], []);
-        var values = Chart.Values;
-        var columns = Chart.Headers.Select((header, c) =>
+        if (Definition is null) return new([], []);
+        var scene = Definition.Render(Width, Height, new() { Culture = Culture, Texts = new() { Category = Texts.ColumnCategory, Value = Texts.ColumnValue } });
+        IsEmpty = scene.IsEmpty;
+        var chart = scene.Table;
+        var values = chart.Values;
+        var columns = chart.Headers.Select((header, c) =>
         {
             var known = values.Select(row => row[c]).Where(v => !v.IsNone).ToList();
             var kind = known.Count > 0 && known.TrueForAll(v => v.Kind == known[0].Kind) ? known[0].Kind : ChartValueKind.Category;
             return (Column: new DashboardDataColumn("c" + c.ToString(CultureInfo.InvariantCulture), header, kind == ChartValueKind.Number), Kind: kind, TimeOfDay: known.Exists(v => v.Kind == ChartValueKind.Time && v.Time.TimeOfDay != TimeSpan.Zero));
         }).ToList();
-        return new(
-            columns.Select(c => c.Column).ToList(),
-            values.Select((row, r) => (IReadOnlyDictionary<string, string?>)columns.Select((column, c) => (column.Column.Key, Text: Write(column.Kind, column.TimeOfDay, row[c], Chart.Rows[r][c]))).ToDictionary(cell => cell.Key, cell => cell.Text)).ToList());
+        return new(columns.Select(c => c.Column).ToList(), Cells((r, c) => Write(columns[c].Kind, columns[c].TimeOfDay, values[r][c], chart.Rows[r][c])))
+        {
+            Display = Cells((r, c) => values[r][c].IsNone ? null : chart.Rows[r][c]),
+        };
+
+        List<IReadOnlyDictionary<string, string?>> Cells(Func<int, int, string?> text) =>
+            Enumerable.Range(0, values.Count).Select(r => (IReadOnlyDictionary<string, string?>)Enumerable.Range(0, columns.Count).ToDictionary(c => columns[c].Column.Key, c => text(r, c))).ToList();
     }
 
     private static string? Write(ChartValueKind kind, bool timeOfDay, ChartValue value, string text) =>

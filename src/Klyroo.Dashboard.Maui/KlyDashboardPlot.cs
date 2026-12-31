@@ -20,6 +20,8 @@ public class KlyDashboardPlot : KlyDashboardCard
     public static readonly BindableProperty ChartTextsProperty = Prop<ChartTexts?>(nameof(ChartTexts), null);
 
     private DashboardPlotData? _data;
+    // The chart of the refresh that runs, when finding out whether it is empty has already drawn it.
+    private KlyPlot? _drawn;
 
     /// <summary>Creates an empty chart: set <see cref="Definition"/>.</summary>
     public KlyDashboardPlot()
@@ -52,18 +54,35 @@ public class KlyDashboardPlot : KlyDashboardCard
     /// <inheritdoc />
     protected override void OnRefreshing()
     {
+        _drawn = null;
         // Without its data the block shows a skeleton or an error, and a chart built from nothing yet is not laid out.
-        if (Source is null or { State: DashboardResourceState.Ready }) IsEmpty = Data.IsEmpty;
+        if (Source is not (null or { State: DashboardResourceState.Ready })) return;
+        var data = Data;
+        if (data.IsEmpty is null)
+        {
+            // Whoever is about to show the data tells whether there is any: the table, or the chart, which is laid out once and is the one the body then shows.
+            if (ShowingTable) data.Table();
+            else data.IsEmpty = ShowsNothing(_drawn = NewPlot());
+        }
+        IsEmpty = data.IsEmpty == true;
     }
 
     /// <inheritdoc />
-    protected override View? BuildBody()
+    protected override View? BuildBody() => Definition is null ? null : _drawn ?? NewPlot();
+
+    private KlyPlot NewPlot()
     {
-        if (Definition is null) return null;
-        var plot = new KlyPlot { Definition = Definition, PlotHeight = PlotHeight, LegendToggle = LegendToggle, Culture = FormatCulture, Texts = ChartTexts, AccessibleName = Title };
+        // The definition is last: each property set after it would lay the chart out again.
+        var plot = new KlyPlot
+        {
+            PlotHeight = PlotHeight, LegendToggle = LegendToggle, Culture = FormatCulture, Texts = ChartTexts, AccessibleName = Title, EmptyContent = new ContentView(), Definition = Definition,
+        };
         plot.Selected += (_, e) => Selected?.Invoke(this, e.Selection);
         return plot;
     }
+
+    // KlyPlot shows its EmptyContent when it has nothing to draw, and hides the view that holds it otherwise.
+    private static bool ShowsNothing(KlyPlot plot) => plot.EmptyContent is { Parent: VisualElement { IsVisible: true } };
 
     private static BindableProperty Prop<T>(string name, T? defaultValue) =>
         BindableProperty.Create(name, typeof(T), typeof(KlyDashboardPlot), defaultValue, propertyChanged: (b, _, _) => ((KlyDashboardPlot)b).InvalidateContent());

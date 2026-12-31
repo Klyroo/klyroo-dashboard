@@ -434,7 +434,7 @@ Goal: a chart that `KlyDashboardChart` does not draw (a heatmap, a histogram, a 
 }
 ```
 
-`OnSelect` receives a `ChartSelection`: `Row<T>()` is the row of your own data under the pointer, or the first one of the column when Enter picks it from the keyboard. The table view and the CSV hold every value of the chart with full precision, whatever the axis `Format` shows, with dates in ISO 8601. The reader can hide a series from the legend, and the table and the CSV keep it. A chart whose marks have no row shows the empty state of the block.
+`OnSelect` receives a `ChartSelection`: `Row<T>()` is the row of your own data under the pointer, or the first one of the column when Enter picks it from the keyboard. The table view writes the values as the axes do (their `Format`, in the culture of the page), and the CSV holds every value with full precision, with dates in ISO 8601. The reader can hide a series from the legend, and the table and the CSV keep it. A chart whose marks have no row shows the empty state of the block.
 
 The marks, the scales and the transforms are described in the [guides of Klyroo.Charts](https://charts.klyroo.xyz/). For bars, lines, areas or a donut of series by category, `KlyDashboardChart` takes less code and has totals, comparison series and the number presets of the other blocks.
 
@@ -543,6 +543,23 @@ Each `DashboardDataColumn` has the key of its cells, a header and whether its ce
 To save the file another way, for example in a .NET MAUI app whose web view cannot download, handle `OnCsvExported` on the card: it receives the CSV text and the card then starts no download.
 
 `DashboardFormat.FormatInvariant` writes a number the way the ready-made blocks do, which is the safest choice for a numeric column.
+
+View as table shows the same rows as the file. To show the reader something else, give the table rows for the screen in `Display`, with the same keys and in the same order. The file keeps `Raw`, which is `Rows` unless you set it, as `KlyDashboardPlot` does with the formats of its axes:
+
+```csharp
+private DashboardDataTable BuildReadableTable()
+{
+    var rows = _orders.Data ?? [];
+    return new([new("region", "Region"), new("orders", "Orders", Numeric: true)], Rows(o => DashboardFormat.FormatInvariant(o)))
+    {
+        Display = Rows(o => DashboardFormat.Format(o, DashboardFormatPreset.Compact)),
+    };
+
+    List<IReadOnlyDictionary<string, string?>> Rows(Func<double, string?> write) => rows
+        .Select(r => (IReadOnlyDictionary<string, string?>)new Dictionary<string, string?> { ["region"] = r.Region, ["orders"] = write(r.Orders) })
+        .ToList();
+}
+```
 
 Four details of the CSV matter. The text starts with a UTF-8 byte order mark so spreadsheets read accents correctly, and every line, the header included, ends with `\r\n`. Headers and text cells are quoted, and cells of a `Numeric` column that read as a number are written bare so spreadsheets read them as numbers, unless they contain the delimiter, as a formatted `1,234.5` does in a comma-delimited file, in which case they are quoted. Any other cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading apostrophe, so a spreadsheet shows it as text instead of running it as a formula. And the delimiter is `;` when the culture uses a decimal comma, with numbers written with that comma (`4,25`), and `,` with a decimal point otherwise. The card uses the Klyroo.UI format culture for that choice. If you need to control it, skip the menu button and call `DashboardFormat.ExportCsv(table, culture)` yourself.
 

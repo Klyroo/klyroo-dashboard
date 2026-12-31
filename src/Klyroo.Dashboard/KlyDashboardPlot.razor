@@ -5,10 +5,10 @@
 
 @* Any chart of Klyroo.Charts in the frame of a block: the card brings the loading, error and empty states, the table view, the CSV and the dialog, KlyPlot the drawing. *@
 <KlyDashboardCard Source="@Source" RenderKey="@CardRenderKey" Title="@Title" Subtitle="@Subtitle" Span="@Span" Card="@Card"
-                 IsEmpty="@(Ready && Data.IsEmpty)" Skeleton="@Skeleton" Menu="@Menu" Freshness="@Freshness" Tabulate="BuildDataTable" Class="@Class">
+                 IsEmpty="@(Ready && Data.IsEmpty == true)" Skeleton="@Skeleton" Menu="@Menu" Freshness="@Freshness" Tabulate="BuildDataTable" Class="@Class">
     @if (Definition is not null)
     {
-        <KlyPlot Definition="@Definition" Height="@Height" OnSelect="@OnSelect" LegendToggle="@LegendToggle" AriaLabel="@(string.IsNullOrEmpty(Title) ? null : Title)" data-slot="dashboard-plot" />
+        <KlyPlot Definition="@Definition" Height="@Height" OnSelect="@OnSelect" LegendToggle="@LegendToggle" AriaLabel="@(string.IsNullOrEmpty(Title) ? null : Title)" Empty="@WhenEmpty(Data)" data-slot="dashboard-plot" />
     }
 </KlyDashboardCard>
 
@@ -49,5 +49,21 @@
     /// <summary>Shows an <c>Updated</c> footer built from <c>Source.UpdatedAt</c>. When <see langword="null"/>, the value of the enclosing <c>KlyDashboardGrid.Freshness</c> applies, or <see langword="false"/> outside a grid.</summary>
     [Parameter] public bool? Freshness { get; set; }
 
-    private DashboardDataTable BuildDataTable() => Data.Table();
+    private DashboardDataTable BuildDataTable()
+    {
+        var data = Data;
+        var known = data.IsEmpty;
+        var table = data.Table();
+        if (data.IsEmpty == true && known is null) StateHasChanged();
+        return table;
+    }
+
+    // KlyPlot lays the chart out once, for its drawing, and asks for this content when it has nothing to draw: the block then shows its empty state instead, in the
+    // same batch of renders, so nobody sees the change.
+    private RenderFragment WhenEmpty(DashboardPlotData data) => _ =>
+    {
+        if (data.IsEmpty == true) return;
+        data.IsEmpty = true;
+        StateHasChanged();
+    };
 }

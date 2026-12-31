@@ -1144,10 +1144,19 @@ public sealed record DashboardDataColumn(string Key, string Label, bool Numeric 
 
 /// <summary>Tabular representation of a dashboard block used by "View as table" and "Download CSV".</summary>
 /// <param name="Columns">The columns, in display order.</param>
-/// <param name="Rows">The rows: the text of each cell by column key, <see langword="null"/> for an empty cell. The ready-made blocks put raw invariant-culture numbers in numeric columns (<c>12600</c>, not <c>12.6K</c>) and the rows they show, after their <c>Limit</c>.</param>
+/// <param name="Rows">The rows: the text of each cell by column key, <see langword="null"/> for an empty cell. The ready-made blocks put raw invariant-culture numbers in numeric columns (<c>12600</c>, not <c>12.6K</c>) and the rows they show, after their <c>Limit</c>. The table view and the CSV file both use them, unless <see cref="Display"/> or <see cref="Raw"/> gives one of the two its own.</param>
 public sealed record DashboardDataTable(
     IReadOnlyList<DashboardDataColumn> Columns,
-    IReadOnlyList<IReadOnlyDictionary<string, string?>> Rows);
+    IReadOnlyList<IReadOnlyDictionary<string, string?>> Rows)
+{
+    private readonly IReadOnlyList<IReadOnlyDictionary<string, string?>>? _display, _raw;
+
+    /// <summary>The rows "View as table" shows, for a reader: <c>12.6K</c>, <c>Mar 2, 2026</c>. They are <see cref="Rows"/> unless you set them, with the same rows in the same order.</summary>
+    public IReadOnlyList<IReadOnlyDictionary<string, string?>> Display { get => _display ?? Rows; init => _display = value; }
+
+    /// <summary>The rows <see cref="DashboardFormat.ExportCsv"/> writes, for a program: full precision in the invariant culture (<see cref="DashboardFormat.FormatInvariant"/>), dates in ISO 8601. They are <see cref="Rows"/> unless you set them.</summary>
+    public IReadOnlyList<IReadOnlyDictionary<string, string?>> Raw { get => _raw ?? Rows; init => _raw = value; }
+}
 
 /// <summary>The words <see cref="DashboardFormat.FormatRelativeTime(DateTimeOffset?, DateTimeOffset?, DashboardRelativeTimeTexts)"/> uses. A new instance holds the English words.</summary>
 public sealed record DashboardRelativeTimeTexts
@@ -1528,7 +1537,7 @@ public static class DashboardFormat
         return string.IsNullOrEmpty(slug) ? $"dashboard.{extension}" : $"{slug}.{extension}";
     }
 
-    /// <summary>Serializes a table to CSV. The text starts with a UTF-8 byte order mark, uses <c>;</c> as delimiter when the culture has a comma as decimal separator and <c>,</c> otherwise, and ends every line, the header included, with <c>\r\n</c>. Headers and text cells are quoted. A cell of a numeric column that reads as a number is written bare, with a decimal comma instead of the invariant point when the delimiter is <c>;</c>, unless it contains the delimiter, a quote or a line break, in which case it is quoted too. Any other cell that starts with <c>=</c>, <c>+</c>, <c>-</c>, <c>@</c>, a tab or a carriage return gets a leading apostrophe, so that a spreadsheet does not run it as a formula.</summary>
+    /// <summary>Serializes the <see cref="DashboardDataTable.Raw"/> rows of a table to CSV. The text starts with a UTF-8 byte order mark, uses <c>;</c> as delimiter when the culture has a comma as decimal separator and <c>,</c> otherwise, and ends every line, the header included, with <c>\r\n</c>. Headers and text cells are quoted. A cell of a numeric column that reads as a number is written bare, with a decimal comma instead of the invariant point when the delimiter is <c>;</c>, unless it contains the delimiter, a quote or a line break, in which case it is quoted too. Any other cell that starts with <c>=</c>, <c>+</c>, <c>-</c>, <c>@</c>, a tab or a carriage return gets a leading apostrophe, so that a spreadsheet does not run it as a formula.</summary>
     /// <param name="table">The table to export.</param>
     /// <param name="culture">The culture that picks the delimiter and, with the invariant culture, decides whether a numeric cell reads as a number. The invariant culture when <see langword="null"/>.</param>
     /// <returns>The CSV text.</returns>
@@ -1542,7 +1551,7 @@ public static class DashboardFormat
         sb.Append('\uFEFF');
 
         sb.Append(string.Join(delimiter, table.Columns.Select(col => QuoteCsv(NeutralizeFormula(col.Label))))).Append("\r\n");
-        foreach (var row in table.Rows)
+        foreach (var row in table.Raw)
         {
             var cells = new List<string>(table.Columns.Count);
             foreach (var col in table.Columns)
