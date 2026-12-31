@@ -381,6 +381,8 @@ public class KlyDashboardPage : ContentView
         _toolbar.IsVisible = showTabs || showFilters;
         BuildTabs(texts, dashboard, views, showTabs);
         BuildFilters(texts, dashboard, controls, showFilters);
+        // The values set by code whose options are not loaded: the pill shows them until their label comes.
+        foreach (var filter in dashboard?.Controls ?? []) _ = filter.ResolveLabelsAsync();
     }
 
     private void BuildTabs(DashboardTexts texts, DashboardController? dashboard, IReadOnlyList<DashboardViewMeta> views, bool show)

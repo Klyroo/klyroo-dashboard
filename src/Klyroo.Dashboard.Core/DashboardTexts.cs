@@ -62,6 +62,15 @@ public sealed record DashboardTexts
     /// <summary>The accessible name of the end box of a date range filter, given its label (<c>"Period to"</c>).</summary>
     public Func<string, string> FilterTo { get; init; } = label => $"{label} to";
 
+    /// <summary>Shown in a filter menu while its options load (<c>"Loading…"</c>).</summary>
+    public string LoadingOptions { get; init; } = "Loading…";
+
+    /// <summary>Shown in a filter menu when no option matches the search (<c>"No results"</c>).</summary>
+    public string NoOptions { get; init; } = "No results";
+
+    /// <summary>The title of the message shown in a filter menu when its options failed to load (<c>"The options could not be loaded"</c>). The button under it is <see cref="Retry"/>.</summary>
+    public string OptionsError { get; init; } = "The options could not be loaded";
+
     // Card
 
     /// <summary>The toggle button that shows the block as a table (<c>"View as table"</c>). It keeps this name while the table is shown; <c>aria-pressed</c> tells the state.</summary>

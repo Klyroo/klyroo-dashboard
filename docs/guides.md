@@ -5,6 +5,7 @@ Task-oriented recipes. They assume the setup from [Getting started](getting-star
 - [Load data in two stages](#load-data-in-two-stages)
 - [Reload when a filter changes](#reload-when-a-filter-changes)
 - [Filter by text, number or date](#filter-by-text-number-or-date)
+- [Search a long list of options](#search-a-long-list-of-options)
 - [Load a block only when its tab opens](#load-a-block-only-when-its-tab-opens)
 - [Handle failures and skip queries that cannot run](#handle-failures-and-skip-queries-that-cannot-run)
 - [Compare with the previous period](#compare-with-the-previous-period)
@@ -126,6 +127,43 @@ The choices of a filter are `DashboardOption` values: `items: [new("EMEA", "Euro
 The toolbar picks the control from `Kind`: a text box for `String`, a number box for `Number`, a date picker for `Date`, two date pickers for `DateRange`, your `CustomFilter` template for `Custom`, and the option pill for `Options`, `Enum`, `Remote`, `Boolean` and `Comparison`. A `Boolean` or `Comparison` filter created without items gets built-in options (`true` and `false`, or `none`, `previous` and `year`). Presets show next to the inputs, or in the option menu for the option kinds, with their icon when they have one.
 
 Every kind keeps its selection as strings, so loaders read it the same way: `customer.Value` is the text, `minimum.Value` an invariant-culture number such as `1234.5`, `period.Values` the start and end as `yyyy-MM-dd` (an open bound is an empty string), and `compare.Value` a name that `Enum.TryParse<DashboardComparisonMode>(compare.Value, ignoreCase: true, out var mode)` reads back. Text and number boxes apply their value when they lose focus or the user presses Enter, and clearing a box restores the default values. Change a selection from code with `Value`, `SetValues` or `Reset`; `SetValues` keeps one value for a single-select filter, two for a date range, and at most `Max` in multiple mode. A `Custom` filter is left out of the toolbar when the page has no `CustomFilter` template.
+
+## Search a long list of options
+
+Goal: a filter over thousands of customers, whose options come from your service while the user types.
+
+Give the filter a `LoadItems`. It receives the text of the search box and returns the options to show:
+
+```razor
+@implements IDisposable
+@inject CustomerDirectory Customers
+
+<KlyDashboardPage Dashboard="_dashboard" Title="Orders" SyncUrl="true" />
+
+@code {
+    private readonly DashboardController _dashboard = new("orders");
+
+    protected override void OnInitialized() =>
+        _dashboard.AddFilter(new DashboardFilterControl("customer", "Customer", DashboardFilterKind.Remote, searchable: true)
+        {
+            LoadItems = async (text, ct) => Options(await Customers.SearchAsync(text, ct)),
+            LoadSelectedItems = async (ids, ct) => Options(await Customers.FindAsync(ids, ct)),
+        });
+
+    private static List<DashboardOption> Options(IEnumerable<Customer> customers) =>
+        customers.Select(c => new DashboardOption(c.Id, c.Name, Description: c.City)).ToList();
+
+    public void Dispose() => _dashboard.Dispose();
+}
+```
+
+`LoadItems` runs with an empty text when the menu opens for the first time, then each time the user stops typing for `SearchDebounce` (300 milliseconds). The latest search wins: the token of the one it replaces is cancelled, and its result is ignored even when your code does not observe the token. The options it returns are shown as they are, in your order. The menu says that it is loading or that nothing matches, and shows a failure with a Retry button. In your own code, the same state is in `Loading` and `LoadError`.
+
+A value can be selected before its option is loaded: it comes from the URL, from a default or from your code. The pill shows the value until its label is known. `LoadSelectedItems` looks for the options of such values, once each. Without it, the page loads the first options of `LoadItems` instead, which is enough for a short list. A prerender waits for the label. A value that was picked keeps its label when a later search does not return it.
+
+The options are kept while the page lives. When they depend on something else, such as another filter, call `ReloadItemsAsync` after it changes. Disposing the controller cancels the search in progress.
+
+In .NET MAUI, `KlyDashboardPage` of Klyroo.Dashboard.Maui shows the same filter with the same menu.
 
 ## Load a block only when its tab opens
 

@@ -26,7 +26,7 @@ public sealed partial class DashboardController
     /// (a number that is not a number, a date that is not <c>yyyy-MM-dd</c>, a <see cref="DashboardFilterKind.Boolean"/> that is not <c>true</c> or <c>false</c>, a
     /// <see cref="DashboardFilterKind.Comparison"/> that is not a <see cref="DashboardComparisonMode"/> name, a text longer than 512 characters, an option that is not
     /// among the loaded <see cref="DashboardFilterControl.Items"/> of an <see cref="DashboardFilterKind.Options"/> or <see cref="DashboardFilterKind.Enum"/>
-    /// filter) is ignored, so a hand-edited URL cannot put an unexpected value in a filter. A disabled filter ignores changes, so the controller remembers what the
+    /// filter, unless it has a <see cref="DashboardFilterControl.LoadItems"/>) is ignored, so a hand-edited URL cannot put an unexpected value in a filter. A disabled filter ignores changes, so the controller remembers what the
     /// query gave it and applies it when the filter is enabled, if no later <c>ApplyQuery</c> took it out of the URL in the meantime. A filter is only touched when its selection changes, so
     /// nothing is raised for a query that matches the current state, and applying the same query twice is the same as once. The method
     /// does not reload any resource: call <see cref="RefreshAsync"/> or <see cref="LoadAsync"/> afterwards, or let the subscribers of
@@ -214,8 +214,8 @@ public sealed partial class DashboardController
             case DashboardFilterKind.Remote:
                 return Limit(control, given.Where(v => v.Length > 0));
             default:
-                // Options and Enum: when the options are known, only they are accepted.
-                var known = control.Items.Count > 0;
+                // Options and Enum: when the options are known, only they are accepted. The ones of a search are never all of them.
+                var known = control.LoadItems is null && control.Items.Count > 0;
                 return Limit(control, given.Where(v => v.Length > 0 && (!known || control.Items.Any(i => string.Equals(i.Value, v, StringComparison.Ordinal)))));
         }
     }

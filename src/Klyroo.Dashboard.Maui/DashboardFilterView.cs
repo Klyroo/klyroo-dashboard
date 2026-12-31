@@ -22,6 +22,13 @@ internal sealed class DashboardFilterView
     private readonly Border? _menu;
     private readonly Entry? _search;
     private readonly VerticalStackLayout? _options;
+    private readonly Label _status = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted);
+    private readonly VerticalStackLayout _error = new() { Spacing = 4, Padding = new Thickness(8, 4), IsVisible = false };
+    private readonly Label _errorTitle = DashboardParts.NewLabel(12, DashboardParts.TextOf(KlyColor.Error), FontAttributes.Bold);
+    private readonly Label _errorText = DashboardParts.NewLabel(12, KlyMauiTheme.TextMuted);
+    private readonly KlyButton _retry = new() { Color = KlyColor.Neutral, Variant = KlyButtonVariant.Outline, Size = KlySize.Sm, MinimumHeightRequest = 40, HorizontalOptions = LayoutOptions.Start };
+    private DashboardTexts _texts = DashboardLocales.En;
+    private string? _said;
     private bool _syncing;
 
     // The limits of a picker when no bound narrows them: the defaults of DatePicker.
@@ -118,8 +125,8 @@ internal sealed class DashboardFilterView
     /// <summary>The panel of an option list, or <see langword="null"/> for the other kinds.</summary>
     public View? Menu => _menu;
 
-    /// <summary>Whether the panel is wanted now: the filter is open and has options or presets to show.</summary>
-    public bool MenuOpen => _menu is not null && _filter.Open && (_filter.Items.Count > 0 || _filter.Presets.Count > 0);
+    /// <summary>Whether the panel is wanted now: the filter is open and has options or presets to show, or looks for its options.</summary>
+    public bool MenuOpen => _menu is not null && _filter.Open && (_filter.Items.Count > 0 || _filter.Presets.Count > 0 || _filter.LoadItems is not null);
 
     /// <summary>The text box of a text or number filter.</summary>
     public Entry? Entry => _entry;
@@ -132,6 +139,12 @@ internal sealed class DashboardFilterView
 
     /// <summary>The rows of the option list.</summary>
     public VerticalStackLayout? Options => _options;
+
+    /// <summary>What the open list says when it has no option to show, or not yet those of the search.</summary>
+    public Label Status => _status;
+
+    /// <summary>The message of a failed load, with its button.</summary>
+    public (View Box, Label Text, KlyButton Retry) Error => (_error, _errorText, _retry);
 
     /// <summary>The pill, whose look follows <see cref="DashboardFilterControl.Changed"/>.</summary>
     public Border PillFrame => _pill;
@@ -195,6 +208,7 @@ internal sealed class DashboardFilterView
             _pillArea.Description = $"{_filter.Label}: {_filter.Display}";
             // The rows of a closed list are not on screen: they are built when it opens.
             if (_filter.Open) RebuildOptions();
+            else _said = null;
             if (_menu is not null) _menu.IsVisible = MenuOpen;
         }
     }
@@ -202,6 +216,7 @@ internal sealed class DashboardFilterView
     /// <summary>Sets the accessible names that need the texts of the current culture.</summary>
     public void Localize(DashboardTexts texts)
     {
+        _texts = texts;
         _clear.Description = texts.ClearFilter(_filter.Label);
         if (_start is not null && _filter.Kind == DashboardFilterKind.DateRange) SemanticProperties.SetDescription(_start, texts.FilterFrom(_filter.Label));
         if (_end is not null) SemanticProperties.SetDescription(_end, texts.FilterTo(_filter.Label));
@@ -293,14 +308,40 @@ internal sealed class DashboardFilterView
             stack.Add(DashboardParts.Divider());
         }
         var options = new VerticalStackLayout { Spacing = 2 };
+        _status.Padding = new Thickness(8, 4);
+        _error.Add(_errorTitle);
+        _error.Add(_errorText);
+        _error.Add(_retry);
+        _retry.Clicked += (_, _) => _ = _filter.ReloadItemsAsync();
+        stack.Add(_error);
+        stack.Add(_status);
         stack.Add(new ScrollView { MaximumHeightRequest = 208, Content = options });
         menu.Content = stack;
         return (menu, search, options);
     }
 
+    private void ShowStatus()
+    {
+        var error = _filter.LoadError;
+        _error.IsVisible = error is not null;
+        DashboardParts.Show(_errorTitle, error is null ? null : _texts.OptionsError);
+        DashboardParts.Show(_errorText, error);
+        _retry.Text = _texts.Retry;
+        var status = error is not null ? null
+            : _filter.Loading ? _texts.LoadingOptions
+            : _filter.FilteredItems.Count == 0 && (_filter.LoadItems is not null || _filter.Items.Count > 0) ? _texts.NoOptions
+            : null;
+        DashboardParts.Show(_status, status);
+        // Said once, not at each refresh of the page.
+        var said = error is null ? status : $"{_texts.OptionsError}. {error}";
+        if (said is not null && said != _said) DashboardParts.Announce(said);
+        _said = said;
+    }
+
     private void RebuildOptions()
     {
         if (_options is null) return;
+        ShowStatus();
         _options.Children.Clear();
         foreach (var option in _filter.FilteredItems)
         {

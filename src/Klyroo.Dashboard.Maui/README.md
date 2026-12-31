@@ -8,7 +8,7 @@ The state stays in `Klyroo.Dashboard.Core`: a `DashboardController` with its fil
 
 | Control | Built on | Notes |
 | :--- | :--- | :--- |
-| `KlyDashboardPage` | `ContentView` | Title, refresh button, view tabs and filter controls of a `DashboardController`, and a scrolling `Body`. `Sticky`, `Scrollable`, `CustomFilter`, `Actions`. |
+| `KlyDashboardPage` | `ContentView` | Title, refresh button, view tabs and filter controls of a `DashboardController`, and a scrolling `Body`. A filter with `LoadItems` shows its load, its failure and its results in the list. `Sticky`, `Scrollable`, `CustomFilter`, `Actions`. |
 | `KlyDashboardGrid` | `Border` + `Grid` | `Columns` (12), `Variant` (`Cards`, `Panels`), `Menu`, `Freshness`. Lays out by width with `SizeChanged`: below 640 units every block takes the full row. With a `Layout` or `Editable` it places each `KlyDashboardGridItem` at its cells and lets the user move and resize them (`LayoutChanged`, `RowHeight`, `Breakpoints`): see [Let users arrange the blocks](#let-users-arrange-the-blocks). |
 | `KlyDashboardGridItem` | `ContentView` | A block of a grid with a layout: `ItemId`, `Label`, `W`, `H`, `MinW`, `MinH`, `MaxW`, `MaxH`, `Static`, and the block in `Body`. |
 | `KlyDashboardCard` | `Border` | The frame of every block: header, menu, skeleton, error with retry, empty state, filter chips, footer. `Body` takes any view. The other blocks derive from it. |

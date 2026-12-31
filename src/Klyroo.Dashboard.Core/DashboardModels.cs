@@ -133,7 +133,7 @@ public enum DashboardFilterKind
     Enum,
     /// <summary>A choice among <see cref="DashboardFilterControl.Items"/>, drawn as an option list. This is the default.</summary>
     Options,
-    /// <summary>Options loaded from a remote source, drawn as an option list. Your code loads them and assigns <see cref="DashboardFilterControl.Items"/>, which renders the toolbar again.</summary>
+    /// <summary>Options loaded from a remote source, drawn as an option list. Give <see cref="DashboardFilterControl.LoadItems"/> to look for them while the user types, or load them yourself and assign <see cref="DashboardFilterControl.Items"/>, which renders the toolbar again.</summary>
     Remote,
     /// <summary>A <see cref="DashboardComparisonMode"/> choice, drawn as an option list. Without items it offers <see cref="DashboardFilterControl.ComparisonOptions"/> (<c>none</c>, <c>previous</c>, <c>year</c>).</summary>
     Comparison,
@@ -540,7 +540,7 @@ public sealed record DashboardFilterPreset(
 /// <c>false</c>, and <see cref="DashboardFilterKind.Comparison"/> <c>none</c>, <c>previous</c> or <c>year</c>, which
 /// <c>Enum.TryParse&lt;DashboardComparisonMode&gt;(value, ignoreCase: true, out var mode)</c> reads back.
 /// </remarks>
-public sealed class DashboardFilterControl
+public sealed partial class DashboardFilterControl
 {
     private readonly List<string> _values = [];
     private readonly List<string> _defaultValues = [];
@@ -604,7 +604,7 @@ public sealed class DashboardFilterControl
     /// <summary>Raised after the selection changes through <see cref="Value"/>, <see cref="Toggle"/>, <see cref="ApplyPreset"/>, <see cref="SetValues"/> or <see cref="Reset"/>, and when <see cref="Enabled"/> changes the values the filter reports. Resources do not reload on their own: subscribe here to call <see cref="DashboardController.RefreshAsync"/>.</summary>
     public event Action? ChangedEvent;
 
-    /// <summary>Raised when <see cref="Enabled"/> or <see cref="Items"/> changes without changing the reported values, so that the controller can tell the page to render again.</summary>
+    /// <summary>Raised when <see cref="Enabled"/>, <see cref="Items"/>, <see cref="Loading"/>, <see cref="LoadError"/> or a label changes without changing the reported values, so that the controller can tell the page to render again.</summary>
     internal event Action? MetaChanged;
 
     /// <summary>Identifier of the filter.</summary>
@@ -633,6 +633,7 @@ public sealed class DashboardFilterControl
             var before = Values.ToList();
             _enabled = value;
             Open = false;
+            if (!value) CancelLoads();
             if (before.SequenceEqual(Values, StringComparer.Ordinal))
             {
                 MetaChanged?.Invoke();
@@ -643,23 +644,41 @@ public sealed class DashboardFilterControl
             }
         }
     }
-    /// <summary>The selectable options. Replace the list to update the options, for example after loading them; the controller's <c>Changed</c> is raised so the page renders again. <see langword="null"/> is stored as an empty list.</summary>
+    /// <summary>The selectable options. Replace the list to update the options, for example after loading them; the controller's <c>Changed</c> is raised so the page renders again. With <see cref="LoadItems"/>, each search replaces it. <see langword="null"/> is stored as an empty list.</summary>
     public IReadOnlyList<DashboardOption> Items
     {
         get => _items;
         set
         {
             if (ReferenceEquals(_items, value)) return;
-            _items = value ?? [];
+            ReplaceItems(value);
             MetaChanged?.Invoke();
         }
     }
     /// <summary>Shortcuts that select a set of values in one click.</summary>
     public IReadOnlyList<DashboardFilterPreset> Presets { get; }
-    /// <summary>The text typed in the search box. Filters <see cref="FilteredItems"/>.</summary>
-    public string Search { get; set; } = "";
-    /// <summary>Whether the option menu is open in the toolbar.</summary>
-    public bool Open { get; set; }
+    /// <summary>The text typed in the search box. Filters <see cref="FilteredItems"/>, or starts <see cref="LoadItems"/> when the filter has one.</summary>
+    public string Search
+    {
+        get => _search;
+        set
+        {
+            var before = _search.Trim();
+            _search = value ?? "";
+            if (LoadItems is not null && !string.Equals(before, _search.Trim(), StringComparison.Ordinal)) _ = LoadAsync(SearchDebounce);
+        }
+    }
+    /// <summary>Whether the option menu is open in the toolbar. Opening it starts <see cref="LoadItems"/> when the filter has one and its options are not loaded.</summary>
+    public bool Open
+    {
+        get => _open;
+        set
+        {
+            if (_open == value) return;
+            _open = value;
+            if (value && !Loading && (!_loaded || LoadError is not null)) _ = LoadAsync(TimeSpan.Zero);
+        }
+    }
 
     /// <summary>The selected values, or the default values when <see cref="Enabled"/> is <see langword="false"/>.</summary>
     public IReadOnlyList<string> Values => Enabled ? _values : _defaultValues;
@@ -702,16 +721,16 @@ public sealed class DashboardFilterControl
                 return $"{(string.IsNullOrEmpty(start) ? "…" : start)} – {(string.IsNullOrEmpty(end) ? "…" : end)}";
             }
             var labels = current
-                .Select(v => Items.FirstOrDefault(i => i.Value == v)?.Label ?? v)
+                .Select(v => LabelOf(v) ?? v)
                 .ToList();
             if (labels.Count <= 2) return string.Join(", ", labels);
             return $"{labels[0]} +{labels.Count - 1}";
         }
     }
 
-    /// <summary>The options whose label contains <see cref="Search"/>, ignoring case; all options when the search is blank.</summary>
+    /// <summary>The options whose label contains <see cref="Search"/>, ignoring case; all options when the search is blank, or when <see cref="LoadItems"/> has already searched.</summary>
     public IReadOnlyList<DashboardOption> FilteredItems =>
-        string.IsNullOrWhiteSpace(Search)
+        LoadItems is not null || string.IsNullOrWhiteSpace(Search)
             ? Items
             : Items.Where(i => i.Label.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
 
@@ -724,6 +743,7 @@ public sealed class DashboardFilterControl
     public void Toggle(string value)
     {
         if (!Enabled) return;
+        RememberLabel(value);
         if (!Multiple)
         {
             _values.Clear();
@@ -853,7 +873,7 @@ public sealed partial class DashboardController : IDisposable
 
     /// <summary>Creates a controller.</summary>
     /// <param name="key">Identifier of the dashboard.</param>
-    /// <param name="timeProvider">The clock of the <see cref="AutoRefresh"/> timer. <see cref="TimeProvider.System"/> when <see langword="null"/>; pass a fake one in tests.</param>
+    /// <param name="timeProvider">The clock of the <see cref="AutoRefresh"/> timer and of the <see cref="DashboardFilterControl.SearchDebounce"/> of the filters. <see cref="TimeProvider.System"/> when <see langword="null"/>; pass a fake one in tests.</param>
     public DashboardController(string key = "dashboard", TimeProvider? timeProvider = null)
     {
         Key = key;
@@ -928,7 +948,7 @@ public sealed partial class DashboardController : IDisposable
     public DashboardResourceState State =>
         CombineStates(_resources.Where(r => r.Stage == DashboardQueryStage.Essential).Select(r => r.State));
 
-    /// <summary>Adds a filter and forwards its changes, including changes of <see cref="DashboardFilterControl.Enabled"/> and <see cref="DashboardFilterControl.Items"/>, to <see cref="Changed"/>.</summary>
+    /// <summary>Adds a filter and forwards its changes, including changes of <see cref="DashboardFilterControl.Enabled"/> and <see cref="DashboardFilterControl.Items"/> and the loads of its options, to <see cref="Changed"/>.</summary>
     /// <param name="filter">The filter to add.</param>
     /// <returns>The same filter.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="filter"/> is <see langword="null"/>.</exception>
@@ -945,6 +965,7 @@ public sealed partial class DashboardController : IDisposable
             ApplyDeferredQuery();
             Changed?.Invoke();
         };
+        filter.Clock = _timeProvider;
         _controls.Add(filter);
         return filter;
     }
@@ -1036,7 +1057,7 @@ public sealed partial class DashboardController : IDisposable
         return text.ToString();
     }
 
-    /// <summary>Stops the <see cref="AutoRefresh"/> timer and disposes the registered resources that are disposable, which cancels their loads. Later calls to <see cref="RefreshAsync"/> do nothing.</summary>
+    /// <summary>Stops the <see cref="AutoRefresh"/> timer and disposes the registered resources that are disposable, which cancels their loads, and cancels the loads of the filters. Later calls to <see cref="RefreshAsync"/> do nothing.</summary>
     public void Dispose()
     {
         if (_disposed) return;
@@ -1046,6 +1067,10 @@ public sealed partial class DashboardController : IDisposable
         foreach (var resource in _resources)
         {
             (resource as IDisposable)?.Dispose();
+        }
+        foreach (var control in _controls)
+        {
+            control.CloseLoads();
         }
     }
 
