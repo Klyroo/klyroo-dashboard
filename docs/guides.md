@@ -1033,7 +1033,7 @@ The test project mirrors the repository's own: the Razor SDK, an executable outp
   <ItemGroup>
     <PackageReference Include="xunit.v3" Version="4.0.4" />
     <PackageReference Include="bunit" Version="2.16.3" />
-    <PackageReference Include="Klyroo.Dashboard" Version="0.2.0-preview.1" />
+    <PackageReference Include="Klyroo.Dashboard" Version="0.2.0-preview.2" />
   </ItemGroup>
 </Project>
 ```
