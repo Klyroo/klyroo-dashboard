@@ -1587,7 +1587,7 @@ public static class DashboardFormat
         return $"{currencySymbol}{amount.ToString("#,0.##", c)}";
     }
 
-    /// <summary>Describes how long ago something happened: <c>just now</c> under 45 seconds, then minutes, hours, <c>yesterday</c>, days under a week, and an ISO date (<c>yyyy-MM-dd</c>) beyond that. The text is English: pass <see cref="DashboardRelativeTimeTexts"/> to the overload for another language.</summary>
+    /// <summary>Describes how long ago something happened: <c>just now</c> under 45 seconds, then minutes, and hours under 22 hours. After that it counts calendar days: hours for a moment of the same day, <c>yesterday</c>, days under a week, and an ISO date (<c>yyyy-MM-dd</c>) beyond that. The days are those of the offset of <paramref name="now"/>, so the text agrees with the day headings of <c>KlyDashboardFeed</c>. The text is English: pass <see cref="DashboardRelativeTimeTexts"/> to the overload for another language.</summary>
     /// <param name="value">The moment to describe.</param>
     /// <param name="now">The reference moment. The current UTC time when <see langword="null"/>.</param>
     /// <returns>The text, or an empty string when <paramref name="value"/> is <see langword="null"/>.</returns>
@@ -1608,10 +1608,13 @@ public static class DashboardFormat
         var diff = reference - value.Value;
         if (diff.TotalSeconds < 45) return texts.JustNow;
         if (diff.TotalMinutes < 45) return texts.MinutesAgo(Math.Max(1, (int)Math.Round(diff.TotalMinutes)));
-        if (diff.TotalHours < 22) return texts.HoursAgo(Math.Max(1, (int)Math.Round(diff.TotalHours)));
-        if (diff.TotalDays < 1.5) return texts.Yesterday;
-        if (diff.TotalDays < 7) return texts.DaysAgo((int)Math.Round(diff.TotalDays));
-        return value.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        // From here the text names a day, so it counts calendar days and not periods of 24 hours: 23 hours ago can be today, and 46 hours ago yesterday.
+        var day = value.Value.ToOffset(reference.Offset).Date;
+        var days = (reference.Date - day).Days;
+        if (diff.TotalHours < 22 || days == 0) return texts.HoursAgo(Math.Max(1, (int)Math.Round(diff.TotalHours)));
+        if (days == 1) return texts.Yesterday;
+        if (days < 7) return texts.DaysAgo(days);
+        return day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 
     /// <summary>Computes the comparison range of a date range. <see cref="DashboardComparisonMode.Previous"/> gives the range of the same number of days that ends the day before the start. <see cref="DashboardComparisonMode.Year"/> shifts both bounds back one year, clamping February 29.</summary>

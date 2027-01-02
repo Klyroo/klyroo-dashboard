@@ -34,6 +34,7 @@ All notable changes to this project are documented in this file. The format is b
 
 - In a narrow card, such as on a phone, the tools of `KlyDashboardCard` go under the title. They left it a few letters.
 - Every block passes the attributes it does not know (`id`, `data-*`, `aria-*`) to the element of its card. They were dropped without a word, so a test or a guide could not point at a block.
+- `DashboardFormat.FormatRelativeTime`, and the times of `KlyDashboardFeed`, Blazor and native: past 22 hours the text counts calendar days in the offset of `now`, like the day headings. Late in the evening an event of the same day said `yesterday` under the heading `Today`, and one of two days before could say it too.
 - Download CSV writes a warning in the log when the browser refuses to save the file (a Content-Security-Policy that blocks the module, for example). It did nothing and said nothing.
 - `Klyroo.Dashboard.Maui`: the text, number and date filters no longer show the line (Android) or the frame (iOS, Mac Catalyst, with the next `Klyroo.UI.Maui`) of the native control inside the pill that already draws a border, and the text and number filters are at least 40 high, like the date ones.
 
