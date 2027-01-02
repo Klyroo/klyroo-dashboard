@@ -159,6 +159,15 @@ public class DashboardListsTests
     }
 
     [Fact]
+    public void The_relative_times_of_a_feed_agree_with_its_day_headings()
+    {
+        var now = new DateTimeOffset(2026, 12, 31, 23, 10, 0, TimeSpan.Zero);
+        var feed = new KlyDashboardFeed { Now = now, Items = [new("New order", new DateTimeOffset(now.Date, TimeSpan.Zero), AvatarText: "A"), new("Old order", now.AddHours(-46), AvatarText: "B")] };
+
+        Assert.Equal(["Today", "A", "New order", "23 hr ago", "Yesterday", "B", "Old order", "yesterday"], Texts(PhaseOf(feed)));
+    }
+
+    [Fact]
     public void The_day_headings_are_uppercase_headings_for_a_screen_reader()
     {
         var feed = new KlyDashboardFeed { Items = Events(), Now = Now };
