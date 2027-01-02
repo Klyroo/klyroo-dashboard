@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.2.0-preview.1]
+
 ### Breaking
 
 - Blazor charts use the Charts renderer for every preset, including labeled bars and line overlays. Selection now uses plot focus groups. For automated tests, find `kly-plot` inside the dashboard chart and use the selection callback to identify the original category.
@@ -154,7 +156,8 @@ All notable changes to this project are documented in this file. The format is b
 - CSV export of a block through `DashboardFormat.ExportCsv`, with a UTF-8 byte order mark and a culture-dependent delimiter.
 - `Klyroo.Dashboard.Core` without a UI dependency, declared trimmable and AOT compatible, and `Klyroo.Dashboard` for Blazor Web Apps and .NET MAUI Blazor Hybrid.
 
-[Unreleased]: https://github.com/klyroo/klyroo-dashboard/compare/v0.1.0-preview.4...HEAD
+[Unreleased]: https://github.com/klyroo/klyroo-dashboard/compare/v0.2.0-preview.1...HEAD
+[0.2.0-preview.1]: https://github.com/klyroo/klyroo-dashboard/compare/v0.1.0-preview.4...v0.2.0-preview.1
 [0.1.0-preview.4]: https://github.com/klyroo/klyroo-dashboard/compare/v0.1.0-preview.3...v0.1.0-preview.4
 [0.1.0-preview.3]: https://github.com/klyroo/klyroo-dashboard/compare/v0.1.0-preview.2...v0.1.0-preview.3
 [0.1.0-preview.2]: https://github.com/klyroo/klyroo-dashboard/compare/v0.1.0-preview.1...v0.1.0-preview.2
